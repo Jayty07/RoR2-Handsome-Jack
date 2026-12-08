@@ -40,15 +40,15 @@ namespace HandsomeJack.Content
             float k = JackConfig.RobotDamageCoefficient.Value;
 
             // ---- Loaders (Golem placeholder) ----
-            Loader(RobotType.GunLoader, "GunLoader", hp: 160, dmg: 8 * k, speed: 8f, armor: 0, shield: 0, scale: 0.75f,
+            Loader(RobotType.GunLoader, "GunLoader", hp: 160, dmg: 8 * k, speed: 2.0f, armor: 0, shield: 0, scale: 0.75f,
                 tint: HyperionYellow, primary: JackSkills.RifleBurst, secondary: null, clearance: 1, limbs: true,
                 attack: m => Attack(m, SkillSlot.Primary, 35f, AISkillDriver.MovementType.StrafeMovetarget));
 
-            Loader(RobotType.ExpLoader, "ExpLoader", hp: 80, dmg: 10 * k, speed: 11f, armor: 0, shield: 0, scale: 0.6f,
+            Loader(RobotType.ExpLoader, "ExpLoader", hp: 80, dmg: 10 * k, speed: 2.1f, armor: 0, shield: 0, scale: 0.6f,
                 tint: new Color(1f, 0.35f, 0.2f), primary: JackSkills.ExpExplode, secondary: null, clearance: 2, limbs: false,
                 attack: m => Attack(m, SkillSlot.Primary, 4f, AISkillDriver.MovementType.ChaseMoveTarget, sprint: true));
 
-            Loader(RobotType.WarLoader, "WarLoader", hp: 320, dmg: 14 * k, speed: 6f, armor: 10, shield: 0, scale: 0.95f,
+            Loader(RobotType.WarLoader, "WarLoader", hp: 320, dmg: 14 * k, speed: 2.1f, armor: 10, shield: 0, scale: 0.95f,
                 tint: new Color(0.55f, 0.6f, 0.65f), primary: JackSkills.RocketVolley, secondary: null, clearance: 3, limbs: true,
                 attack: m =>
                 {
@@ -57,17 +57,17 @@ namespace HandsomeJack.Content
                     Attack(m, SkillSlot.Primary, 50f, AISkillDriver.MovementType.StrafeMovetarget);
                 });
 
-            var bul = Loader(RobotType.BulLoader, "BulLoader", hp: 500, dmg: 6 * k, speed: 6f, armor: 15, shield: 150, scale: 1.0f,
+            var bul = Loader(RobotType.BulLoader, "BulLoader", hp: 500, dmg: 6 * k, speed: 2.1f, armor: 15, shield: 150, scale: 1.0f,
                 tint: new Color(0.3f, 0.45f, 0.9f), primary: JackSkills.BulShotgun, secondary: null, clearance: 4, limbs: true,
                 attack: m => Attack(m, SkillSlot.Primary, 15f, AISkillDriver.MovementType.ChaseMoveTarget));
             AddTaunt(bul.body, Tuning.BulTauntRadius, Tuning.BulTauntInterval);
 
-            Loader(RobotType.IonLoader, "IonLoader", hp: 220, dmg: 10 * k, speed: 8f, armor: 0, shield: 0, scale: 0.8f,
+            Loader(RobotType.IonLoader, "IonLoader", hp: 220, dmg: 10 * k, speed: 2.0f, armor: 0, shield: 0, scale: 0.8f,
                 tint: new Color(0.35f, 0.9f, 1f), primary: JackSkills.IonBolt, secondary: null, clearance: 5, limbs: true,
                 attack: m => Attack(m, SkillSlot.Primary, 30f, AISkillDriver.MovementType.StrafeMovetarget));
 
             // ---- Heavies ----
-            Loader(RobotType.BadassLoader, "BadassLoader", hp: 1200, dmg: 20 * k, speed: 6f, armor: 20, shield: 0, scale: 1.4f,
+            Loader(RobotType.BadassLoader, "BadassLoader", hp: 1200, dmg: 20 * k, speed: 2.6f, armor: 20, shield: 0, scale: 1.4f,
                 tint: new Color(0.9f, 0.55f, 0.1f), primary: JackSkills.Minigun, secondary: JackSkills.HeavySlam, clearance: 4, limbs: true,
                 attack: m =>
                 {
@@ -75,7 +75,7 @@ namespace HandsomeJack.Content
                     Attack(m, SkillSlot.Primary, 40f, AISkillDriver.MovementType.StrafeMovetarget);
                 }, countsTowardCap: false);
 
-            var superBadass = Loader(RobotType.SuperBadassLoader, "SuperBadassLoader", hp: 3000, dmg: 30 * k, speed: 5f, armor: 30, shield: 0, scale: 1.8f,
+            var superBadass = Loader(RobotType.SuperBadassLoader, "SuperBadassLoader", hp: 3000, dmg: 30 * k, speed: 3.2f, armor: 30, shield: 0, scale: 1.8f,
                 tint: new Color(0.85f, 0.15f, 0.15f), primary: JackSkills.Minigun, secondary: JackSkills.SuperHeavySlam, clearance: 5, limbs: true,
                 attack: m =>
                 {
@@ -242,6 +242,8 @@ namespace HandsomeJack.Content
             // Loaders are cloned from the Stone Golem, which walks by root motion: its animator moves the body and the
             // AI's move input is ignored. Our models have no Unity animator, so with this on the robots never move.
             cb.rootMotionInMainState = false;
+            // Borderlands 2 loaders sprint at about 2.4x their run (4.8 vs 2.0 m/s in their own animations).
+            if (type != RobotType.Surveyor && type != RobotType.Constructor && type != RobotType.DigiJack) cb.sprintingSpeedMultiplier = 2.4f;
             var dir = body.GetComponent<CharacterDirection>();
             if (dir) dir.driveFromRootRotation = false;
             cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical; // lets drone items such as Spare Drone Parts apply (verify in game)

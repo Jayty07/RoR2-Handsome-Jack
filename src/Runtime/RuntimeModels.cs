@@ -348,10 +348,12 @@ namespace HandsomeJack.Runtime
             var channels = MiniJson.Arr(anim, "channels");
             if (samplers == null || channels == null) return null;
             var extras = MiniJson.Obj(anim, "extras");
+            string clipName = MiniJson.Str(anim, "name") ?? "clip";
             var clip = new HJClip
             {
-                name = MiniJson.Str(anim, "name") ?? "clip",
-                loop = MiniJson.Bool(extras, "loop"),
+                name = clipName,
+                // Jack's clips say whether they loop; the Borderlands 2 robot clips don't, so go by what they are.
+                loop = extras != null ? MiniJson.Bool(extras, "loop") : LoopingByName(clipName),
                 additive = MiniJson.Bool(extras, "additive"),
                 upperMask = MiniJson.Str(extras, "mask") == "upper",
                 layer = MiniJson.Str(extras, "layer") ?? "Body"
@@ -410,6 +412,13 @@ namespace HandsomeJack.Runtime
             clip.bones = names.ToArray(); clip.rot = rots.ToArray(); clip.pos = poss.ToArray();
             return clip;
         }
+
+        private static readonly HashSet<string> LoopNames = new HashSet<string>
+        {
+            "Idle", "Walk", "Run", "Sprint", "Move", "CombatIdle", "CombatMove", "InjuredIdle", "InjuredMove", "Crawl", "SiegeIdle", "AimCC"
+        };
+
+        private static bool LoopingByName(string n) => LoopNames.Contains(n) || n.EndsWith("Loop");
 
         private static void Locate(float[] times, float t, out int a, out int b, out float w)
         {

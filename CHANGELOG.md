@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5
+- Fix: robot walk cycles froze on one frame. The Borderlands 2 clips don't say they loop, so they played once and held; Idle, Walk, Run, Sprint, Move, the injured cycles and every "...Loop" clip now loop.
+- Loaders move at Borderlands 2 speeds, measured from their own walk, run and sprint cycles: run about 2 m/s (scaled with each loader's size), sprint 2.4x that. The cycles play at matching rates, so feet stay planted.
+- The Constructor lasts 90 seconds (was 20) and builds up to 12 robots, one every 6 seconds.
+
 ## 0.2.4
 - Fix: loaders stood still. They're built on the Stone Golem, which moves by root motion (its animator drives the body and the AI's move input is ignored); with the new models there's no animator to drive it. Root motion is now off for every robot, so they walk, chase and follow Jack.
 - Fix: robots floated slightly. Models now stand with their feet on the bottom of the body's collision capsule instead of the vanilla model base.

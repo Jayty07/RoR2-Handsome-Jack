@@ -361,8 +361,9 @@ namespace HandsomeJack.Runtime
             if (motor) lastJumpCount = grounded ? 0 : motor.jumpCount;
         }
 
-        // Borderlands 2 loader ground speeds (Unreal units/s / 100): walk 35% of run, run 250, sprint ~360.
-        private const float LoaderWalk = 0.875f, LoaderRun = 2.5f, LoaderSprint = 3.6f;
+        // Ground speeds measured from Borderlands 2's own loader cycles (planted-foot speed, m/s at the GUN Loader's size).
+        // Bigger loaders are scaled-up skeletons, so their stride and speeds scale with them.
+        private const float LoaderWalk = 0.6f, LoaderRun = 2.0f, LoaderSprint = 4.8f, LoaderInjured = 1.55f;
 
         private void RobotLocomotion(float speed, bool grounded)
         {
@@ -377,17 +378,25 @@ namespace HandsomeJack.Runtime
                     Want("Idle", 1f);   // stays planted in construct mode; building and the laser play on the action layer
                     return;
             }
+            float s = StrideScale();
             bool legLost = body && body.HasBuff(JackBuffs.LegLost);
             if (legLost)
             {
-                if (speed < 0.3f) Want("InjuredIdle", 1f);
-                else Want("InjuredMove", 1f, Mathf.Clamp(speed / 1.2f, 0.6f, 2f));
+                if (speed < 0.2f * s) Want("InjuredIdle", 1f);
+                else Want("InjuredMove", 1f, Mathf.Clamp(speed / (LoaderInjured * s), 0.5f, 1.8f));
                 return;
             }
-            if (speed < 0.3f) Want("Idle", 1f);
-            else if (speed < 1.7f) Want("Walk", 1f, Mathf.Clamp(speed / LoaderWalk, 0.6f, 2.2f));
-            else if (speed < 3.2f && !(body && body.isSprinting)) Want("Run", 1f, Mathf.Clamp(speed / LoaderRun, 0.6f, 2.2f));
-            else Want("Sprint", 1f, Mathf.Clamp(speed / LoaderSprint, 0.6f, 2.2f));
+            if (speed < 0.2f * s) Want("Idle", 1f);
+            else if (speed < 1.3f * s) Want("Walk", 1f, Mathf.Clamp(speed / (LoaderWalk * s), 0.5f, 2f));
+            else if (speed < 3.4f * s) Want("Run", 1f, Mathf.Clamp(speed / (LoaderRun * s), 0.5f, 1.8f));
+            else Want("Sprint", 1f, Mathf.Clamp(speed / (LoaderSprint * s), 0.5f, 1.8f));
+        }
+
+        private float strideScale;
+        private float StrideScale()
+        {
+            if (strideScale <= 0f) strideScale = Mathf.Max(0.1f, (baseScale != Vector3.zero ? baseScale : transform.localScale).x);
+            return strideScale;
         }
 
         private void ApplyLocomotion(float dt)

@@ -47,8 +47,8 @@ namespace HandsomeJack.Modules
         public const float FastTravelRecharge = 6f, FastTravelRange = 80f, FastTravelShieldFraction = 0.2f, FastTravelShieldDuration = 1f;
 
         // ---- Constructor Drop (special) ----
-        public const float ConstructorCooldown = 40f, ConstructorLifetime = 20f, ConstructorBuildInterval = 4f, ConstructorFirstBuild = 1.2f;
-        public const int ConstructorBuilds = 5, ConstructorHeavyClearance = 4;
+        public const float ConstructorCooldown = 40f, ConstructorLifetime = 90f, ConstructorBuildInterval = 6f, ConstructorFirstBuild = 1.2f;
+        public const int ConstructorBuilds = 12, ConstructorHeavyClearance = 4;
         public const float ConstructorRange = 40f;
 
         // ---- Self-Destruct Protocol (alt special) ----
