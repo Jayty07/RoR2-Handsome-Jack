@@ -1,0 +1,40 @@
+using HandsomeJack.SkillStates.Jack;
+using HandsomeJack.SkillStates.Robots;
+using R2API;
+
+namespace HandsomeJack.Content
+{
+    /// <summary>Every entity state must be registered so it can be sent over the network.</summary>
+    internal static class SkillStateRegistry
+    {
+        public static void Init()
+        {
+            // Jack
+            ContentAddition.AddEntityState<ExecutiveOrder>(out _);
+            ContentAddition.AddEntityState<LaserSidearm>(out _);
+            ContentAddition.AddEntityState<CallLoaderAim>(out _);
+            ContentAddition.AddEntityState<CallLoaderFire>(out _);
+            ContentAddition.AddEntityState<SurveyorSwarm>(out _);
+            ContentAddition.AddEntityState<DigiJack>(out _);
+            ContentAddition.AddEntityState<FastTravel>(out _);
+            ContentAddition.AddEntityState<FastTravelServer>(out _);
+            ContentAddition.AddEntityState<ConstructorDropAim>(out _);
+            ContentAddition.AddEntityState<ConstructorDropFire>(out _);
+            ContentAddition.AddEntityState<SelfDestructProtocol>(out _);
+
+            // Robots
+            ContentAddition.AddEntityState<RobotArrival>(out _);
+            ContentAddition.AddEntityState<RobotSelfDestructDash>(out _);
+            ContentAddition.AddEntityState<RifleBurst>(out _);
+            ContentAddition.AddEntityState<ExpExplode>(out _);
+            ContentAddition.AddEntityState<RocketVolley>(out _);
+            ContentAddition.AddEntityState<BulShotgun>(out _);
+            ContentAddition.AddEntityState<IonBolt>(out _);
+            ContentAddition.AddEntityState<Minigun>(out _);
+            ContentAddition.AddEntityState<HeavySlam>(out _);
+            ContentAddition.AddEntityState<SuperHeavySlam>(out _);
+            ContentAddition.AddEntityState<WeldLaser>(out _);
+            ContentAddition.AddEntityState<ArmlessSwipe>(out _);
+        }
+    }
+}

@@ -1,0 +1,328 @@
+using System.Collections.Generic;
+using EntityStates;
+using EntityStates.Commando.CommandoWeapon;
+using HandsomeJack.Army;
+using RoR2;
+using RoR2.Orbs;
+using RoR2.Projectile;
+using UnityEngine;
+
+namespace HandsomeJack.SkillStates.Robots
+{
+    /// <summary>Shared helpers for robot attacks. Robots are AI, so the server is the authority.</summary>
+    public abstract class RobotAttack : BaseSkillState
+    {
+        /// <summary>Plays a state from the Borderlands 2 robot controller if the model has it (placeholders don't).</summary>
+        protected void PlayRobotAnim(string state, float duration = 0f)
+        {
+            var animator = GetModelAnimator();
+            if (!animator) return;
+            int layer = animator.GetLayerIndex("Body");
+            if (layer < 0 || !animator.HasState(layer, UnityEngine.Animator.StringToHash(state))) return;
+            if (duration > 0f) PlayAnimation("Body", state, "Attack.playbackRate", duration);
+            else PlayAnimation("Body", state);
+        }
+
+        protected void FireBullet(float coefficient, float range, float spread, int count = 1, float proc = 1f)
+        {
+            if (!isAuthority) return;
+            var ray = GetAimRay();
+            new BulletAttack
+            {
+                owner = gameObject,
+                weapon = gameObject,
+                origin = ray.origin,
+                aimVector = ray.direction,
+                minSpread = 0f,
+                maxSpread = spread,
+                bulletCount = (uint)count,
+                damage = damageStat * coefficient,
+                damageType = DamageType.Generic,
+                falloffModel = BulletAttack.FalloffModel.DefaultBullet,
+                force = 50f,
+                hitMask = LayerIndex.CommonMasks.bullet,
+                isCrit = RollCrit(),
+                maxDistance = range,
+                muzzleName = "Muzzle",
+                procCoefficient = proc,
+                radius = 0.3f,
+                smartCollision = true,
+                tracerEffectPrefab = FirePistol2.tracerEffectPrefab,
+                hitEffectPrefab = FirePistol2.hitEffectPrefab
+            }.Fire();
+        }
+
+        protected void Blast(Vector3 position, float coefficient, float radius, float force, DamageType type = DamageType.Generic, Vector3 bonusForce = default)
+        {
+            if (!isAuthority) return;
+            new BlastAttack
+            {
+                attacker = gameObject,
+                inflictor = gameObject,
+                teamIndex = GetTeam(),
+                position = position,
+                radius = radius,
+                baseDamage = damageStat * coefficient,
+                baseForce = force,
+                bonusForce = bonusForce,
+                crit = RollCrit(),
+                procCoefficient = 1f,
+                falloffModel = BlastAttack.FalloffModel.None,
+                attackerFiltering = AttackerFiltering.NeverHitSelf,
+                damageType = type
+            }.Fire();
+            HJEffects.Spawn(HJEffects.Explosion, position, radius);
+        }
+
+        public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Skill;
+    }
+
+    /// <summary>GUN Loader: 4-round rifle burst, 35 m.</summary>
+    public class RifleBurst : RobotAttack
+    {
+        private float duration, interval;
+        private int fired;
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            duration = 1f / attackSpeedStat;
+            PlayRobotAnim("CombatIdle", duration);
+            interval = 0.12f / attackSpeedStat;
+        }
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (fired < 4 && fixedAge >= interval * fired)
+            {
+                fired++;
+                Util.PlaySound("Play_commando_M1", gameObject);
+                FireBullet(1f, 40f, 1.5f);
+            }
+            if (isAuthority && fixedAge >= duration) outer.SetNextStateToMain();
+        }
+    }
+
+    /// <summary>EXP Loader: short wind-up, then explodes for 600% in 5 m.</summary>
+    public class ExpExplode : RobotAttack
+    {
+        private bool exploded;
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            PlayRobotAnim("SignalSuicide");
+            Util.PlaySound("Play_commando_M2_grenade_beep", gameObject);
+        }
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (!exploded && fixedAge >= 0.4f)
+            {
+                exploded = true;
+                Blast(characterBody.corePosition, 6f, 5f, 1500f);
+                if (isAuthority && healthComponent) healthComponent.Suicide();
+            }
+        }
+        public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Death;
+    }
+
+    /// <summary>WAR Loader: volley of 4 homing rockets at 150% each, 50 m.</summary>
+    public class RocketVolley : RobotAttack
+    {
+        private static GameObject missile;
+        private float duration, interval;
+        private int fired;
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            duration = 2f / attackSpeedStat;
+            PlayRobotAnim("Throw", duration);
+            interval = 0.15f / attackSpeedStat;
+            if (!missile) missile = LegacyResourcesAPI.Load<GameObject>("Prefabs/Projectiles/MissileProjectile");
+        }
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (fired < 4 && fixedAge >= interval * fired)
+            {
+                fired++;
+                if (isAuthority && missile)
+                {
+                    var ray = GetAimRay();
+                    var dir = (ray.direction + Vector3.up * 0.4f + Random.insideUnitSphere * 0.15f).normalized;
+                    ProjectileManager.instance.FireProjectile(missile, ray.origin + Vector3.up, Util.QuaternionSafeLookRotation(dir),
+                        gameObject, damageStat * 1.5f, 0f, RollCrit());
+                }
+            }
+            if (isAuthority && fixedAge >= duration) outer.SetNextStateToMain();
+        }
+    }
+
+    /// <summary>BUL Loader: short-range shotgun, 6 pellets at 60%.</summary>
+    public class BulShotgun : RobotAttack
+    {
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            PlayRobotAnim("CombatIdle");
+            Util.PlaySound("Play_bandit2_m1_shotgun", gameObject);
+            FireBullet(0.6f, 20f, 8f, count: 6, proc: 0.5f);
+        }
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (isAuthority && fixedAge >= 1.2f / attackSpeedStat) outer.SetNextStateToMain();
+        }
+    }
+
+    /// <summary>ION Loader: shock bolt that chains to 3 enemies and stuns.</summary>
+    public class IonBolt : RobotAttack
+    {
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            PlayRobotAnim("LaserStart");
+            Util.PlaySound("Play_mage_m1_shoot", gameObject);
+            if (!isAuthority) return;
+
+            var ray = GetAimRay();
+            var search = new BullseyeSearch
+            {
+                teamMaskFilter = TeamMask.GetEnemyTeams(GetTeam()),
+                searchOrigin = ray.origin,
+                searchDirection = ray.direction,
+                maxDistanceFilter = 30f,
+                maxAngleFilter = 20f,
+                sortMode = BullseyeSearch.SortMode.DistanceAndAngle,
+                filterByLoS = true
+            };
+            search.RefreshCandidates();
+            HurtBox first = null;
+            foreach (var hb in search.GetResults()) { first = hb; break; }
+            if (!first) return;
+
+            OrbManager.instance.AddOrb(new LightningOrb
+            {
+                origin = ray.origin,
+                target = first,
+                attacker = gameObject,
+                teamIndex = GetTeam(),
+                damageValue = damageStat,
+                isCrit = RollCrit(),
+                bouncesRemaining = 2,
+                bouncedObjects = new List<HealthComponent>(),
+                procCoefficient = 0.8f,
+                lightningType = LightningOrb.LightningType.Ukulele,
+                damageColorIndex = DamageColorIndex.Default,
+                range = 15f,
+                targetsToFindPerBounce = 1,
+                damageCoefficientPerBounce = 1f,
+                damageType = DamageType.Stun1s
+            });
+        }
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (isAuthority && fixedAge >= 1.2f / attackSpeedStat) outer.SetNextStateToMain();
+        }
+    }
+
+    /// <summary>Badass and Super Badass Loaders: minigun sweep, 12 rounds at 50%.</summary>
+    public class Minigun : RobotAttack
+    {
+        private float interval;
+        private int fired;
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            PlayRobotAnim("CombatIdle");
+            interval = 0.08f / attackSpeedStat;
+        }
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (fired < 12 && fixedAge >= interval * fired)
+            {
+                fired++;
+                Util.PlaySound("Play_commando_M1", gameObject);
+                FireBullet(0.5f, 45f, 3f, proc: 0.5f);
+            }
+            if (isAuthority && fired >= 12 && fixedAge >= interval * 12 + 0.2f) outer.SetNextStateToMain();
+        }
+    }
+
+    /// <summary>Badass Loader: ground slam for 400% in 8 m.</summary>
+    public class HeavySlam : RobotAttack
+    {
+        protected virtual float Radius => 8f;
+        protected virtual Vector3 Knockback => Vector3.up * 800f;
+        private bool slammed;
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            PlayRobotAnim("GroundPound", 1.2f);
+            Util.PlaySound("Play_golem_clap_charge", gameObject);
+        }
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (!slammed && fixedAge >= 0.5f)
+            {
+                slammed = true;
+                Util.PlaySound("Play_golem_clap", gameObject);
+                Blast(characterBody.footPosition, 4f, Radius, 1500f, DamageType.Generic, Knockback);
+            }
+            if (isAuthority && fixedAge >= 1.2f) outer.SetNextStateToMain();
+        }
+    }
+
+    /// <summary>Super Badass Loader: a bigger slam that knocks enemies back.</summary>
+    public class SuperHeavySlam : HeavySlam
+    {
+        protected override float Radius => 9f;
+        protected override Vector3 Knockback => Vector3.up * 2500f;
+    }
+
+    /// <summary>Constructor: welding laser, 100% every 0.5 s, 30 m.</summary>
+    public class WeldLaser : RobotAttack
+    {
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            PlayRobotAnim("LaserLoop");
+            Util.PlaySound("Play_engi_R_walkingTurret_laser_start", gameObject);
+            FireBullet(1f, 30f, 0f, proc: 0.5f);
+        }
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (isAuthority && fixedAge >= 0.5f) outer.SetNextStateToMain();
+        }
+    }
+
+    /// <summary>A loader that lost its arm: lunges toward the target and swipes for 200% in 3 m.</summary>
+    public class ArmlessSwipe : RobotAttack
+    {
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            PlayRobotAnim("Melee", 1.1f);
+        }
+        private bool swung;
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (isAuthority && !swung && characterMotor && fixedAge < 0.6f)
+            {
+                var dir = GetAimRay().direction;
+                dir.y = 0f;
+                characterMotor.rootMotion += dir.normalized * 12f * Time.fixedDeltaTime;
+            }
+            if (!swung && fixedAge >= 0.6f)
+            {
+                swung = true;
+                Blast(characterBody.corePosition + characterDirection.forward * 2f, 2f, 3f, 600f);
+            }
+            if (isAuthority && fixedAge >= 1.1f) outer.SetNextStateToMain();
+        }
+    }
+}

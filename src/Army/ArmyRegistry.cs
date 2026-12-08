@@ -1,0 +1,385 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using HandsomeJack.Components;
+using HandsomeJack.Content;
+using HandsomeJack.Modules;
+using HandsomeJack.SkillStates.Robots;
+using RoR2;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace HandsomeJack.Army
+{
+    internal enum ArrivalKind { Moonshot, ConstructorDigistruct, QuickDigistruct }
+
+    internal class RobotEntry
+    {
+        public CharacterMaster master;
+        public RobotType type;
+        public bool countsTowardCap;
+        public CharacterMaster builtBy; // the Constructor that digistructed it, if any
+        public Stage stage;             // the stage it was spawned on
+
+        public CharacterBody Body => master ? master.GetBody() : null;
+        public bool Alive
+        {
+            get
+            {
+                var b = Body;
+                return b && b.healthComponent && b.healthComponent.alive;
+            }
+        }
+    }
+
+    /// <summary>One Jack's army. Server only.</summary>
+    internal class JackArmy
+    {
+        public readonly CharacterMaster owner;
+        public readonly List<RobotEntry> robots = new List<RobotEntry>();
+        public int pendingCapSlots;
+
+        public CharacterBody currentMark;
+        public CharacterBody lastAttacker;
+        public float lastAttackedTime = -100f;
+        public Stage lastDeployStage;
+        public CharacterMaster heavy;
+        public CharacterMaster constructor;
+
+        public JackArmy(CharacterMaster owner)
+        {
+            this.owner = owner;
+            if (owner.inventory) owner.inventory.onInventoryChanged += SyncInventories;
+        }
+
+        public void Detach()
+        {
+            if (owner && owner.inventory) owner.inventory.onInventoryChanged -= SyncInventories;
+        }
+
+        public void Cleanup() => robots.RemoveAll(r => !r.Alive);
+
+        public int CapUsed()
+        {
+            Cleanup();
+            return pendingCapSlots + robots.Count(r => r.countsTowardCap);
+        }
+
+        public int Cap => Tuning.RobotCap(Tuning.StageNumber);
+        public int FreeSlots => Mathf.Max(0, Cap - CapUsed());
+
+        public void SyncInventories()
+        {
+            if (!NetworkServer.active || !owner || !owner.inventory) return;
+            foreach (var r in robots)
+                if (r.master && r.master.inventory) ArmyRegistry.CopyItems(owner.inventory, r.master.inventory);
+        }
+
+        public void KillAll(System.Predicate<RobotEntry> which = null)
+        {
+            foreach (var r in robots.ToArray())
+            {
+                if (which != null && !which(r)) continue;
+                if (r.master) r.master.TrueKill();
+            }
+            robots.RemoveAll(r => !r.master || which == null || which(r));
+        }
+    }
+
+    /// <summary>Server-side army bookkeeping, spawning and orders.</summary>
+    internal static class ArmyRegistry
+    {
+        private static readonly Dictionary<CharacterMaster, JackArmy> armies = new Dictionary<CharacterMaster, JackArmy>();
+
+        public static IEnumerable<JackArmy> All => armies.Values;
+
+        public static JackArmy Find(CharacterMaster owner)
+        {
+            if (!owner) return null;
+            return armies.TryGetValue(owner, out var a) ? a : null;
+        }
+
+        public static JackArmy GetOrCreate(CharacterMaster owner)
+        {
+            if (!owner) return null;
+            if (!armies.TryGetValue(owner, out var army))
+            {
+                army = new JackArmy(owner);
+                armies[owner] = army;
+            }
+            return army;
+        }
+
+        public static void Clear()
+        {
+            foreach (var a in armies.Values) a.Detach();
+            armies.Clear();
+        }
+
+        // ---------- Items ----------
+
+        public static bool ItemFilter(ItemIndex index)
+        {
+            var def = ItemCatalog.GetItemDef(index);
+            if (!def) return false;
+            if (def.ContainsTag(ItemTag.AIBlacklist) || def.ContainsTag(ItemTag.CannotCopy)) return false;
+            if (JackConfig.IsBlacklisted(def.name)) return false;
+            return true;
+        }
+
+        public static void CopyItems(Inventory from, Inventory to)
+        {
+            if (!from || !to) return;
+            to.CopyItemsFrom(from, ItemFilter);
+        }
+
+        // ---------- Clearance pool ----------
+
+        private static readonly (RobotType type, int weight)[][] pools =
+        {
+            new[] { (RobotType.GunLoader, 100) },
+            new[] { (RobotType.GunLoader, 70), (RobotType.ExpLoader, 30) },
+            new[] { (RobotType.GunLoader, 50), (RobotType.ExpLoader, 25), (RobotType.WarLoader, 25) },
+            new[] { (RobotType.GunLoader, 35), (RobotType.ExpLoader, 20), (RobotType.WarLoader, 25), (RobotType.BulLoader, 20) },
+            new[] { (RobotType.GunLoader, 25), (RobotType.ExpLoader, 20), (RobotType.WarLoader, 25), (RobotType.BulLoader, 15), (RobotType.IonLoader, 15) },
+        };
+        private const int ConstructorSurveyorWeight = 15;
+
+        public static RobotType RollPool(int clearance, bool includeSurveyor)
+        {
+            var pool = pools[Mathf.Clamp(clearance, 1, 5) - 1].ToList();
+            if (includeSurveyor) pool.Add((RobotType.Surveyor, ConstructorSurveyorWeight));
+            int total = pool.Sum(p => p.weight);
+            int roll = Random.Range(0, total);
+            foreach (var p in pool)
+            {
+                if (roll < p.weight) return p.type;
+                roll -= p.weight;
+            }
+            return RobotType.GunLoader;
+        }
+
+        // ---------- Spawning ----------
+
+        /// <summary>Spawns a robot right away, owned by the army, and plays its arrival sequence.</summary>
+        public static CharacterMaster SpawnNow(JackArmy army, RobotType type, Vector3 position, ArrivalKind arrival, CharacterMaster builtBy = null)
+        {
+            if (!NetworkServer.active || army == null || !army.owner) return null;
+            var def = RobotCatalog.Get(type);
+            if (def == null || !def.master) return null;
+            var ownerBody = army.owner.GetBody();
+
+            var facing = ownerBody ? position - ownerBody.footPosition : Vector3.forward;
+            facing.y = 0f;
+            if (facing.sqrMagnitude < 0.01f) facing = Vector3.forward;
+
+            var master = new MasterSummon
+            {
+                masterPrefab = def.master,
+                position = position,
+                rotation = Quaternion.LookRotation(facing),
+                summonerBodyObject = ownerBody ? ownerBody.gameObject : null,
+                ignoreTeamMemberLimit = true,
+                teamIndexOverride = army.owner.teamIndex,
+                useAmbientLevel = null
+            }.Perform();
+            if (!master) return null;
+
+            CopyItems(army.owner.inventory, master.inventory);
+            army.robots.Add(new RobotEntry
+            {
+                master = master,
+                type = type,
+                countsTowardCap = def.countsTowardCap && builtBy == null,
+                builtBy = builtBy,
+                stage = Stage.instance
+            });
+
+            var body = master.GetBody();
+            if (body)
+            {
+                if (builtBy) body.AddBuff(JackBuffs.ConstructorBuild);
+                var esm = EntityStateMachine.FindByCustomName(body.gameObject, "Body");
+                if (esm)
+                {
+                    float duration = arrival == ArrivalKind.Moonshot ? Tuning.MoonshotStandUp
+                        : arrival == ArrivalKind.ConstructorDigistruct ? Tuning.ConstructorDigistructTime
+                        : Tuning.QuickDigistructTime;
+                    esm.SetNextState(new RobotArrival { duration = duration, moonshot = arrival == ArrivalKind.Moonshot });
+                }
+            }
+            return master;
+        }
+
+        /// <summary>
+        /// A Moonbase shot from Helios: a ground warning, a heavy landing that damages enemies, then the robot stands up.
+        /// </summary>
+        public static void Moonshot(JackArmy army, RobotType type, Vector3 ground, float impactDamageCoefficient, System.Action<CharacterMaster> onLanded = null)
+        {
+            if (!NetworkServer.active || army == null) return;
+            var def = RobotCatalog.Get(type);
+            bool reserves = def != null && def.countsTowardCap;
+            if (reserves) army.pendingCapSlots++;
+            HJRunner.Run(MoonshotRoutine(army, type, ground, impactDamageCoefficient, reserves, onLanded));
+        }
+
+        private static IEnumerator MoonshotRoutine(JackArmy army, RobotType type, Vector3 ground, float impactCoefficient, bool reserved, System.Action<CharacterMaster> onLanded)
+        {
+            if (!JackConfig.ReducedEffects.Value)
+                HJEffects.Spawn(HJEffects.MoonshotWarning, ground, Tuning.MoonshotRadius);
+
+            yield return new WaitForSeconds(Tuning.MoonshotWarning);
+            if (reserved) army.pendingCapSlots = Mathf.Max(0, army.pendingCapSlots - 1);
+            if (!army.owner) yield break;
+
+            var ownerBody = army.owner.GetBody();
+            if (ownerBody && impactCoefficient > 0f)
+            {
+                new BlastAttack
+                {
+                    attacker = ownerBody.gameObject,
+                    inflictor = ownerBody.gameObject,
+                    teamIndex = army.owner.teamIndex,
+                    position = ground,
+                    radius = Tuning.MoonshotRadius,
+                    baseDamage = ownerBody.damage * impactCoefficient,
+                    baseForce = 1200f,
+                    bonusForce = Vector3.up * 600f,
+                    crit = ownerBody.RollCrit(),
+                    procCoefficient = 1f,
+                    falloffModel = BlastAttack.FalloffModel.None,
+                    attackerFiltering = AttackerFiltering.NeverHitSelf,
+                    damageColorIndex = DamageColorIndex.Default,
+                    damageType = DamageType.Generic
+                }.Fire();
+            }
+            if (!JackConfig.ReducedEffects.Value)
+                HJEffects.Spawn(HJEffects.MoonshotImpact, ground, Tuning.MoonshotRadius);
+
+            var master = SpawnNow(army, type, ground, ArrivalKind.Moonshot);
+            onLanded?.Invoke(master);
+        }
+
+        // ---------- Orders from Jack's skills ----------
+
+        public static void CallLoader(CharacterBody jack, Vector3 ground)
+        {
+            var army = GetOrCreate(jack.master);
+            if (army == null || army.FreeSlots <= 0) return;
+            var type = RollPool(Tuning.Clearance(Tuning.StageNumber), includeSurveyor: false);
+            Moonshot(army, type, ground, Tuning.MoonshotDamage);
+        }
+
+        public static void InitialDeployment(JackArmy army)
+        {
+            if (army == null || !army.owner) return;
+            var body = army.owner.GetBody();
+            if (!body) return;
+            int count = Mathf.Min(army.Cap / 2, army.FreeSlots);
+            for (int i = 0; i < count; i++)
+                Moonshot(army, RobotType.GunLoader, AimPoint.Ring(body.footPosition, 5f, 10f), Tuning.MoonshotDamage);
+        }
+
+        public static void SurveyorSwarm(CharacterBody jack)
+        {
+            var army = GetOrCreate(jack.master);
+            if (army == null) return;
+            int count = Mathf.Min(Tuning.SurveyorSwarmCount, army.FreeSlots);
+            for (int i = 0; i < count; i++)
+            {
+                var pos = jack.corePosition + Random.onUnitSphere * 2f + Vector3.up * 2f;
+                var m = SpawnNow(army, RobotType.Surveyor, pos, ArrivalKind.QuickDigistruct);
+                if (m) m.gameObject.AddComponent<HJTimedMaster>().lifetime = Tuning.SurveyorLifetime;
+            }
+        }
+
+        public static void DigiJackDecoy(CharacterBody jack)
+        {
+            var army = GetOrCreate(jack.master);
+            if (army == null) return;
+            var m = SpawnNow(army, RobotType.DigiJack, jack.footPosition, ArrivalKind.QuickDigistruct);
+            if (m) m.gameObject.AddComponent<HJTimedMaster>().lifetime = Tuning.DigiJackLifetime;
+        }
+
+        public static void ConstructorDrop(CharacterBody jack, Vector3 ground)
+        {
+            var army = GetOrCreate(jack.master);
+            if (army == null) return;
+            if (army.constructor) army.constructor.TrueKill(); // one Constructor at a time
+            Moonshot(army, RobotType.Constructor, ground, Tuning.MoonshotDamage, m => { army.constructor = m; });
+
+            // From Clearance 4 a Badass Loader (Super Badass at Clearance 5) is moonshot in beside it.
+            int clearance = Tuning.Clearance(Tuning.StageNumber);
+            if (clearance >= Tuning.ConstructorHeavyClearance)
+            {
+                if (army.heavy) army.heavy.TrueKill();
+                var heavyType = clearance >= 5 ? RobotType.SuperBadassLoader : RobotType.BadassLoader;
+                Moonshot(army, heavyType, AimPoint.Ring(ground, 5f, 7f), Tuning.MoonshotDamage, m => { army.heavy = m; });
+            }
+        }
+
+        /// <summary>Called by a Constructor: digistructs one build from its eye.</summary>
+        public static CharacterMaster ConstructorBuild(JackArmy army, CharacterMaster constructor, Vector3 near)
+        {
+            var type = RollPool(Tuning.Clearance(Tuning.StageNumber), includeSurveyor: true);
+            var pos = type == RobotType.Surveyor ? near + Vector3.up * 3f : AimPoint.Ring(near, 4f, 6f);
+            return SpawnNow(army, type, pos, ArrivalKind.ConstructorDigistruct, constructor);
+        }
+
+        public static void SelfDestruct(CharacterBody jack)
+        {
+            var army = Find(jack.master);
+            if (army == null) return;
+            army.Cleanup();
+            var mark = army.currentMark && army.currentMark.healthComponent && army.currentMark.healthComponent.alive ? army.currentMark : null;
+            foreach (var r in army.robots)
+            {
+                if (r.type == RobotType.Constructor || r.type == RobotType.DigiJack) continue;
+                var body = r.Body;
+                if (!body) continue;
+                var robot = body.GetComponent<HJRobot>();
+                if (robot) robot.selfDestructing = true;
+                var esm = EntityStateMachine.FindByCustomName(body.gameObject, "Body");
+                if (esm) esm.SetInterruptState(new RobotSelfDestructDash { target = mark }, EntityStates.InterruptPriority.Death);
+            }
+        }
+
+        public static void FastTravelSwap(GameObject robotObject, Vector3 destination)
+        {
+            if (!robotObject) return;
+            var body = robotObject.GetComponent<CharacterBody>();
+            if (!body) return;
+            TeleportHelper.TeleportBody(body, destination);
+            body.AddTimedBuff(JackBuffs.FastTravelShield, Tuning.FastTravelShieldDuration);
+        }
+
+        // ---------- Stage and death ----------
+
+        public static void OnStageBegin()
+        {
+            foreach (var army in armies.Values)
+            {
+                // Only robots from earlier stages: event order relative to Jack's spawn isn't guaranteed.
+                var current = Stage.instance;
+                army.KillAll(r => r.stage != current);
+                army.currentMark = null;
+                army.lastAttacker = null;
+                army.heavy = null;
+                army.constructor = null;
+            }
+        }
+
+        public static void OnJackDied(CharacterMaster owner)
+        {
+            var army = Find(owner);
+            if (army == null) return;
+            HJRunner.Delay(Tuning.PowerDownDelay, () =>
+            {
+                // A revive item gives Jack a new body; then the army keeps going.
+                var body = owner ? owner.GetBody() : null;
+                if (body && body.healthComponent && body.healthComponent.alive) return;
+                army.KillAll();
+            });
+        }
+    }
+}

@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+using HandsomeJack.Components;
+using HandsomeJack.Modules;
+using RoR2;
+using RoR2.CharacterAI;
+using RoR2.Skills;
+using UnityEngine;
+
+namespace HandsomeJack.Content
+{
+    public enum RobotType { GunLoader, ExpLoader, WarLoader, BulLoader, IonLoader, Surveyor, DigiJack, BadassLoader, SuperBadassLoader, Constructor }
+
+    internal class RobotDef
+    {
+        public RobotType type;
+        public string token;
+        public GameObject body;
+        public GameObject master;
+        public bool countsTowardCap;
+        public int unlockClearance;
+    }
+
+    /// <summary>
+    /// The ten units from the roster table. Each is a cloned vanilla body (placeholder look: tinted and rescaled)
+    /// with the doc's stats, attacks and AI. If the asset bundle has "mdlHJ&lt;Name&gt;", that model replaces the placeholder.
+    /// </summary>
+    internal static class RobotCatalog
+    {
+        private static readonly Dictionary<RobotType, RobotDef> defs = new Dictionary<RobotType, RobotDef>();
+        public static RobotDef Get(RobotType type) => defs.TryGetValue(type, out var d) ? d : null;
+
+        private const string GolemBody = "Prefabs/CharacterBodies/GolemBody";
+        private const string GolemMaster = "Prefabs/CharacterMasters/GolemMaster";
+
+        private static readonly Color HyperionYellow = new Color(1f, 0.82f, 0.15f);
+
+        public static void Init()
+        {
+            float k = JackConfig.RobotDamageCoefficient.Value;
+
+            // ---- Loaders (Golem placeholder) ----
+            Loader(RobotType.GunLoader, "GunLoader", hp: 160, dmg: 8 * k, speed: 8f, armor: 0, shield: 0, scale: 0.75f,
+                tint: HyperionYellow, primary: JackSkills.RifleBurst, secondary: null, clearance: 1, limbs: true,
+                attack: m => Attack(m, SkillSlot.Primary, 35f, AISkillDriver.MovementType.StrafeMovetarget));
+
+            Loader(RobotType.ExpLoader, "ExpLoader", hp: 80, dmg: 10 * k, speed: 11f, armor: 0, shield: 0, scale: 0.6f,
+                tint: new Color(1f, 0.35f, 0.2f), primary: JackSkills.ExpExplode, secondary: null, clearance: 2, limbs: false,
+                attack: m => Attack(m, SkillSlot.Primary, 4f, AISkillDriver.MovementType.ChaseMoveTarget, sprint: true));
+
+            Loader(RobotType.WarLoader, "WarLoader", hp: 320, dmg: 14 * k, speed: 6f, armor: 10, shield: 0, scale: 0.95f,
+                tint: new Color(0.55f, 0.6f, 0.65f), primary: JackSkills.RocketVolley, secondary: null, clearance: 3, limbs: true,
+                attack: m =>
+                {
+                    // WAR Loaders kite: back off when enemies get close, fire from range.
+                    Prefabs.Driver(m, "KiteAway", d => { d.maxDistance = 15f; d.movementType = AISkillDriver.MovementType.FleeMoveTarget; d.skillSlot = SkillSlot.Primary; });
+                    Attack(m, SkillSlot.Primary, 50f, AISkillDriver.MovementType.StrafeMovetarget);
+                });
+
+            var bul = Loader(RobotType.BulLoader, "BulLoader", hp: 500, dmg: 6 * k, speed: 6f, armor: 15, shield: 150, scale: 1.0f,
+                tint: new Color(0.3f, 0.45f, 0.9f), primary: JackSkills.BulShotgun, secondary: null, clearance: 4, limbs: true,
+                attack: m => Attack(m, SkillSlot.Primary, 15f, AISkillDriver.MovementType.ChaseMoveTarget));
+            AddTaunt(bul.body, Tuning.BulTauntRadius, Tuning.BulTauntInterval);
+
+            Loader(RobotType.IonLoader, "IonLoader", hp: 220, dmg: 10 * k, speed: 8f, armor: 0, shield: 0, scale: 0.8f,
+                tint: new Color(0.35f, 0.9f, 1f), primary: JackSkills.IonBolt, secondary: null, clearance: 5, limbs: true,
+                attack: m => Attack(m, SkillSlot.Primary, 30f, AISkillDriver.MovementType.StrafeMovetarget));
+
+            // ---- Heavies ----
+            Loader(RobotType.BadassLoader, "BadassLoader", hp: 1200, dmg: 20 * k, speed: 6f, armor: 20, shield: 0, scale: 1.4f,
+                tint: new Color(0.9f, 0.55f, 0.1f), primary: JackSkills.Minigun, secondary: JackSkills.HeavySlam, clearance: 4, limbs: true,
+                attack: m =>
+                {
+                    Attack(m, SkillSlot.Secondary, 8f, AISkillDriver.MovementType.ChaseMoveTarget, requireReady: true);
+                    Attack(m, SkillSlot.Primary, 40f, AISkillDriver.MovementType.StrafeMovetarget);
+                }, countsTowardCap: false);
+
+            var superBadass = Loader(RobotType.SuperBadassLoader, "SuperBadassLoader", hp: 3000, dmg: 30 * k, speed: 5f, armor: 30, shield: 0, scale: 1.8f,
+                tint: new Color(0.85f, 0.15f, 0.15f), primary: JackSkills.Minigun, secondary: JackSkills.SuperHeavySlam, clearance: 5, limbs: true,
+                attack: m =>
+                {
+                    Attack(m, SkillSlot.Secondary, 9f, AISkillDriver.MovementType.ChaseMoveTarget, requireReady: true);
+                    Attack(m, SkillSlot.Primary, 40f, AISkillDriver.MovementType.StrafeMovetarget);
+                }, countsTowardCap: false);
+            superBadass.body.AddComponent<HJHeavyRockets>();
+
+            BuildSurveyor(k);
+            BuildConstructor(k);
+            BuildDigiJack();
+        }
+
+        // ---------- Builders ----------
+
+        private static RobotDef Loader(RobotType type, string name, float hp, float dmg, float speed, float armor, float shield,
+            float scale, Color tint, SkillDef primary, SkillDef secondary, int clearance, bool limbs, Action<GameObject> attack,
+            bool countsTowardCap = true)
+        {
+            var body = Prefabs.Clone(GolemBody, "HJ" + name + "Body");
+            SetupBody(body, type, name, hp, dmg, speed, armor, shield, limbs, stationary: false);
+            var hb = HurtBox(name, 2.6f * scale, 0.6f * scale);
+            if (!ModelSwap.TrySwap(body, "mdlHJ" + name, hb.h, hb.r, LoaderBones, requireAnimator: true))
+            {
+                Prefabs.Scale(body, scale);
+                Prefabs.Tint(body, tint);
+            }
+            if (limbs) body.AddComponent<HJLimbAnimator>();
+            var turn = body.GetComponent<CharacterDirection>();
+            if (turn) turn.turnSpeed = 540f;
+
+            Prefabs.EnsureStateMachine(body, "Weapon");
+            Prefabs.SetFamily(body, SkillSlot.Primary, Prefabs.Family("HJ" + name + "Primary", primary));
+            if (secondary) Prefabs.SetFamily(body, SkillSlot.Secondary, Prefabs.Family("HJ" + name + "Secondary", secondary));
+
+            var master = Prefabs.CloneMaster(GolemMaster, "HJ" + name + "Master", body);
+            Prefabs.ClearDrivers(master);
+            Prefabs.FastAim(master);
+            master.AddComponent<HJRobotBrain>();
+            Prefabs.LeashDriver(master);
+            attack(master);
+            Prefabs.FollowDrivers(master);
+
+            return Register(type, name, body, master, countsTowardCap, clearance);
+        }
+
+        private static void BuildSurveyor(float k)
+        {
+            var body = Prefabs.Clone("Prefabs/CharacterBodies/Drone2Body", "HJSurveyorBody");
+            SetupBody(body, RobotType.Surveyor, "Surveyor", hp: 60, dmg: 2 * k, speed: 16f, armor: 0, shield: 0, limbs: false, stationary: false);
+            var hb = HurtBox("Surveyor", 0.8f, 0.4f);
+            if (!ModelSwap.TrySwap(body, "mdlHJSurveyor", hb.h, hb.r, SurveyorBones, requireAnimator: true))
+                Prefabs.Tint(body, HyperionYellow);
+            body.AddComponent<HJSurveyorController>();
+
+            var master = Prefabs.CloneMaster("Prefabs/CharacterMasters/Drone2Master", "HJSurveyorMaster", body);
+            // Replace the healing drone's AI: Surveyors stay near Jack; HJSurveyorController does the repairs.
+            Prefabs.ClearDrivers(master);
+            Prefabs.FastAim(master);
+            master.AddComponent<HJRobotBrain>().selectTargets = false;
+            Prefabs.Driver(master, "FollowLeader", d =>
+            {
+                d.moveTargetType = AISkillDriver.TargetType.CurrentLeader;
+                d.minDistance = 12f;
+                d.aimType = AISkillDriver.AimType.MoveDirection;
+                d.shouldSprint = true;
+            });
+            Prefabs.Driver(master, "Hover", d =>
+            {
+                d.moveTargetType = AISkillDriver.TargetType.CurrentLeader;
+                d.movementType = AISkillDriver.MovementType.Stop;
+                d.aimType = AISkillDriver.AimType.MoveDirection;
+            });
+            Register(RobotType.Surveyor, "Surveyor", body, master, true, 1);
+        }
+
+        private static void BuildConstructor(float k)
+        {
+            var body = Prefabs.Clone("Prefabs/CharacterBodies/EngiTurretBody", "HJConstructorBody");
+            SetupBody(body, RobotType.Constructor, "Constructor", hp: 1500, dmg: 4 * k, speed: 0f, armor: 20, shield: 0, limbs: false, stationary: true);
+            var hb = HurtBox("Constructor", 4f, 1.5f);
+            if (!ModelSwap.TrySwap(body, "mdlHJConstructor", hb.h, hb.r, ConstructorBones, requireAnimator: true))
+            {
+                Prefabs.Scale(body, 1.8f);
+                Prefabs.Tint(body, HyperionYellow);
+            }
+            Prefabs.EnsureStateMachine(body, "Weapon");
+            Prefabs.SetFamily(body, SkillSlot.Primary, Prefabs.Family("HJConstructorPrimary", JackSkills.WeldLaser));
+            body.AddComponent<HJConstructorController>();
+
+            var master = Prefabs.CloneMaster("Prefabs/CharacterMasters/EngiTurretMaster", "HJConstructorMaster", body);
+            Prefabs.RemoveComponent<Deployable>(master);
+            Prefabs.RemoveComponent<Deployable>(body);
+            Prefabs.ClearDrivers(master);
+            Prefabs.FastAim(master);
+            master.AddComponent<HJRobotBrain>();
+            Prefabs.Driver(master, "Weld", d =>
+            {
+                d.skillSlot = SkillSlot.Primary;
+                d.maxDistance = 30f;
+                d.movementType = AISkillDriver.MovementType.Stop;
+                d.selectionRequiresTargetLoS = true;
+            });
+            Prefabs.Driver(master, "Idle", d => { d.movementType = AISkillDriver.MovementType.Stop; d.moveTargetType = AISkillDriver.TargetType.CurrentLeader; });
+            Register(RobotType.Constructor, "Constructor", body, master, false, 1);
+        }
+
+        private static void BuildDigiJack()
+        {
+            var body = Prefabs.Clone("Prefabs/CharacterBodies/CommandoBody", "HJDigiJackBody");
+            var cb = body.GetComponent<CharacterBody>();
+            cb.baseNameToken = "HANDSOMEJACK_DIGIJACK_NAME";
+            cb.baseMaxHealth = Tuning.JackBaseHealth * 0.5f;
+            cb.levelMaxHealth = Tuning.JackLevelHealth * 0.5f;
+            cb.baseDamage = Tuning.JackBaseDamage * 0.5f;
+            cb.levelDamage = Tuning.JackLevelDamage * 0.5f;
+            cb.baseRegen = 0f;
+            cb.levelRegen = 0f;
+            cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical;
+            var robot = body.AddComponent<HJRobot>();
+            robot.type = RobotType.DigiJack;
+            robot.countsTowardCap = false;
+            robot.canLoseLimbs = false;
+            Prefabs.Tint(body, new Color(0.3f, 0.9f, 1f));
+            Prefabs.SetFamily(body, SkillSlot.Primary, JackSkills.Primary);
+            AddTaunt(body, Tuning.DigiJackTauntRadius, Tuning.DecoyTauntInterval);
+
+            var master = Prefabs.CloneMaster("Prefabs/CharacterMasters/CommandoMonsterMaster", "HJDigiJackMaster", body);
+            Prefabs.ClearDrivers(master);
+            Prefabs.FastAim(master);
+            master.AddComponent<HJRobotBrain>();
+            Prefabs.Driver(master, "Shoot", d =>
+            {
+                d.skillSlot = SkillSlot.Primary;
+                d.maxDistance = 40f;
+                d.movementType = AISkillDriver.MovementType.StrafeMovetarget;
+                d.selectionRequiresTargetLoS = true;
+            });
+            Prefabs.Driver(master, "Hold", d => { d.movementType = AISkillDriver.MovementType.Stop; d.moveTargetType = AISkillDriver.TargetType.CurrentLeader; });
+            Register(RobotType.DigiJack, "DigiJack", body, master, false, 1);
+        }
+
+        // ---------- Shared ----------
+
+        private static void SetupBody(GameObject body, RobotType type, string name, float hp, float dmg, float speed,
+            float armor, float shield, bool limbs, bool stationary)
+        {
+            var cb = body.GetComponent<CharacterBody>();
+            cb.baseNameToken = "HANDSOMEJACK_ROBOT_" + name.ToUpperInvariant() + "_NAME";
+            cb.baseMaxHealth = hp;
+            cb.levelMaxHealth = hp * 0.3f;
+            cb.baseDamage = dmg;
+            cb.levelDamage = dmg * 0.2f;
+            cb.baseMaxShield = shield;
+            cb.levelMaxShield = shield * 0.3f;
+            cb.baseArmor = armor;
+            cb.baseRegen = 0f;
+            cb.levelRegen = 0f;
+            if (speed > 0f) cb.baseMoveSpeed = speed;
+            cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical; // lets drone items such as Spare Drone Parts apply (verify in game)
+
+            Prefabs.RemoveComponent<DeathRewards>(body); // allies shouldn't drop gold or exp
+
+            var robot = body.AddComponent<HJRobot>();
+            robot.type = type;
+            robot.canLoseLimbs = limbs;
+            robot.stationary = stationary;
+        }
+
+        private static RobotDef Register(RobotType type, string name, GameObject body, GameObject master, bool counts, int clearance)
+        {
+            var robot = body.GetComponent<HJRobot>();
+            if (robot) robot.countsTowardCap = counts;
+            R2API.ContentAddition.AddBody(body);
+            R2API.ContentAddition.AddMaster(master);
+            var def = new RobotDef { type = type, token = name, body = body, master = master, countsTowardCap = counts, unlockClearance = clearance };
+            defs[type] = def;
+            return def;
+        }
+
+        private static void Attack(GameObject master, SkillSlot slot, float range, AISkillDriver.MovementType move, bool sprint = false, bool requireReady = false)
+        {
+            Prefabs.Driver(master, "Attack" + slot + range, d =>
+            {
+                d.skillSlot = slot;
+                d.requireSkillReady = requireReady;
+                d.maxDistance = range;
+                d.movementType = move;
+                d.shouldSprint = sprint;
+                d.selectionRequiresTargetLoS = true;
+                d.activationRequiresAimConfirmation = slot == SkillSlot.Primary && range > 10f;
+            });
+        }
+
+        private static void AddTaunt(GameObject body, float radius, float interval)
+        {
+            var taunt = body.AddComponent<HJTauntPulse>();
+            taunt.radius = radius;
+            taunt.interval = interval;
+        }
+
+        // ChildLocator names the mod uses -> bone names in the Borderlands 2 skeletons (from the UModel export).
+        private static readonly Dictionary<string, string> LoaderBones = new Dictionary<string, string>
+        {
+            { "Muzzle", "R_Weapon_Bone" }, { "Head", "Eye" }, { "Chest", "Torso" }
+        };
+        private static readonly Dictionary<string, string> SurveyorBones = new Dictionary<string, string>
+        {
+            { "Muzzle", "Eye" }, { "Head", "Eye" }, { "Chest", "UpperHull" }
+        };
+        private static readonly Dictionary<string, string> ConstructorBones = new Dictionary<string, string>
+        {
+            { "Muzzle", "Eye" }, { "Head", "Dome" }, { "Chest", "Body" }
+        };
+
+        // Hurtbox height and radius (metres) matched to the converted Borderlands 2 models.
+        private static readonly Dictionary<string, (float h, float r)> ModelHurtBoxes = new Dictionary<string, (float, float)>
+        {
+            { "GunLoader", (2.1f, 0.55f) }, { "ExpLoader", (1.9f, 0.5f) }, { "WarLoader", (2.2f, 0.6f) }, { "BulLoader", (2.2f, 0.6f) },
+            { "IonLoader", (2.1f, 0.55f) }, { "BadassLoader", (2.7f, 0.75f) }, { "SuperBadassLoader", (3.35f, 0.9f) },
+            { "Surveyor", (0.6f, 0.7f) }, { "Constructor", (4.5f, 1.6f) },
+        };
+        private static (float h, float r) HurtBox(string name, float h, float r) =>
+            ModelHurtBoxes.TryGetValue(name, out var v) ? v : (h, r);
+    }
+}

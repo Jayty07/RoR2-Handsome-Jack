@@ -1,0 +1,46 @@
+using BepInEx;
+using BepInEx.Logging;
+using HandsomeJack.Army;
+using HandsomeJack.Content;
+using HandsomeJack.Hooks;
+using HandsomeJack.Modules;
+using R2API;
+using R2API.ContentManagement;
+
+namespace HandsomeJack
+{
+    [BepInDependency(R2APIContentManager.PluginGUID)]
+    [BepInDependency(PrefabAPI.PluginGUID)]
+    [BepInDependency(LanguageAPI.PluginGUID)]
+    [BepInDependency(RecalculateStatsAPI.PluginGUID)]
+    [BepInDependency(DamageAPI.PluginGUID)]
+    [BepInPlugin(GUID, Name, Version)]
+    public class HandsomeJackPlugin : BaseUnityPlugin
+    {
+        public const string GUID = "com.handsomejack.survivor";
+        public const string Name = "HandsomeJack";
+        public const string Version = "0.1.2";
+
+        internal static HandsomeJackPlugin Instance { get; private set; }
+        internal static ManualLogSource Log { get; private set; }
+
+        private void Awake()
+        {
+            Instance = this;
+            Log = Logger;
+
+            JackConfig.Init(Config);
+            JackAssets.Init(Info.Location);
+            JackBuffs.Init();
+            SkillStateRegistry.Init();
+            JackSkills.Init();
+            RobotCatalog.Init();
+            JackSurvivor.Init();
+            Tokens.Init();
+            GameHooks.Init();
+            HJRunner.Create();
+
+            Log.LogInfo($"{Name} {Version} loaded. Hyperion thanks you for your business.");
+        }
+    }
+}

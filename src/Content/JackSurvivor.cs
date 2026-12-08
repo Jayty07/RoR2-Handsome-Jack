@@ -1,0 +1,88 @@
+using System.Collections.Generic;
+using HandsomeJack.Components;
+using HandsomeJack.Modules;
+using R2API;
+using RoR2;
+using UnityEngine;
+
+namespace HandsomeJack.Content
+{
+    /// <summary>
+    /// Handsome Jack's survivor body. Starts from a Commando clone (placeholder look: Hyperion-yellow tint).
+    /// If the asset bundle has an animated "mdlHandsomeJack", that model replaces the placeholder.
+    /// </summary>
+    internal static class JackSurvivor
+    {
+        public static GameObject Body;
+        public static GameObject Display;
+        public static SurvivorDef Survivor;
+
+        public static readonly Color JackColor = new Color(1f, 0.82f, 0.15f);
+
+        // ChildLocator names the skill states use -> bone names. Borderlands 2 Jack first (R_Weapon_Bone is his pistol
+        // socket, Spine3 his chest), then the Borderlands 3 model's names as fallbacks.
+        private static readonly Dictionary<string, string> JackBones = new Dictionary<string, string>
+        {
+            { "MuzzleRight", "R_Weapon_Bone|R_Hand" },
+            { "MuzzleLeft", "L_Weapon_Bone|L_Hand" },
+            { "Head", "Head" },
+            { "Chest", "Spine3|Spine2" },
+            { "DecoySpawn", "Root" },
+        };
+
+        public static void Init()
+        {
+            Body = Prefabs.Clone("Prefabs/CharacterBodies/CommandoBody", "HandsomeJackBody");
+            var cb = Body.GetComponent<CharacterBody>();
+            cb.baseNameToken = "HANDSOMEJACK_BODY_NAME";
+            cb.subtitleNameToken = "HANDSOMEJACK_BODY_SUBTITLE";
+            cb.bodyColor = JackColor;
+            cb.baseMaxHealth = Tuning.JackBaseHealth;
+            cb.levelMaxHealth = Tuning.JackLevelHealth;
+            cb.baseDamage = Tuning.JackBaseDamage;
+            cb.levelDamage = Tuning.JackLevelDamage;
+            cb.baseRegen = Tuning.JackBaseRegen;
+            cb.levelRegen = Tuning.JackLevelRegen;
+            cb.baseArmor = 0f;
+            cb.levelArmor = 0f;
+            cb.baseMoveSpeed = Tuning.JackMoveSpeed;
+            cb.sprintingSpeedMultiplier = Tuning.JackSprintMultiplier;
+            cb.baseJumpCount = 1;
+
+            Body.AddComponent<JackArmyController>();
+
+            if (!ModelSwap.TrySwap(Body, "mdlHandsomeJack", 1.9f, 0.35f, JackBones, requireAnimator: true))
+                Prefabs.Tint(Body, JackColor);
+
+            // Skills
+            var locator = Body.GetComponent<SkillLocator>();
+            locator.passiveSkill.enabled = true;
+            locator.passiveSkill.skillNameToken = "HANDSOMEJACK_PASSIVE_NAME";
+            locator.passiveSkill.skillDescriptionToken = "HANDSOMEJACK_PASSIVE_DESCRIPTION";
+            locator.passiveSkill.icon = JackSkills.PassiveIcon;
+            Prefabs.SetFamily(Body, SkillSlot.Primary, JackSkills.Primary);
+            Prefabs.SetFamily(Body, SkillSlot.Secondary, JackSkills.Secondary);
+            Prefabs.SetFamily(Body, SkillSlot.Utility, JackSkills.Utility);
+            Prefabs.SetFamily(Body, SkillSlot.Special, JackSkills.Special);
+
+            ContentAddition.AddBody(Body);
+
+            // Character select display
+            Display = Prefabs.Clone("Prefabs/CharacterDisplays/CommandoDisplay", "HandsomeJackDisplay", false);
+            if (Display) Prefabs.Tint(Display, JackColor);
+
+            Survivor = ScriptableObject.CreateInstance<SurvivorDef>();
+            ((ScriptableObject)Survivor).name = "HandsomeJack";
+            Survivor.cachedName = "HandsomeJack";
+            Survivor.bodyPrefab = Body;
+            Survivor.displayPrefab = Display;
+            Survivor.primaryColor = JackColor;
+            Survivor.displayNameToken = "HANDSOMEJACK_BODY_NAME";
+            Survivor.descriptionToken = "HANDSOMEJACK_DESCRIPTION";
+            Survivor.outroFlavorToken = "HANDSOMEJACK_OUTRO_FLAVOR";
+            Survivor.mainEndingEscapeFailureFlavorToken = "HANDSOMEJACK_OUTRO_FAILURE";
+            Survivor.desiredSortPosition = 100f;
+            ContentAddition.AddSurvivorDef(Survivor);
+        }
+    }
+}

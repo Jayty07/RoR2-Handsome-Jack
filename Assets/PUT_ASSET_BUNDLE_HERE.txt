@@ -1,0 +1,2 @@
+Put the built Unity asset bundle "handsomejack_assets" in this folder (no file extension).
+Release builds include it in the r2modman package automatically. Without it, the mod uses placeholder models.
