@@ -305,11 +305,20 @@ namespace HandsomeJack.Army
         {
             var army = GetOrCreate(jack.master);
             if (army == null) return;
-            if (army.constructor) army.constructor.TrueKill(); // one Constructor at a time
+            // One Constructor at a time. Its surviving builds aren't freed up: the new Constructor takes them over, so they
+            // count toward its build limit and live cap and break down when it leaves.
+            var old = army.constructor;
+            if (old) old.TrueKill();
             // From Clearance 4 it's a Badass Constructor: twice the size, builds three at a time, up to 12.
             int clearance = Tuning.Clearance(Tuning.StageNumber);
             var constructorType = clearance >= Tuning.ConstructorHeavyClearance ? RobotType.BadassConstructor : RobotType.Constructor;
-            Moonshot(army, constructorType, ground, Tuning.MoonshotDamage, m => { army.constructor = m; });
+            Moonshot(army, constructorType, ground, Tuning.MoonshotDamage, m =>
+            {
+                army.constructor = m;
+                if (!ReferenceEquals(old, null))
+                    foreach (var r in army.robots)
+                        if (ReferenceEquals(r.builtBy, old)) r.builtBy = m;   // ReferenceEquals: the old master is destroyed
+            });
 
             // From Clearance 4 a Badass Loader (Super Badass at Clearance 5) is moonshot in beside it.
             if (clearance >= Tuning.ConstructorHeavyClearance)

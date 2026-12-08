@@ -15,6 +15,7 @@
 - New Borderlands 2 sounds for all of the above (laser, mortar, missiles, nukes, ground blast).
 - The nuke is Borderlands 2's own Constructor missile model at five times its size. It climbs straight up about 70 m, turns over and dives onto its target, homing all the way down.
 - The nuke explosion: a white flash, a meteor-sized impact, a ring of blasts racing outward, a rising column topped with a mushroom cap, a dust shockwave and heavy camera shake, with Borderlands 2's nuke explosion sound.
+- Summoning a new Constructor no longer resets the build limits. It takes over the old Constructor's surviving builds, which count toward its build limit and live cap, and break down when it leaves.
 - Robots keep out of each other's space so they can't stack up, while players still walk straight through them. A loader planted in siege mode, or a Constructor, is an obstacle the others slide around.
 
 ## 0.2.6

@@ -10,6 +10,7 @@ namespace HandsomeJack.Components
     /// A Constructor holds its landing spot and digistructs Loaders under its build beam (Borderlands 2 style).
     /// Constructor: up to 6 builds, one at a time. Badass Constructor: up to 12, three at a time.
     /// Builds are GUN Loaders, plus EXP Loaders once unlocked; they ignore Jack's cap and break down when it leaves.
+    /// A Constructor that replaces another takes over its surviving builds; they count toward the limits.
     /// Now and then it also builds a Surveyor as an extra (not counted toward the Loader builds; 2 live at most, 4 for the Badass).
     /// Server only (the beams and animations run on every client from the builds' arrival state).
     /// </summary>
@@ -54,6 +55,7 @@ namespace HandsomeJack.Components
                 if (r.type == Content.RobotType.Surveyor) liveSurveyors++;
                 else live++;
             }
+            built = Mathf.Max(built, live);   // Loaders taken over from a Constructor this one replaced count as built
             int liveCap = JackConfig.ConstructorLiveBuilds.Value * perCycle;
             if (live + perCycle > liveCap) return; // wait for room
 
