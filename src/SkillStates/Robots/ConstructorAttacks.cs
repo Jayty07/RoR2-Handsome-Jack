@@ -215,7 +215,7 @@ namespace HandsomeJack.SkillStates.Robots
                 {
                     fired++;
                     Sound("Mon_Constructor_Nuke_Fire", "Play_commando_M2_grenade_beep");
-                    FireMissile(ConstructorProjectiles.Nuke, (GetAimRay().direction + Vector3.up * 1.5f).normalized, 15f);
+                    FireMissile(ConstructorProjectiles.Nuke, (Vector3.up + Random.insideUnitSphere * 0.05f).normalized, 15f);
                 }
             }
             if (!ending && fired >= count && fixedAge >= LoopStart(count))
@@ -276,8 +276,23 @@ namespace HandsomeJack.SkillStates.Robots
         {
             Rocket = Make("HJConstructorRocket", 5.12f, 15f, 10f, null, 1f);          // Projectile_Constructor_Rocket: 512 units
             MiniRocket = Make("HJConstructorMiniRocket", 2.56f, 15f, 10f, null, 0.6f); // MiniRockets: 256 units
-            Nuke = Make("HJConstructorNuke", 15.36f, 12f, 30f, "Mon_Constructor_Nuke_Explode", 2.5f); // Nuke: 1536 units, 30 s life
-            if (Nuke) Nuke.AddComponent<HJProjectileSound>().loopEvent = "Mon_Constructor_Nuke_Proj";
+            Nuke = Make("HJConstructorNuke", 15.36f, 36f, 30f, null, 1f); // Nuke: 1536 units, 30 s life
+            if (Nuke)
+            {
+                // Our own flight: straight up, then a homing dive (see HJNukeFlight).
+                var mc = Nuke.GetComponent<MissileController>();
+                if (mc) Object.DestroyImmediate(mc);
+                Nuke.AddComponent<HJNukeFlight>();
+                Nuke.AddComponent<HJProjectileSound>().loopEvent = "Mon_Constructor_Nuke_Proj";
+                Nuke.AddComponent<HJNukeBlast>();
+                var pc = Nuke.GetComponent<ProjectileController>();
+                if (pc && pc.ghostPrefab)
+                {
+                    var ghost = R2API.PrefabAPI.InstantiateClone(pc.ghostPrefab, "HJConstructorNukeGhost", false);
+                    ghost.AddComponent<HJNukeGhost>();
+                    pc.ghostPrefab = ghost;
+                }
+            }
         }
 
         private static GameObject Make(string name, float radius, float speed, float life, string explodeSound, float visualScale)

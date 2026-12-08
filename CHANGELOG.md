@@ -13,6 +13,9 @@
   - Badass Constructor only: two side-mounted auto-cannons that fire on their own.
 - The Badass Constructor builds from Borderlands 2's mix: GUN, EXP, BUL and Badass Loaders, limited to the kinds you've unlocked.
 - New Borderlands 2 sounds for all of the above (laser, mortar, missiles, nukes, ground blast).
+- The nuke is Borderlands 2's own Constructor missile model at five times its size. It climbs straight up about 70 m, turns over and dives onto its target, homing all the way down.
+- The nuke explosion: a white flash, a meteor-sized impact, a ring of blasts racing outward, a rising column topped with a mushroom cap, a dust shockwave and heavy camera shake, with Borderlands 2's nuke explosion sound.
+- Robots keep out of each other's space so they can't stack up, while players still walk straight through them. A loader planted in siege mode, or a Constructor, is an obstacle the others slide around.
 
 ## 0.2.6
 - WAR, Badass and Super Badass Loaders wear their Borderlands 2 gear, read from the game's own body definitions: WAR shoulder cannons, armour and thigh plates; Badass rocket pods, cannons and armour; Super Badass three cannons on each shoulder. Pieces BL2 keeps behind switches (alternate layouts, damage states) stay hidden, as in the game.
