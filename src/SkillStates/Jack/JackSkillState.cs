@@ -15,6 +15,12 @@ namespace HandsomeJack.SkillStates.Jack
         protected void PlayGesture(string state, string rateParam = null, float duration = 0f,
             string fallbackLayer = "Gesture, Additive", string fallbackState = "ThrowGrenade")
         {
+            var player = Runtime.HJAnimPlayer.Find(gameObject);
+            if (player && player.Ready)
+            {
+                if (player.Has(state)) player.PlayGesture(state, rateParam != null ? duration : 0f);
+                return;
+            }
             var animator = GetModelAnimator();
             if (!animator) return;
             int layer = animator.GetLayerIndex(GestureLayer);

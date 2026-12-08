@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using EntityStates;
 using EntityStates.Commando.CommandoWeapon;
 using HandsomeJack.Army;
+using HandsomeJack.Content;
+using HandsomeJack.Runtime;
 using RoR2;
 using RoR2.Orbs;
 using RoR2.Projectile;
@@ -13,14 +15,38 @@ namespace HandsomeJack.SkillStates.Robots
     public abstract class RobotAttack : BaseSkillState
     {
         /// <summary>Plays a state from the Borderlands 2 robot controller if the model has it (placeholders don't).</summary>
+        protected HJRobotAudio Audio => HJRobotAudio.Of(gameObject);
+
+        /// <summary>Play a Borderlands 2 sound event on this robot (Unity audio), or a vanilla stand-in if it isn't installed.</summary>
+        protected void Sound(string ev, string vanilla = null, float volume = 1f) => HJSounds.PlayOr(ev, gameObject, vanilla, volume);
+
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            var a = Audio;
+            if (a) a.Engage();
+        }
+
         protected void PlayRobotAnim(string state, float duration = 0f)
         {
+            var player = HJAnimPlayer.Find(gameObject);
+            if (player && player.Ready)
+            {
+                player.PlayAction(state, duration);
+                return;
+            }
             var animator = GetModelAnimator();
             if (!animator) return;
             int layer = animator.GetLayerIndex("Body");
             if (layer < 0 || !animator.HasState(layer, UnityEngine.Animator.StringToHash(state))) return;
             if (duration > 0f) PlayAnimation("Body", state, "Attack.playbackRate", duration);
             else PlayAnimation("Body", state);
+        }
+
+        protected RobotType RobotKind()
+        {
+            var r = GetComponent<Components.HJRobot>();
+            return r ? r.type : RobotType.GunLoader;
         }
 
         protected void FireBullet(float coefficient, float range, float spread, int count = 1, float proc = 1f)
@@ -95,7 +121,8 @@ namespace HandsomeJack.SkillStates.Robots
             if (fired < 4 && fixedAge >= interval * fired)
             {
                 fired++;
-                Util.PlaySound("Play_commando_M1", gameObject);
+                var audio = Audio;
+                Sound(audio ? audio.RifleShot : null, "Play_commando_M1", 0.9f);
                 FireBullet(1f, 40f, 1.5f);
             }
             if (isAuthority && fixedAge >= duration) outer.SetNextStateToMain();
@@ -110,7 +137,8 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.OnEnter();
             PlayRobotAnim("SignalSuicide");
-            Util.PlaySound("Play_commando_M2_grenade_beep", gameObject);
+            Sound("Mon_EXP_Loader_Suicide_Start", "Play_commando_M2_grenade_beep");
+            Sound("Mon_EXP_Loader_Suicide_PreCharge");
         }
         public override void FixedUpdate()
         {
@@ -118,6 +146,7 @@ namespace HandsomeJack.SkillStates.Robots
             if (!exploded && fixedAge >= 0.4f)
             {
                 exploded = true;
+                HJSounds.Play("Mon_EXP_Loader_Suicide_Explode", characterBody.corePosition);
                 Blast(characterBody.corePosition, 6f, 5f, 1500f);
                 if (isAuthority && healthComponent) healthComponent.Suicide();
             }
@@ -145,6 +174,7 @@ namespace HandsomeJack.SkillStates.Robots
             if (fired < 4 && fixedAge >= interval * fired)
             {
                 fired++;
+                Sound("Mon_Ultimate_Bunker_Turret_Shot", "Play_commando_M2_grenade_beep", 0.8f);
                 if (isAuthority && missile)
                 {
                     var ray = GetAimRay();
@@ -164,7 +194,7 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.OnEnter();
             PlayRobotAnim("CombatIdle");
-            Util.PlaySound("Play_bandit2_m1_shotgun", gameObject);
+            Sound("Mon_Loader_BUL_Gun_Fire", "Play_bandit2_m1_shotgun");
             FireBullet(0.6f, 20f, 8f, count: 6, proc: 0.5f);
         }
         public override void FixedUpdate()
@@ -181,7 +211,8 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.OnEnter();
             PlayRobotAnim("LaserStart");
-            Util.PlaySound("Play_mage_m1_shoot", gameObject);
+            Sound("Mon_Loader_Signal_01");
+            Sound("Mon_Loader_ION_Shock_Fire", "Play_mage_m1_shoot");
             if (!isAuthority) return;
 
             var ray = GetAimRay();
@@ -229,6 +260,7 @@ namespace HandsomeJack.SkillStates.Robots
     /// <summary>Badass and Super Badass Loaders: minigun sweep, 12 rounds at 50%.</summary>
     public class Minigun : RobotAttack
     {
+        private bool superBadass;
         private float interval;
         private int fired;
         public override void OnEnter()
@@ -236,6 +268,8 @@ namespace HandsomeJack.SkillStates.Robots
             base.OnEnter();
             PlayRobotAnim("CombatIdle");
             interval = 0.08f / attackSpeedStat;
+            superBadass = RobotKind() == RobotType.SuperBadassLoader;
+            if (!superBadass) Sound("Mon_Loader_PwrUp_Eye");
         }
         public override void FixedUpdate()
         {
@@ -243,7 +277,8 @@ namespace HandsomeJack.SkillStates.Robots
             if (fired < 12 && fixedAge >= interval * fired)
             {
                 fired++;
-                Util.PlaySound("Play_commando_M1", gameObject);
+                // Super Badass: the WAR arm cannon loop; Badass: the eye blaster (Anim_LoaderShared_ArmShot).
+                Sound(superBadass ? "Mon_Loader_WAR_Cannon_Fire" : "Mon_Loader_Eye_Attack_Fire", "Play_commando_M1", 0.8f);
                 FireBullet(0.5f, 45f, 3f, proc: 0.5f);
             }
             if (isAuthority && fired >= 12 && fixedAge >= interval * 12 + 0.2f) outer.SetNextStateToMain();
@@ -259,8 +294,8 @@ namespace HandsomeJack.SkillStates.Robots
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayRobotAnim("GroundPound", 1.2f);
-            Util.PlaySound("Play_golem_clap_charge", gameObject);
+            PlayRobotAnim("GroundPound", 1.2f);   // its own BL2 cues: getup, servo up, stomp
+            if (!HJSounds.Loaded) Util.PlaySound("Play_golem_clap_charge", gameObject);
         }
         public override void FixedUpdate()
         {
@@ -268,7 +303,8 @@ namespace HandsomeJack.SkillStates.Robots
             if (!slammed && fixedAge >= 0.5f)
             {
                 slammed = true;
-                Util.PlaySound("Play_golem_clap", gameObject);
+                Sound("Mon_Goliath_AOE_Slam", "Play_golem_clap");   // AnimMotion_LoaderShared_Stomp
+                if (Radius > 8.5f) Sound("Mon_Loader_WAR_Ground_Stomp");
                 Blast(characterBody.footPosition, 4f, Radius, 1500f, DamageType.Generic, Knockback);
             }
             if (isAuthority && fixedAge >= 1.2f) outer.SetNextStateToMain();
@@ -289,7 +325,9 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.OnEnter();
             PlayRobotAnim("LaserLoop");
-            Util.PlaySound("Play_engi_R_walkingTurret_laser_start", gameObject);
+            var audio = Audio;
+            if (audio && HJSounds.Loaded) audio.Beam("Mon_Constructor_Laser_Loop", "Mon_Constructor_Laser_Stop");   // FiringModeSoundDef_ConstructorBeam
+            else Util.PlaySound("Play_engi_R_walkingTurret_laser_start", gameObject);
             FireBullet(1f, 30f, 0f, proc: 0.5f);
         }
         public override void FixedUpdate()
@@ -306,6 +344,7 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.OnEnter();
             PlayRobotAnim("Melee", 1.1f);
+            Sound("Mon_Loader_Vox_Melee");
         }
         private bool swung;
         public override void FixedUpdate()
@@ -320,6 +359,7 @@ namespace HandsomeJack.SkillStates.Robots
             if (!swung && fixedAge >= 0.6f)
             {
                 swung = true;
+                Sound("Fol_BT_Nomad_Shield_Imp");   // MeleeDef_LoaderShared impact
                 Blast(characterBody.corePosition + characterDirection.forward * 2f, 2f, 3f, 600f);
             }
             if (isAuthority && fixedAge >= 1.1f) outer.SetNextStateToMain();

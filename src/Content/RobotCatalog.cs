@@ -199,7 +199,10 @@ namespace HandsomeJack.Content
             robot.type = RobotType.DigiJack;
             robot.countsTowardCap = false;
             robot.canLoseLimbs = false;
+            // Jack's own model, tinted digital cyan (the Commando placeholder if the model files aren't installed).
+            ModelSwap.TrySwap(body, "mdlHandsomeJack", 1.9f, 0.35f, JackSurvivor.JackBones, requireAnimator: true);
             Prefabs.Tint(body, new Color(0.3f, 0.9f, 1f));
+            body.AddComponent<Runtime.HJRobotAudio>();
             Prefabs.SetFamily(body, SkillSlot.Primary, JackSkills.Primary);
             AddTaunt(body, Tuning.DigiJackTauntRadius, Tuning.DecoyTauntInterval);
 
@@ -243,6 +246,7 @@ namespace HandsomeJack.Content
             robot.type = type;
             robot.canLoseLimbs = limbs;
             robot.stationary = stationary;
+            body.AddComponent<Runtime.HJRobotAudio>();
         }
 
         private static RobotDef Register(RobotType type, string name, GameObject body, GameObject master, bool counts, int clearance)

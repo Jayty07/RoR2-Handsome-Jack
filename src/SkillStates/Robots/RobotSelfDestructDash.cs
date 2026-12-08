@@ -16,16 +16,31 @@ namespace HandsomeJack.SkillStates.Robots
     {
         public CharacterBody target; // server only
         private bool exploded;
+        private AudioSource suicideLoop;
+
+        public override void OnExit()
+        {
+            Runtime.HJSounds.Stop(ref suicideLoop);
+            if (fixedAge > 0.15f) Runtime.HJSounds.Play("Mon_EXP_Loader_Suicide_Explode", transform.position);
+            base.OnExit();
+        }
 
         public override void OnEnter()
         {
             base.OnEnter();
-            Util.PlaySound("Play_commando_M2_grenade_beep", gameObject);
-            var animator = GetModelAnimator();
-            if (animator)
+            // Borderlands 2's EXP Loader suicide run: start, then the beeping loop until it blows.
+            Runtime.HJSounds.PlayOr("Mon_EXP_Loader_Suicide_Start", gameObject, "Play_commando_M2_grenade_beep");
+            suicideLoop = Runtime.HJSounds.Loop("Mon_EXP_Loader_Suicide_Loop", transform, 0.9f);
+            var player = Runtime.HJAnimPlayer.Find(gameObject);
+            if (player && player.Ready) player.PlayAction(player.Has("ChargeLoop") ? "ChargeLoop" : "Run");
+            else
             {
-                int layer = animator.GetLayerIndex("Body");
-                if (layer >= 0 && animator.HasState(layer, Animator.StringToHash("ChargeLoop"))) PlayAnimation("Body", "ChargeLoop");
+                var animator = GetModelAnimator();
+                if (animator)
+                {
+                    int layer = animator.GetLayerIndex("Body");
+                    if (layer >= 0 && animator.HasState(layer, Animator.StringToHash("ChargeLoop"))) PlayAnimation("Body", "ChargeLoop");
+                }
             }
             if (NetworkServer.active && characterBody.master)
             {

@@ -1,0 +1,178 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using HandsomeJack.Modules;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace HandsomeJack.Runtime
+{
+    /// <summary>
+    /// Borderlands 2 sounds played through Unity's audio, loaded from the plugin's "sounds" folder at startup.
+    /// sounds/events.json maps a Borderlands 2 sound event name to its clips; like Wwise, each play picks one at random.
+    /// </summary>
+    public static class HJSounds
+    {
+        public const string Folder = "sounds";
+        private static readonly Dictionary<string, List<AudioClip>> events = new Dictionary<string, List<AudioClip>>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
+        private static GameObject listenerHost;
+        public static bool Loaded { get; private set; }
+        public static int ClipCount { get; private set; }
+
+        public static bool Has(string ev) => ev != null && events.TryGetValue(ev, out var l) && l.Count > 0;
+
+        public static IEnumerator LoadAll(string pluginDllPath)
+        {
+            var dir = Path.Combine(Path.GetDirectoryName(pluginDllPath) ?? "", Folder);
+            var index = Path.Combine(dir, "events.json");
+            if (!File.Exists(index))
+            {
+                HandsomeJackPlugin.Log.LogInfo($"No '{Folder}/events.json' next to the dll. Using the game's stand-in sounds.");
+                yield break;
+            }
+            var table = MiniJson.Parse(File.ReadAllText(index)) as Dictionary<string, object>;
+            if (table == null) yield break;
+            var clipCache = new Dictionary<string, AudioClip>();
+            foreach (var kv in table)
+            {
+                if (!(kv.Value is List<object> files)) continue;
+                var list = new List<AudioClip>();
+                foreach (var f in files)
+                {
+                    var rel = f as string;
+                    if (rel == null) continue;
+                    if (!clipCache.TryGetValue(rel, out var clip))
+                    {
+                        var path = Path.Combine(dir, rel.Replace('/', Path.DirectorySeparatorChar));
+                        if (!File.Exists(path)) continue;
+                        using (var req = UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri, AudioType.OGGVORBIS))
+                        {
+                            ((DownloadHandlerAudioClip)req.downloadHandler).compressed = true;
+                            yield return req.SendWebRequest();
+                            if (req.result != UnityWebRequest.Result.Success) { HandsomeJackPlugin.Log.LogWarning($"Sound '{rel}': {req.error}"); continue; }
+                            clip = DownloadHandlerAudioClip.GetContent(req);
+                            clip.name = Path.GetFileNameWithoutExtension(rel);
+                        }
+                        clipCache[rel] = clip;
+                        ClipCount++;
+                    }
+                    list.Add(clip);
+                }
+                if (list.Count > 0) events[kv.Key] = list;
+            }
+            Loaded = true;
+            HandsomeJackPlugin.Log.LogInfo($"Loaded {ClipCount} Borderlands 2 sound clips for {events.Count} events.");
+        }
+
+        private static float Volume()
+        {
+            float v = JackConfig.SoundVolume != null ? JackConfig.SoundVolume.Value : 0.8f;
+            try
+            {
+                var master = RoR2.Console.instance ? RoR2.Console.instance.FindConVar("volume_master") : null;
+                var sfx = RoR2.Console.instance ? RoR2.Console.instance.FindConVar("volume_sfx") : null;
+                if (master != null && float.TryParse(master.GetString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m)) v *= m / 100f;
+                if (sfx != null && float.TryParse(sfx.GetString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s)) v *= s / 100f;
+            }
+            catch { }
+            return v;
+        }
+
+        /// <summary>Risk of Rain 2 listens through Wwise; Unity audio needs its own listener on the camera.</summary>
+        public static void EnsureListener()
+        {
+            if (listenerHost && listenerHost.activeInHierarchy) return;
+            var existing = UnityEngine.Object.FindObjectOfType<AudioListener>();
+            if (existing && existing.enabled) { listenerHost = existing.gameObject; return; }
+            var cam = Camera.main;
+            if (!cam) return;
+            listenerHost = cam.gameObject;
+            if (!listenerHost.GetComponent<AudioListener>()) listenerHost.AddComponent<AudioListener>();
+        }
+
+        private static AudioClip Pick(string ev)
+        {
+            if (ev == null || !events.TryGetValue(ev, out var list) || list.Count == 0) return null;
+            return list[UnityEngine.Random.Range(0, list.Count)];
+        }
+
+        private static AudioSource MakeSource(AudioClip clip, float volume, bool loop)
+        {
+            var go = new GameObject("HJSound_" + clip.name);
+            var src = go.AddComponent<AudioSource>();
+            src.clip = clip;
+            src.volume = Mathf.Clamp01(volume * Volume());
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.minDistance = 6f;
+            src.maxDistance = 90f;
+            src.dopplerLevel = 0f;
+            src.loop = loop;
+            src.playOnAwake = false;
+            return src;
+        }
+
+        private static bool Throttled(string ev, float gap)
+        {
+            float now = Time.unscaledTime;
+            if (lastPlayed.TryGetValue(ev, out var t) && now - t < gap) return true;
+            lastPlayed[ev] = now;
+            return false;
+        }
+
+        /// <summary>Play an event at a point. Returns false if the event isn't loaded (callers can fall back).</summary>
+        public static bool Play(string ev, Vector3 position, float volume = 1f)
+        {
+            var clip = Pick(ev);
+            if (!clip) return false;
+            if (Throttled(ev + position.GetHashCode(), 0.02f)) return true;
+            EnsureListener();
+            var src = MakeSource(clip, volume, false);
+            src.transform.position = position;
+            src.Play();
+            UnityEngine.Object.Destroy(src.gameObject, clip.length + 0.1f);
+            return true;
+        }
+
+        /// <summary>Play an event that follows a transform (a robot's voice or weapon).</summary>
+        public static bool Play(string ev, Transform follow, float volume = 1f)
+        {
+            if (!follow) return false;
+            var clip = Pick(ev);
+            if (!clip) return false;
+            EnsureListener();
+            var src = MakeSource(clip, volume, false);
+            src.transform.SetParent(follow, false);
+            src.Play();
+            UnityEngine.Object.Destroy(src.gameObject, clip.length + 0.1f);
+            return true;
+        }
+
+        /// <summary>Play an event on the body, or a vanilla Wwise sound if the event isn't loaded.</summary>
+        public static void PlayOr(string ev, GameObject on, string vanilla, float volume = 1f)
+        {
+            if (on && Play(ev, on.transform, volume)) return;
+            if (vanilla != null && on) RoR2.Util.PlaySound(vanilla, on);
+        }
+
+        public static AudioSource Loop(string ev, Transform follow, float volume = 1f)
+        {
+            if (!follow) return null;
+            var clip = Pick(ev);
+            if (!clip) return null;
+            EnsureListener();
+            var src = MakeSource(clip, volume, true);
+            src.transform.SetParent(follow, false);
+            src.Play();
+            return src;
+        }
+
+        public static void Stop(ref AudioSource src)
+        {
+            if (src) UnityEngine.Object.Destroy(src.gameObject);
+            src = null;
+        }
+    }
+}

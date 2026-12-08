@@ -1,47 +1,65 @@
 using System.Collections.Generic;
 using HandsomeJack.Components;
+using HandsomeJack.Runtime;
 using RoR2;
 using UnityEngine;
 
 namespace HandsomeJack.Modules
 {
-    internal enum BarkType { CallLoader, TargetMarked, ClearanceRaised, ConstructorDrop, SelfDestruct, RobotDestroyed, LowHealth, BossSpawn }
+    internal enum BarkType { CallLoader, TargetMarked, ClearanceRaised, ConstructorDrop, SelfDestruct, RobotDestroyed, LowHealth, BossSpawn, Pain, Death, Dodge, Decoy, Spawn }
 
     /// <summary>
-    /// Jack's voice barks. Plays a Wwise event (no-op until a soundbank exists) and, by default,
-    /// shows the line as a local chat subtitle. Lines are original placeholders from the design doc.
-    /// Client-local: only the player controlling Jack hears them.
+    /// Jack's voice barks, using his real Borderlands 2 lines (his boss-fight combat barks, "bot support" call-ins,
+    /// pain and death lines, and the New-U respawn line). Each event picks one of its takes at random, like the game.
+    /// Nothing is written to chat. Client-local: only the player controlling Jack hears them.
     /// </summary>
     internal static class Barks
     {
-        private struct Line { public float cooldown; public string text; public string sound; }
+        private struct Line { public float cooldown; public string[] events; }
 
         private static readonly Dictionary<BarkType, Line> lines = new Dictionary<BarkType, Line>
         {
-            { BarkType.CallLoader,      new Line { cooldown = 20f, text = "Delivery for whoever's about to die.", sound = "Play_HJ_VO_CallLoader" } },
-            { BarkType.TargetMarked,    new Line { cooldown = 15f, text = "That one. Make it a learning experience.", sound = "Play_HJ_VO_TargetMarked" } },
-            { BarkType.ClearanceRaised, new Line { cooldown = 0f,  text = "Congratulations, me. Promotion approved.", sound = "Play_HJ_VO_ClearanceRaised" } },
-            { BarkType.ConstructorDrop, new Line { cooldown = 0f,  text = "Why hire people when I can build them?", sound = "Play_HJ_VO_ConstructorDrop" } },
-            { BarkType.SelfDestruct,    new Line { cooldown = 0f,  text = "You were all excellent employees. Past tense.", sound = "Play_HJ_VO_SelfDestruct" } },
-            { BarkType.RobotDestroyed,  new Line { cooldown = 30f, text = "Ugh. Put it on the expense report.", sound = "Play_HJ_VO_RobotDestroyed" } },
-            { BarkType.LowHealth,       new Line { cooldown = 20f, text = "Hey! Robots! Your CEO is bleeding over here!", sound = "Play_HJ_VO_LowHealth" } },
-            { BarkType.BossSpawn,       new Line { cooldown = 0f,  text = "Oh, it's big. Cute. Bring out the Badass.", sound = "Play_HJ_VO_BossSpawn" } },
+            { BarkType.CallLoader,      new Line { cooldown = 14f, events = new[] { "VOBD_Jack_Command_Bot_Support" } } },
+            { BarkType.TargetMarked,    new Line { cooldown = 18f, events = new[] { "VOBD_Jack_HUM_Start_Taunt" } } },
+            { BarkType.ClearanceRaised, new Line { cooldown = 0f,  events = new[] { "VOBD_Jack_Start_Shield_Taunt", "VOBD_Jack_HUM_Start_Taunt" } } },
+            { BarkType.ConstructorDrop, new Line { cooldown = 0f,  events = new[] { "VOBD_Jack_Start_Toss_Turret" } } },
+            { BarkType.SelfDestruct,    new Line { cooldown = 0f,  events = new[] { "VOBD_Jack_HUM_Start_Throw" } } },
+            { BarkType.RobotDestroyed,  new Line { cooldown = 30f, events = new[] { "VOBD_Jack_HUM_React_Lost_Shield" } } },
+            { BarkType.LowHealth,       new Line { cooldown = 20f, events = new[] { "VOBD_Jack_HUM_React_Injured_Start", "VOBD_Jack_HUM_React_Injured" } } },
+            { BarkType.BossSpawn,       new Line { cooldown = 0f,  events = new[] { "VOBD_Jack_HUM_React_Askill_Generic", "VOBD_Jack_HUM_Start_Taunt" } } },
+            { BarkType.Pain,            new Line { cooldown = 6f,  events = new[] { "VOBD_Jack_GEN_React_Pain" } } },
+            { BarkType.Death,           new Line { cooldown = 0f,  events = new[] { "VOBD_Jack_GEN_React_Death" } } },
+            { BarkType.Dodge,           new Line { cooldown = 8f,  events = new[] { "VOBD_Jack_GEN_Start_Dodge" } } },
+            { BarkType.Decoy,           new Line { cooldown = 10f, events = new[] { "VOBD_Jack_Start_Cloak" } } },
+            { BarkType.Spawn,           new Line { cooldown = 0f,  events = new[] { "VOCT_Jack_Respawn_New_You" } } },
         };
 
         private static readonly Dictionary<BarkType, float> lastPlayed = new Dictionary<BarkType, float>();
+        private static float lastAny = -100f;
         public static float LastSelfDestructTime = -100f;
 
         public static void Say(BarkType type)
         {
             var body = LocalJackBody();
             if (!body) return;
-            if (!lines.TryGetValue(type, out var line)) return;
-            if (lastPlayed.TryGetValue(type, out var last) && Time.time - last < line.cooldown) return;
-            lastPlayed[type] = Time.time;
+            Say(type, body);
+        }
 
-            Util.PlaySound(line.sound, body.gameObject);
-            if (JackConfig.BarkSubtitles.Value)
-                Chat.AddMessage($"<color=#FFD24A>Handsome Jack:</color> {line.text}");
+        public static void Say(BarkType type, CharacterBody body)
+        {
+            if (!body || !lines.TryGetValue(type, out var line)) return;
+            float now = Time.time;
+            if (lastPlayed.TryGetValue(type, out var last) && now - last < line.cooldown) return;
+            if (type != BarkType.Death && now - lastAny < 1.5f) return;   // don't talk over himself
+            var ev = line.events[Random.Range(0, line.events.Length)];
+            if (!HJSounds.Has(ev)) ev = System.Array.Find(line.events, HJSounds.Has);
+            if (ev == null) return;
+            float vol = JackConfig.VoiceVolume != null ? JackConfig.VoiceVolume.Value : 0.9f;
+            if (HJSounds.Play(ev, body.transform, vol))
+            {
+                lastPlayed[type] = now;
+                lastAny = now;
+            }
         }
 
         public static CharacterBody LocalJackBody()

@@ -27,8 +27,28 @@ namespace HandsomeJack.SkillStates.Robots
                 ai = characterBody.master.GetComponent<BaseAI>();
                 if (ai) ai.enabled = false;
             }
-            Util.PlaySound(moonshot ? "Play_golem_spawn" : "Play_engi_R_place", gameObject);
-            if (!PlayBl2Arrival() && moonshot) PlayAnimation("Body", "Spawn"); // placeholder model fallback
+            // Borderlands 2: PopPointDef_OrbitalDrop plays the air brake and ground impact; PopPointDef_Digistruct the digistruct shot.
+            if (moonshot)
+            {
+                Runtime.HJSounds.Play("Map_DamTop_MoonShot_AirBreak", transform.position);
+                Runtime.HJSounds.PlayOr("Map_DamTop_MoonShot_Imp_Ground", gameObject, "Play_golem_spawn");
+            }
+            else Runtime.HJSounds.PlayOr("FX_Digistruct_Shot", gameObject, "Play_engi_R_place");
+            if (!PlayRuntimeArrival() && !PlayBl2Arrival() && moonshot) PlayAnimation("Body", "Spawn"); // placeholder model fallback
+        }
+
+        private bool PlayRuntimeArrival()
+        {
+            var player = Runtime.HJAnimPlayer.Find(gameObject);
+            if (!player || !player.Ready) return false;
+            var robot = GetComponent<HJRobot>();
+            bool constructor = robot && robot.type == RobotType.Constructor;
+            string clip = moonshot ? "SpawnMoonshot" : (player.Has("SpawnDigistruct") ? "SpawnDigistruct" : "SpawnDrop");
+            if (!player.Has(clip)) return false;
+            float start = moonshot ? (constructor ? 0.53f : 0.46f) : 0f;
+            // Same unfold as Borderlands 2, sped up to fit; the clip's own sound cues (servos, transform) fire as it plays.
+            player.PlayAction(clip, duration, 0f, hold: false, startNormalized: start);
+            return true;
         }
 
         /// <summary>

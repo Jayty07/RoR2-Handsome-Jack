@@ -17,6 +17,7 @@ namespace HandsomeJack.SkillStates.Jack
         public override void OnEnter()
         {
             base.OnEnter();
+            if (isAuthority) Modules.Barks.Say(Modules.BarkType.Decoy);
             Util.PlaySound("Play_bandit2_shift_enter", gameObject);
             PlayGesture("DigiJack", "DigiJack.playbackRate", 0.5f);
             if (NetworkServer.active)

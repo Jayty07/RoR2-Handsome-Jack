@@ -16,14 +16,19 @@ namespace HandsomeJack.Modules
         public static bool TrySwap(GameObject body, string modelName, float hurtBoxHeight, float hurtBoxRadius,
             Dictionary<string, string> childBones, bool requireAnimator)
         {
-            var prefab = JackAssets.Load<GameObject>(modelName);
-            if (!prefab) return false;
+            // Prefer models loaded straight from the .glb files (no Unity needed); fall back to an asset bundle.
+            bool runtime = Runtime.RuntimeModels.Has(modelName);
+            var prefab = runtime ? null : JackAssets.Load<GameObject>(modelName);
+            if (!runtime && !prefab) return false;
 
-            var prefabAnimator = prefab.GetComponentInChildren<Animator>();
-            if (requireAnimator && (!prefabAnimator || !prefabAnimator.runtimeAnimatorController))
+            if (!runtime)
             {
-                HandsomeJackPlugin.Log.LogWarning($"'{modelName}' has no Animator controller yet, so it would T-pose. Keeping the placeholder until it's animated.");
-                return false;
+                var prefabAnimator = prefab.GetComponentInChildren<Animator>();
+                if (requireAnimator && (!prefabAnimator || !prefabAnimator.runtimeAnimatorController))
+                {
+                    HandsomeJackPlugin.Log.LogWarning($"'{modelName}' has no Animator controller yet, so it would T-pose. Keeping the placeholder until it's animated.");
+                    return false;
+                }
             }
 
             var locator = body.GetComponent<ModelLocator>();
@@ -31,19 +36,20 @@ namespace HandsomeJack.Modules
             var oldModel = locator.modelTransform;
             var parent = locator.modelBaseTransform ? locator.modelBaseTransform : oldModel.parent;
 
-            var model = Object.Instantiate(prefab, parent, false);
+            var model = runtime ? Runtime.RuntimeModels.Instantiate(modelName, parent) : Object.Instantiate(prefab, parent, false);
             model.name = modelName;
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
             var animator = model.GetComponent<Animator>();
 
             // Renderers -> CharacterModel
-            var characterModel = model.GetComponent<CharacterModel>() ?? model.AddComponent<CharacterModel>();
+            var characterModel = model.GetComponent<CharacterModel>();
+            if (!characterModel) characterModel = model.AddComponent<CharacterModel>();
             characterModel.body = body.GetComponent<CharacterBody>();
             var renderers = model.GetComponentsInChildren<Renderer>(true);
             characterModel.baseRendererInfos = renderers.Select(r =>
             {
-                r.sharedMaterials = r.sharedMaterials.Select(JackAssets.ConvertMaterial).ToArray();
+                if (!runtime) r.sharedMaterials = r.sharedMaterials.Select(JackAssets.ConvertMaterial).ToArray();
                 return new CharacterModel.RendererInfo
                 {
                     renderer = r,
@@ -57,7 +63,8 @@ namespace HandsomeJack.Modules
             characterModel.itemDisplayRuleSet = null; // item displays need a rule set built for this model (doc step 8)
 
             // ChildLocator from bone names
-            var childLocator = model.GetComponent<ChildLocator>() ?? model.AddComponent<ChildLocator>();
+            var childLocator = model.GetComponent<ChildLocator>();
+            if (!childLocator) childLocator = model.AddComponent<ChildLocator>();
             var all = model.GetComponentsInChildren<Transform>(true);
             var pairs = new List<ChildLocator.NameTransformPair>();
             foreach (var kv in childBones)
@@ -86,7 +93,9 @@ namespace HandsomeJack.Modules
             hurtBox.isBullseye = true;
             hurtBox.healthComponent = body.GetComponent<HealthComponent>();
             hurtBox.damageModifier = HurtBox.DamageModifier.Normal;
-            hurtBox.hurtBoxGroup = model.GetComponent<HurtBoxGroup>() ?? model.AddComponent<HurtBoxGroup>();
+            var group = model.GetComponent<HurtBoxGroup>();
+            if (!group) group = model.AddComponent<HurtBoxGroup>();
+            hurtBox.hurtBoxGroup = group;
             hurtBox.hurtBoxGroup.hurtBoxes = new[] { hurtBox };
             hurtBox.hurtBoxGroup.mainHurtBox = hurtBox;
             hurtBox.hurtBoxGroup.bullseyeCount = 1;
@@ -94,7 +103,7 @@ namespace HandsomeJack.Modules
 
             // Aim layers: carry over the placeholder's AimAnimator (it drives aimPitchCycle / aimYawCycle).
             var oldAim = oldModel.GetComponent<AimAnimator>();
-            if (oldAim && !model.GetComponent<AimAnimator>())
+            if (!runtime && oldAim && !model.GetComponent<AimAnimator>())
             {
                 var newAim = model.AddComponent<AimAnimator>();
                 JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(oldAim), newAim);
@@ -108,7 +117,11 @@ namespace HandsomeJack.Modules
             // Point the body at the new model and remove the placeholder
             locator.modelTransform = model.transform;
             var body0 = body.GetComponent<CharacterBody>();
-            if (body0) body0.aimOriginTransform = childLocator.FindChild("Head") ?? body0.aimOriginTransform;
+            if (body0)
+            {
+                var head = childLocator.FindChild("Head");
+                if (head) body0.aimOriginTransform = head;
+            }
             Object.DestroyImmediate(oldModel.gameObject);
 
             HandsomeJackPlugin.Log.LogInfo($"Swapped in model '{modelName}'.");

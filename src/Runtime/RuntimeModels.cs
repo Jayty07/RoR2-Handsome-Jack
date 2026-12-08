@@ -1,0 +1,399 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using HandsomeJack.Modules;
+using UnityEngine;
+
+namespace HandsomeJack.Runtime
+{
+    /// <summary>Everything loaded from one .glb: a template model plus its animation clips.</summary>
+    public class ModelLib
+    {
+        public string name;
+        public GameObject template;
+        public readonly Dictionary<string, HJClip> clips = new Dictionary<string, HJClip>();
+        public readonly HashSet<string> upperBones = new HashSet<string>();
+        public string footstepEvent;
+    }
+
+    /// <summary>
+    /// Builds Jack's and the robots' models at load time straight from the .glb files in the plugin's "models" folder,
+    /// so no Unity asset bundle is needed. Meshes, skins, textures and clips are converted from glTF (right-handed)
+    /// to Unity (left-handed) by mirroring X.
+    /// </summary>
+    public static class RuntimeModels
+    {
+        public const string Folder = "models";
+        private static readonly Dictionary<string, ModelLib> libs = new Dictionary<string, ModelLib>();
+        private static GameObject holder;
+        private static Dictionary<string, object> cueTable;
+
+        public static void Init(string pluginDllPath)
+        {
+            var dir = Path.Combine(Path.GetDirectoryName(pluginDllPath) ?? "", Folder);
+            if (!Directory.Exists(dir))
+            {
+                HandsomeJackPlugin.Log.LogInfo($"No '{Folder}' folder next to the dll. Using placeholder models.");
+                return;
+            }
+            var cues = Path.Combine(dir, "hj_cues.json");
+            if (File.Exists(cues)) cueTable = MiniJson.Parse(File.ReadAllText(cues)) as Dictionary<string, object>;
+
+            holder = new GameObject("HJRuntimeModels");
+            holder.SetActive(false);
+            UnityEngine.Object.DontDestroyOnLoad(holder);
+
+            foreach (var file in Directory.GetFiles(dir, "*.glb"))
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                try
+                {
+                    var lib = Build(name, Glb.Load(file));
+                    libs[name] = lib;
+                    HandsomeJackPlugin.Log.LogInfo($"Loaded model '{name}' ({lib.clips.Count} animations).");
+                }
+                catch (Exception e)
+                {
+                    HandsomeJackPlugin.Log.LogError($"Couldn't load model '{name}': {e}");
+                }
+            }
+        }
+
+        public static bool Has(string name) => libs.ContainsKey(name);
+        public static ModelLib Get(string name) => name != null && libs.TryGetValue(name, out var l) ? l : null;
+
+        /// <summary>A fresh, active copy of a model under the given parent (null if that model isn't loaded).</summary>
+        public static GameObject Instantiate(string name, Transform parent)
+        {
+            var lib = Get(name);
+            if (lib == null) return null;
+            var go = UnityEngine.Object.Instantiate(lib.template, parent, false);
+            go.name = name;
+            go.SetActive(true);
+            return go;
+        }
+
+        // ---------------- conversion helpers ----------------
+        private static Vector3 P(float[] a, int i) => new Vector3(-a[i], a[i + 1], a[i + 2]);
+        private static Quaternion Q(float[] a, int i) => new Quaternion(a[i], -a[i + 1], -a[i + 2], a[i + 3]);
+
+        private static Matrix4x4 M(float[] a, int i)
+        {
+            var m = new Matrix4x4();
+            for (int c = 0; c < 4; c++)
+                for (int r = 0; r < 4; r++)
+                    m[r, c] = a[i + c * 4 + r];
+            // C * m * C with C = diag(-1, 1, 1, 1)
+            for (int k = 0; k < 4; k++) { m[0, k] = -m[0, k]; m[k, 0] = -m[k, 0]; }
+            return m;
+        }
+
+        private static float[] Nums(object node, string key)
+        {
+            var l = MiniJson.Arr(node, key);
+            return l?.Select(o => (float)(double)o).ToArray();
+        }
+
+        // ---------------- build ----------------
+        private static ModelLib Build(string name, Glb glb)
+        {
+            var lib = new ModelLib { name = name };
+            var nodes = glb.List("nodes");
+            var gos = new GameObject[nodes.Count];
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                var n = nodes[i];
+                var go = new GameObject(MiniJson.Str(n, "name") ?? ("node" + i));
+                var t = Nums(n, "translation"); var r = Nums(n, "rotation"); var s = Nums(n, "scale");
+                if (t != null) go.transform.localPosition = P(t, 0);
+                if (r != null) go.transform.localRotation = Q(r, 0);
+                if (s != null) go.transform.localScale = new Vector3(s[0], s[1], s[2]);
+                gos[i] = go;
+            }
+            var hasParent = new bool[nodes.Count];
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                var kids = MiniJson.Arr(nodes[i], "children");
+                if (kids == null) continue;
+                foreach (var k in kids)
+                {
+                    int c = (int)(double)k;
+                    gos[c].transform.SetParent(gos[i].transform, false);
+                    hasParent[c] = true;
+                }
+            }
+
+            var roots = Enumerable.Range(0, nodes.Count).Where(i => !hasParent[i]).ToList();
+            GameObject root;
+            if (roots.Count == 1) root = gos[roots[0]];
+            else
+            {
+                root = new GameObject(name);
+                foreach (var i in roots) gos[i].transform.SetParent(root.transform, false);
+            }
+            root.name = name;
+            root.transform.SetParent(holder.transform, false);
+
+            var textures = new Dictionary<int, Texture2D>();
+            var materials = glb.List("materials").Select((m, i) => MakeMaterial(glb, m, textures, name + "_" + i)).ToList();
+
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                int mesh = MiniJson.Int(nodes[i], "mesh");
+                if (mesh < 0) continue;
+                BuildMesh(glb, mesh, MiniJson.Int(nodes[i], "skin"), gos, gos[i], root.transform, materials);
+            }
+
+            // Clips
+            foreach (var a in glb.List("animations"))
+            {
+                var clip = BuildClip(glb, a, nodes);
+                if (clip != null) lib.clips[clip.name] = clip;
+            }
+
+            // Upper-body mask: Jack's file lists it; for the robots it's everything above the hips' torso bone.
+            var upper = MiniJson.Arr(MiniJson.Obj(glb.Json, "extras"), "upperMaskBones");
+            if (upper != null) foreach (var u in upper) lib.upperBones.Add((string)u);
+            else
+            {
+                var torso = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == "Torso");
+                if (torso) foreach (var x in torso.GetComponentsInChildren<Transform>(true)) lib.upperBones.Add(x.name);
+            }
+
+            AttachCues(lib);
+            var player = root.AddComponent<HJAnimPlayer>();
+            player.modelKey = name;
+            lib.template = root;
+            return lib;
+        }
+
+        private static void AttachCues(ModelLib lib)
+        {
+            if (cueTable == null) return;
+            if (!(MiniJson.Obj(cueTable, lib.name) is Dictionary<string, object> entry)) return;
+            lib.footstepEvent = MiniJson.Str(entry, "footstep");
+            var clips = MiniJson.Obj(entry, "clips");
+            if (clips == null) return;
+            foreach (var kv in clips)
+            {
+                if (!lib.clips.TryGetValue(kv.Key, out var clip) || !(kv.Value is List<object> list)) continue;
+                foreach (var c in list)
+                    if (c is List<object> pair && pair.Count == 2)
+                        clip.cues.Add(new HJCue { time = (float)(double)pair[0], ev = (string)pair[1] });
+                clip.cues.Sort((x, y) => x.time.CompareTo(y.time));
+            }
+        }
+
+        private static Texture2D Tex(Glb glb, int textureIndex, bool linear, Dictionary<int, Texture2D> cache)
+        {
+            var texs = glb.List("textures");
+            if (textureIndex < 0 || textureIndex >= texs.Count) return null;
+            int img = MiniJson.Int(texs[textureIndex], "source");
+            int key = img * 2 + (linear ? 1 : 0);
+            if (cache.TryGetValue(key, out var t)) return t;
+            t = new Texture2D(2, 2, TextureFormat.RGBA32, true, linear) { name = MiniJson.Str(glb.List("images")[img], "name") ?? "tex" + img };
+            if (!ImageConversion.LoadImage(t, glb.ImageBytes(img), true)) HandsomeJackPlugin.Log.LogWarning("Couldn't decode texture " + t.name);
+            t.wrapMode = TextureWrapMode.Repeat;
+            t.filterMode = FilterMode.Trilinear;
+            t.anisoLevel = 4;
+            cache[key] = t;
+            return t;
+        }
+
+        private static Material MakeMaterial(Glb glb, object m, Dictionary<int, Texture2D> cache, string fallbackName)
+        {
+            var shader = JackAssets.HGStandard ? JackAssets.HGStandard : Shader.Find("Standard");
+            var mat = new Material(shader) { name = MiniJson.Str(m, "name") ?? fallbackName };
+            var pbr = MiniJson.Obj(m, "pbrMetallicRoughness");
+            var albedo = Tex(glb, MiniJson.Int(MiniJson.Obj(pbr, "baseColorTexture"), "index"), false, cache);
+            var normal = Tex(glb, MiniJson.Int(MiniJson.Obj(m, "normalTexture"), "index"), true, cache);
+            mat.SetColor("_Color", Color.white);
+            if (albedo) mat.SetTexture("_MainTex", albedo);
+            if (normal)
+            {
+                if (mat.HasProperty("_NormalTex")) { mat.SetTexture("_NormalTex", normal); mat.SetFloat("_NormalStrength", 1f); }
+                else if (mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", normal); mat.EnableKeyword("_NORMALMAP"); }
+            }
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.35f);
+            if (mat.HasProperty("_SpecularStrength")) mat.SetFloat("_SpecularStrength", 0.3f);
+            if (mat.HasProperty("_SpecularExponent")) mat.SetFloat("_SpecularExponent", 6f);
+            return mat;
+        }
+
+        private static void BuildMesh(Glb glb, int meshIndex, int skinIndex, GameObject[] gos, GameObject host, Transform root, List<Material> materials)
+        {
+            var meshJson = glb.List("meshes")[meshIndex];
+            var prims = MiniJson.Arr(meshJson, "primitives");
+            var verts = new List<Vector3>(); var norms = new List<Vector3>(); var uvs = new List<Vector2>();
+            var weights = new List<BoneWeight>();
+            var subs = new List<int[]>(); var mats = new List<Material>();
+            bool skinned = skinIndex >= 0;
+            var cache = new Dictionary<int, int>(); // POSITION accessor -> vertex base, so primitives that share attributes share vertices
+
+            foreach (var prim in prims)
+            {
+                var attrs = MiniJson.Obj(prim, "attributes");
+                int posAcc = MiniJson.Int(attrs, "POSITION");
+                if (!cache.TryGetValue(posAcc, out int baseV))
+                {
+                    baseV = verts.Count; cache[posAcc] = baseV;
+                    var p = glb.Floats(posAcc);
+                    int n = p.Length / 3;
+                    for (int i = 0; i < n; i++) verts.Add(P(p, i * 3));
+                    int na = MiniJson.Int(attrs, "NORMAL");
+                    if (na >= 0) { var a = glb.Floats(na); for (int i = 0; i < n; i++) norms.Add(P(a, i * 3)); }
+                    int ta = MiniJson.Int(attrs, "TEXCOORD_0");
+                    if (ta >= 0) { var a = glb.Floats(ta); for (int i = 0; i < n; i++) uvs.Add(new Vector2(a[i * 2], 1f - a[i * 2 + 1])); }
+                    if (skinned)
+                    {
+                        var j = glb.Ints(MiniJson.Int(attrs, "JOINTS_0"));
+                        var w = glb.Floats(MiniJson.Int(attrs, "WEIGHTS_0"));
+                        for (int i = 0; i < n; i++)
+                        {
+                            float s = w[i * 4] + w[i * 4 + 1] + w[i * 4 + 2] + w[i * 4 + 3];
+                            if (s <= 0f) s = 1f;
+                            weights.Add(new BoneWeight
+                            {
+                                boneIndex0 = j[i * 4], weight0 = w[i * 4] / s,
+                                boneIndex1 = j[i * 4 + 1], weight1 = w[i * 4 + 1] / s,
+                                boneIndex2 = j[i * 4 + 2], weight2 = w[i * 4 + 2] / s,
+                                boneIndex3 = j[i * 4 + 3], weight3 = w[i * 4 + 3] / s
+                            });
+                        }
+                    }
+                }
+                int ia = MiniJson.Int(prim, "indices");
+                int[] idx = ia >= 0 ? glb.Ints(ia) : Enumerable.Range(0, glb.Floats(posAcc).Length / 3).ToArray();
+                // Mirroring X flips handedness, so reverse the winding.
+                for (int i = 0; i + 2 < idx.Length; i += 3)
+                {
+                    int a0 = idx[i] + baseV, a1 = idx[i + 1] + baseV, a2 = idx[i + 2] + baseV;
+                    idx[i] = a0; idx[i + 1] = a2; idx[i + 2] = a1;
+                }
+                subs.Add(idx);
+                int mi = MiniJson.Int(prim, "material");
+                mats.Add(mi >= 0 && mi < materials.Count ? materials[mi] : materials.FirstOrDefault());
+            }
+
+            var mesh = new Mesh { name = MiniJson.Str(meshJson, "name") ?? host.name };
+            if (verts.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(verts);
+            if (norms.Count == verts.Count) mesh.SetNormals(norms);
+            if (uvs.Count == verts.Count) mesh.SetUVs(0, uvs);
+            mesh.subMeshCount = subs.Count;
+            for (int i = 0; i < subs.Count; i++) mesh.SetTriangles(subs[i], i, false);
+            if (norms.Count != verts.Count) mesh.RecalculateNormals();
+            if (uvs.Count == verts.Count) mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+
+            if (!skinned)
+            {
+                host.AddComponent<MeshFilter>().sharedMesh = mesh;
+                host.AddComponent<MeshRenderer>().sharedMaterials = mats.ToArray();
+                return;
+            }
+
+            var skin = glb.List("skins")[skinIndex];
+            var joints = MiniJson.Arr(skin, "joints").Select(o => gos[(int)(double)o].transform).ToArray();
+            var ibm = glb.Floats(MiniJson.Int(skin, "inverseBindMatrices"));
+            var binds = new Matrix4x4[joints.Length];
+            for (int i = 0; i < joints.Length; i++) binds[i] = M(ibm, i * 16);
+            mesh.boneWeights = weights.ToArray();
+            mesh.bindposes = binds;
+
+            var smr = host.AddComponent<SkinnedMeshRenderer>();
+            smr.sharedMesh = mesh;
+            smr.bones = joints;
+            smr.rootBone = root;
+            smr.sharedMaterials = mats.ToArray();
+            smr.updateWhenOffscreen = false;
+            var b = mesh.bounds;
+            b.Expand(b.size.magnitude * 0.6f);
+            smr.localBounds = b;
+            smr.quality = SkinQuality.Bone4;
+        }
+
+        private static HJClip BuildClip(Glb glb, object anim, List<object> nodes)
+        {
+            var samplers = MiniJson.Arr(anim, "samplers");
+            var channels = MiniJson.Arr(anim, "channels");
+            if (samplers == null || channels == null) return null;
+            var extras = MiniJson.Obj(anim, "extras");
+            var clip = new HJClip
+            {
+                name = MiniJson.Str(anim, "name") ?? "clip",
+                loop = MiniJson.Bool(extras, "loop"),
+                additive = MiniJson.Bool(extras, "additive"),
+                upperMask = MiniJson.Str(extras, "mask") == "upper",
+                layer = MiniJson.Str(extras, "layer") ?? "Body"
+            };
+            float maxT = 0f;
+            var inputs = new Dictionary<int, float[]>();
+            foreach (var s in samplers)
+            {
+                int ia = MiniJson.Int(s, "input");
+                if (!inputs.ContainsKey(ia)) { var t = glb.Floats(ia); inputs[ia] = t; if (t.Length > 0) maxT = Mathf.Max(maxT, t[t.Length - 1]); }
+            }
+            clip.length = MiniJson.Float(extras, "length", maxT);
+            if (clip.length <= 0f) clip.length = 1f / clip.fps;
+            clip.frames = Mathf.Max(1, Mathf.RoundToInt(maxT * clip.fps) + 1);
+
+            var names = new List<string>(); var rots = new List<Quaternion[]>(); var poss = new List<Vector3[]>();
+            int Track(string bone)
+            {
+                int k = names.IndexOf(bone);
+                if (k >= 0) return k;
+                names.Add(bone); rots.Add(null); poss.Add(null);
+                return names.Count - 1;
+            }
+
+            foreach (var ch in channels)
+            {
+                var target = MiniJson.Obj(ch, "target");
+                string path = MiniJson.Str(target, "path");
+                int node = MiniJson.Int(target, "node");
+                if (node < 0 || (path != "rotation" && path != "translation")) continue;
+                var s = samplers[MiniJson.Int(ch, "sampler")];
+                var times = inputs[MiniJson.Int(s, "input")];
+                var vals = glb.Floats(MiniJson.Int(s, "output"));
+                int track = Track(MiniJson.Str(nodes[node], "name") ?? ("node" + node));
+                if (path == "rotation")
+                {
+                    var outq = new Quaternion[clip.frames];
+                    for (int f = 0; f < clip.frames; f++)
+                    {
+                        Locate(times, f / clip.fps, out int a, out int b, out float w);
+                        outq[f] = Quaternion.Slerp(Q(vals, a * 4), Q(vals, b * 4), w);
+                    }
+                    rots[track] = outq;
+                }
+                else
+                {
+                    var outp = new Vector3[clip.frames];
+                    for (int f = 0; f < clip.frames; f++)
+                    {
+                        Locate(times, f / clip.fps, out int a, out int b, out float w);
+                        outp[f] = Vector3.Lerp(P(vals, a * 3), P(vals, b * 3), w);
+                    }
+                    poss[track] = outp;
+                }
+            }
+            clip.bones = names.ToArray(); clip.rot = rots.ToArray(); clip.pos = poss.ToArray();
+            return clip;
+        }
+
+        private static void Locate(float[] times, float t, out int a, out int b, out float w)
+        {
+            if (times.Length == 0) { a = b = 0; w = 0; return; }
+            if (t <= times[0]) { a = b = 0; w = 0; return; }
+            int n = times.Length;
+            if (t >= times[n - 1]) { a = b = n - 1; w = 0; return; }
+            int lo = 0, hi = n - 1;
+            while (hi - lo > 1) { int mid = (lo + hi) >> 1; if (times[mid] <= t) lo = mid; else hi = mid; }
+            a = lo; b = hi;
+            float span = times[hi] - times[lo];
+            w = span > 1e-6f ? (t - times[lo]) / span : 0f;
+        }
+    }
+}

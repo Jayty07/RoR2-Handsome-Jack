@@ -19,7 +19,7 @@ namespace HandsomeJack
     {
         public const string GUID = "com.handsomejack.survivor";
         public const string Name = "HandsomeJack";
-        public const string Version = "0.1.2";
+        public const string Version = "0.2.0";
 
         internal static HandsomeJackPlugin Instance { get; private set; }
         internal static ManualLogSource Log { get; private set; }
@@ -31,6 +31,8 @@ namespace HandsomeJack
 
             JackConfig.Init(Config);
             JackAssets.Init(Info.Location);
+            Runtime.RuntimeModels.Init(Info.Location);
+            StartCoroutine(Runtime.HJSounds.LoadAll(Info.Location));
             JackBuffs.Init();
             SkillStateRegistry.Init();
             JackSkills.Init();

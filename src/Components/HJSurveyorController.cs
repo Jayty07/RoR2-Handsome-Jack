@@ -58,6 +58,11 @@ namespace HandsomeJack.Components
             if (!worst) return;
 
             worst.healthComponent.Heal(worst.healthComponent.fullHealth * Tuning.SurveyorRepairFraction, default(ProcChainMask), true);
+            // AIDef_ProbeRepair: repair beam start, the "repairing" chirp now and then, and the Repair animation.
+            Runtime.HJSounds.Play("Mon_Probe_Repair_Beam_Start", transform, 0.7f);
+            if (Random.value < 0.25f) Runtime.HJSounds.Play("Mon_Probe_Vox_Repair", transform, 0.8f);
+            var player = Runtime.HJAnimPlayer.Find(gameObject);
+            if (player && player.Ready) player.PlayAction("Repair", 0.9f);
             LimbSystem.RepairOneLimb(worst);
         }
 
@@ -94,6 +99,7 @@ namespace HandsomeJack.Components
                 damageType = DamageType.Shock5s
             }.Fire();
             HJEffects.Spawn(HJEffects.Explosion, target.transform.position, Tuning.SurveyorBombRadius);
+            Runtime.HJSounds.Play("Mon_Probe_Swoop_Blast", target.transform.position);
         }
     }
 }

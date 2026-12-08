@@ -21,7 +21,7 @@ namespace HandsomeJack.Content
 
         // ChildLocator names the skill states use -> bone names. Borderlands 2 Jack first (R_Weapon_Bone is his pistol
         // socket, Spine3 his chest), then the Borderlands 3 model's names as fallbacks.
-        private static readonly Dictionary<string, string> JackBones = new Dictionary<string, string>
+        internal static readonly Dictionary<string, string> JackBones = new Dictionary<string, string>
         {
             { "MuzzleRight", "R_Weapon_Bone|R_Hand" },
             { "MuzzleLeft", "L_Weapon_Bone|L_Hand" },
@@ -50,6 +50,7 @@ namespace HandsomeJack.Content
             cb.baseJumpCount = 1;
 
             Body.AddComponent<JackArmyController>();
+            Body.AddComponent<Runtime.JackVoice>();
 
             if (!ModelSwap.TrySwap(Body, "mdlHandsomeJack", 1.9f, 0.35f, JackBones, requireAnimator: true))
                 Prefabs.Tint(Body, JackColor);

@@ -1,3 +1,10 @@
 bin/
 obj/
 dist/
+# Ripped Borderlands 2 models and sounds stay on your PC: never commit them to this public repo.
+Assets/models/
+Assets/sounds/
+Assets/handsomejack_assets
+*.glb
+*.ogg
+*.wem

@@ -19,6 +19,7 @@ namespace HandsomeJack.SkillStates.Jack
         public override void OnEnter()
         {
             base.OnEnter();
+            if (isAuthority) Modules.Barks.Say(Modules.BarkType.Dodge);
             slot = activatorSkillSlot;
             if (!isAuthority) return;
 

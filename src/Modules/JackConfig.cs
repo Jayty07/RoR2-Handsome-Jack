@@ -14,7 +14,8 @@ namespace HandsomeJack.Modules
         public static ConfigEntry<bool> InitialDeployment;
         public static ConfigEntry<bool> ReducedEffects;
         public static ConfigEntry<bool> ShowArmyHud;
-        public static ConfigEntry<bool> BarkSubtitles;
+        public static ConfigEntry<float> SoundVolume;
+        public static ConfigEntry<float> VoiceVolume;
         public static ConfigEntry<string> ItemBlacklist;
 
         private static HashSet<string> blacklist = new HashSet<string>();
@@ -39,8 +40,11 @@ namespace HandsomeJack.Modules
                 "Skip moonshot warning and impact effects to save performance.");
             ShowArmyHud = cfg.Bind("Presentation", "Show Army HUD", true,
                 "Show the army counter and Clearance badge.");
-            BarkSubtitles = cfg.Bind("Presentation", "Bark Subtitles", true,
-                "Show Jack's voice barks as chat subtitles until voice audio is added.");
+            SoundVolume = cfg.Bind("Audio", "Robot Sound Volume", 0.8f,
+                new ConfigDescription("Volume of the Borderlands 2 robot sounds (also scaled by the game's master and SFX volume).",
+                    new AcceptableValueRange<float>(0f, 1f)));
+            VoiceVolume = cfg.Bind("Audio", "Jack Voice Volume", 0.9f,
+                new ConfigDescription("Volume of Handsome Jack's voice lines.", new AcceptableValueRange<float>(0f, 1f)));
 
             ParseBlacklist();
             ItemBlacklist.SettingChanged += (_, __) => ParseBlacklist();
