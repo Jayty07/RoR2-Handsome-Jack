@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+- Fix: loaders no longer collapse into a "prone" pose when they shoot. Borderlands 2's Torso_Idle is a torso-only layer and was being played on the whole body. GUN, BUL and Badass Loaders now fire from their normal standing and walking animations, and aim up, down and sideways with Borderlands 2's own aim-offset poses.
+- WAR Loaders plant into Borderlands 2's siege stance to fire their volley (Siege_Start, Siege_Idle, Siege_End, with the siege power-up and stomp sounds).
+- ION Loaders use the shock-barrel firing pose and its stop animation; the self-destruct run uses the loader's sprint.
+- Constructor: stays grounded in construct mode (its combat-mode animations hover, which is why it floated). It lands with the touchdown from Spawn_Drop, fires its construct-mode laser as a visible red beam, and builds robots the Borderlands 2 way: construct start, a construction beam from its eye while the robot digistructs in over 3 seconds, then construct end, with the building sounds.
+- Robots built by a Constructor materialize from nothing while it works. Constructor deaths pick one of Borderlands 2's three.
+
 ## 0.2.1
 - Fix: models and sounds now load when r2modman flattens the package folders on install (it put every file straight into the plugin folder, so 0.2.0 fell back to the placeholders).
 
