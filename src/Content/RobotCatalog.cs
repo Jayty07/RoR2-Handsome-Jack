@@ -209,6 +209,7 @@ namespace HandsomeJack.Content
             cb.baseRegen = 0f;
             cb.levelRegen = 0f;
             cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical;
+            body.AddComponent<HJNoBodyCollision>();
             var robot = body.AddComponent<HJRobot>();
             robot.type = RobotType.DigiJack;
             robot.countsTowardCap = false;
@@ -263,6 +264,7 @@ namespace HandsomeJack.Content
 
             Prefabs.RemoveComponent<DeathRewards>(body); // allies shouldn't drop gold or exp
 
+            body.AddComponent<HJNoBodyCollision>(); // players walk through robots instead of getting stuck
             var robot = body.AddComponent<HJRobot>();
             robot.type = type;
             robot.canLoseLimbs = limbs;
