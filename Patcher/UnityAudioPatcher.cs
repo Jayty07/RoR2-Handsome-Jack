@@ -80,19 +80,25 @@ namespace HandsomeJack.Patcher
                 p = (p + 3) & ~3;
                 p += 8;                               // path id
                 long start = I64(d, p, little); p += 8;
-                p += 4;                               // size
+                uint size = (uint)I32(d, p, little); p += 4;
                 int typeIndex = I32(d, p, little); p += 4;
                 if (typeIndex < 0 || typeIndex >= typeCount || classIds[typeIndex] != 11) continue;   // 11 = AudioManager
-                long q = dataOffset + start;
-                q += 12;                              // volume, rolloff scale, doppler factor
-                q += 20;                              // speaker mode, sample rate, DSP buffer, virtual / real voice counts
-                for (int s = 0; s < 2; s++)           // spatializer and ambisonic decoder plugin names
+                long baseOff = dataOffset + start;
+                if (baseOff < 0 || baseOff + size > d.Length) return -1;
+                long q = 12 + 20;                     // volume, rolloff, doppler; speaker mode, sample rate, DSP buffer, voice counts
+                for (int s = 0; s < 2; s++)           // spatializer and ambisonic decoder plugin names (aligned to 4 within the object)
                 {
-                    int len = I32(d, (int)q, little);
+                    if (q + 4 > size) return -1;
+                    int len = I32(d, (int)(baseOff + q), little);
+                    if (len < 0 || len > 256) return -1;
                     q += 4 + len;
                     q = (q + 3) & ~3L;
                 }
-                return q;
+                // m_DisableAudio and m_VirtualizeEffects are bools: only accept the spot if both look like bools.
+                if (q + 2 > size) return -1;
+                byte flag = d[baseOff + q], next = d[baseOff + q + 1];
+                if (flag > 1 || next > 1) return -1;
+                return baseOff + q;
             }
             return -1;
         }
