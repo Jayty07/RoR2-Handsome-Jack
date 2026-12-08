@@ -176,9 +176,15 @@ namespace HandsomeJack.Content
                 Prefabs.Tint(body, HyperionYellow);
             }
             Prefabs.EnsureStateMachine(body, "Weapon");
-            Prefabs.SetFamily(body, SkillSlot.Primary, Prefabs.Family("HJ" + name + "Primary", JackSkills.WeldLaser));
+            // Borderlands 2's Constructor attacks (AIDef_Constructor / AIDef_BadassConstructor).
+            Prefabs.SetFamily(body, SkillSlot.Primary, Prefabs.Family("HJ" + name + "Primary", JackSkills.ConstructorLaser));
+            Prefabs.SetFamily(body, SkillSlot.Secondary, Prefabs.Family("HJ" + name + "Secondary", JackSkills.ConstructorRockets));
+            Prefabs.SetFamily(body, SkillSlot.Utility, Prefabs.Family("HJ" + name + "Utility", JackSkills.ConstructorNukes));
+            Prefabs.SetFamily(body, SkillSlot.Special, Prefabs.Family("HJ" + name + "Special", JackSkills.ConstructorGroundBlast));
             body.AddComponent<HJConstructorController>();
             body.AddComponent<Runtime.HJConstructorFx>();
+            if (type == RobotType.BadassConstructor) body.AddComponent<HJAutocannons>();
+            float size = type == RobotType.BadassConstructor ? 2f : 1f;
 
             var master = Prefabs.CloneMaster("Prefabs/CharacterMasters/EngiTurretMaster", "HJ" + name + "Master", body);
             Prefabs.RemoveComponent<Deployable>(master);
@@ -186,10 +192,32 @@ namespace HandsomeJack.Content
             Prefabs.ClearDrivers(master);
             Prefabs.FastAim(master);
             master.AddComponent<HJRobotBrain>();
-            Prefabs.Driver(master, "Weld", d =>
+            // Order matters: the first driver that fits is used. Ground blast up close (BL2 range limit 1024 units),
+            // then nukes, then mortar rockets, then the laser.
+            Prefabs.Driver(master, "GroundBlast", d =>
+            {
+                d.skillSlot = SkillSlot.Special; d.requireSkillReady = true;
+                d.maxDistance = 10f * (size > 1f ? 1.25f : 1f);
+                d.movementType = AISkillDriver.MovementType.Stop;
+            });
+            Prefabs.Driver(master, "Nukes", d =>
+            {
+                d.skillSlot = SkillSlot.Utility; d.requireSkillReady = true;
+                d.minDistance = 16f; d.maxDistance = 80f;
+                d.movementType = AISkillDriver.MovementType.Stop;
+                d.selectionRequiresTargetLoS = true;
+            });
+            Prefabs.Driver(master, "Rockets", d =>
+            {
+                d.skillSlot = SkillSlot.Secondary; d.requireSkillReady = true;
+                d.maxDistance = 60f;
+                d.movementType = AISkillDriver.MovementType.Stop;
+                d.selectionRequiresTargetLoS = true;
+            });
+            Prefabs.Driver(master, "Laser", d =>
             {
                 d.skillSlot = SkillSlot.Primary;
-                d.maxDistance = 30f;
+                d.maxDistance = 40f;
                 d.movementType = AISkillDriver.MovementType.Stop;
                 d.selectionRequiresTargetLoS = true;
             });
@@ -238,6 +266,21 @@ namespace HandsomeJack.Content
 
         // ---------- Shared ----------
 
+        /// <summary>
+        /// The robots are built on vanilla bodies (Stone Golem, Engineer turret, healing drone), which bring their own Wwise
+        /// sounds: idle/alive loops, barks, landing and death sounds. Those played under the Borderlands 2 audio (the low
+        /// groan from the loaders was the Golem's), so everything but fall damage is cleared; Borderlands 2 sounds replace them.
+        /// </summary>
+        private static void ClearVanillaSounds(GameObject body)
+        {
+            var sfx = body.GetComponent<SfxLocator>();
+            if (sfx)
+                foreach (var f in typeof(SfxLocator).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+                    if (f.FieldType == typeof(string) && f.Name != "fallDamageSound") f.SetValue(sfx, "");
+            foreach (var c in body.GetComponentsInChildren<Component>(true))
+                if (c && (c.GetType().Name == "AkEvent" || c.GetType().Name == "AkAmbient")) UnityEngine.Object.DestroyImmediate(c);
+        }
+
         private static void SetupBody(GameObject body, RobotType type, string name, float hp, float dmg, float speed,
             float armor, float shield, bool limbs, bool stationary)
         {
@@ -263,6 +306,7 @@ namespace HandsomeJack.Content
             cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical; // lets drone items such as Spare Drone Parts apply (verify in game)
 
             Prefabs.RemoveComponent<DeathRewards>(body); // allies shouldn't drop gold or exp
+            ClearVanillaSounds(body);
 
             body.AddComponent<HJNoBodyCollision>(); // players walk through robots instead of getting stuck
             var robot = body.AddComponent<HJRobot>();

@@ -163,32 +163,45 @@ namespace HandsomeJack.SkillStates.Robots
         public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Death;
     }
 
-    /// <summary>WAR Loader: volley of 4 homing rockets at 150% each, 50 m.</summary>
+    /// <summary>WAR, Badass and Super Badass Loaders: plant in siege mode and fire 4 homing rockets at 150% each, 50 m.
+    /// Like Borderlands 2, a planted loader can't move until it has finished standing back up (Siege_End).</summary>
     public class RocketVolley : RobotAttack
     {
         private static GameObject missile;
-        private float duration, interval, delay;
-        private bool stomped;
-        public override void OnExit()
-        {
-            EndRobotAnim("SiegeEnd");
-            base.OnExit();
-        }
+        private float fireEnd, exitTime, interval, delay;
+        private bool stomped, standing;
         private int fired;
+
         public override void OnEnter()
         {
             base.OnEnter();
-            duration = 2f / attackSpeedStat;
-            // Borderlands 2's WAR Loader plants itself in siege mode to fire: Siege_Start -> Siege_Idle, then Siege_End.
+            fireEnd = 2f / attackSpeedStat;
+            // Borderlands 2's siege mode: Siege_Start -> Siege_Idle while firing, then Siege_End.
             PlayRobotAnim("SiegeStart");
             Sound("Mon_Loader_WAR_Siege_PowerUp");
             interval = 0.15f / attackSpeedStat;
             delay = 0.45f / attackSpeedStat;
             if (!missile) missile = LegacyResourcesAPI.Load<GameObject>("Prefabs/Projectiles/MissileProjectile");
+            Plant();
         }
+
+        /// <summary>Hold still: no walking, no drift, facing the target.</summary>
+        private void Plant()
+        {
+            if (characterMotor)
+            {
+                characterMotor.walkSpeedPenaltyCoefficient = 0f;
+                characterMotor.velocity = new Vector3(0f, Mathf.Min(0f, characterMotor.velocity.y), 0f);
+                characterMotor.moveDirection = Vector3.zero;
+            }
+            if (inputBank) inputBank.moveVector = Vector3.zero;
+            if (characterDirection) characterDirection.moveVector = GetAimRay().direction;
+        }
+
         public override void FixedUpdate()
         {
             base.FixedUpdate();
+            Plant();
             if (!stomped && fixedAge >= delay * 0.8f) { stomped = true; Sound("Mon_Loader_WAR_Siege_Stomp"); }
             if (fired < 4 && fixedAge >= delay + interval * fired)
             {
@@ -202,8 +215,25 @@ namespace HandsomeJack.SkillStates.Robots
                         gameObject, damageStat * 1.5f, 0f, RollCrit());
                 }
             }
-            if (isAuthority && fixedAge >= duration) outer.SetNextStateToMain();
+            if (!standing && fixedAge >= fireEnd)
+            {
+                standing = true;
+                PlayRobotAnim("SiegeEnd");
+                var player = HJAnimPlayer.Find(gameObject);
+                float stand = player && player.Has("SiegeEnd") ? player.Length("SiegeEnd") : 0.7f;
+                exitTime = fireEnd + stand;
+            }
+            if (isAuthority && standing && fixedAge >= exitTime) outer.SetNextStateToMain();
         }
+
+        public override void OnExit()
+        {
+            if (characterMotor) characterMotor.walkSpeedPenaltyCoefficient = 1f;
+            if (!standing) EndRobotAnim("SiegeEnd");
+            base.OnExit();
+        }
+
+        public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.PrioritySkill;
     }
 
     /// <summary>BUL Loader: short-range shotgun, 6 pellets at 60%.</summary>

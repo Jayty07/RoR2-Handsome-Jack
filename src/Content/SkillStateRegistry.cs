@@ -34,6 +34,10 @@ namespace HandsomeJack.Content
             ContentAddition.AddEntityState<HeavySlam>(out _);
             ContentAddition.AddEntityState<SuperHeavySlam>(out _);
             ContentAddition.AddEntityState<WeldLaser>(out _);
+            ContentAddition.AddEntityState<ConstructorLaser>(out _);
+            ContentAddition.AddEntityState<ConstructorRockets>(out _);
+            ContentAddition.AddEntityState<ConstructorNukes>(out _);
+            ContentAddition.AddEntityState<ConstructorGroundBlast>(out _);
             ContentAddition.AddEntityState<ArmlessSwipe>(out _);
         }
     }

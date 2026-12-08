@@ -224,7 +224,7 @@ namespace HandsomeJack.Modules
             Driver(master, "ChaseEnemy", d =>
             {
                 d.moveTargetType = AISkillDriver.TargetType.CurrentEnemy;
-                d.maxDistance = Tuning.MarkFollowRange;
+                d.maxDistance = float.PositiveInfinity; // the brain decides how far a robot may go for a target
                 d.shouldSprint = true;
             });
             Driver(master, "FollowLeader", d =>

@@ -17,7 +17,11 @@ namespace HandsomeJack.Runtime
         private static bool searched;
 
         private CharacterBody body;
-        private LineRenderer beam;                                 // weld laser
+        private LineRenderer beam;                                 // weld laser (the centre beam of the Badass's three)
+        private LineRenderer sideA, sideB;                         // the Badass Constructor's two outer laser points
+        private bool triple;
+        private float spread;
+        private string loopEvent = "Mon_Constructor_Laser_Loop", stopEvent = "Mon_Constructor_Laser_Stop";
         private readonly System.Collections.Generic.List<(LineRenderer lr, Vector3 spot, float until)> builds =
             new System.Collections.Generic.List<(LineRenderer, Vector3, float)>();
         private Vector3 beamTarget;
@@ -35,6 +39,8 @@ namespace HandsomeJack.Runtime
         {
             body = GetComponent<CharacterBody>();
             beam = MakeBeam("HJConstructorLaser");
+            sideA = MakeBeam("HJConstructorLaserA");
+            sideB = MakeBeam("HJConstructorLaserB");
         }
 
         private LineRenderer MakeBeam(string name)
@@ -115,6 +121,23 @@ namespace HandsomeJack.Runtime
         /// <summary>Called each time the weld laser fires (every 0.5 s); keeps the beam and loop going while refreshed.</summary>
         public void Laser(Vector3 hitPoint)
         {
+            triple = false;
+            loopEvent = "Mon_Constructor_Laser_Loop"; stopEvent = "Mon_Constructor_Laser_Stop";
+            StartLaser(hitPoint);
+        }
+
+        /// <summary>Badass Constructor: three laser points that start apart and focus into one (Attack ThreeLaser).
+        /// <paramref name="spreadNow"/> is how far the outer beams land from the centre beam.</summary>
+        public void Laser3(Vector3 hitPoint, float spreadNow)
+        {
+            triple = true;
+            spread = spreadNow;
+            loopEvent = "Mon_Constructor_Laser3_Loop"; stopEvent = "Mon_Constructor_Laser3_Off";
+            StartLaser(hitPoint);
+        }
+
+        private void StartLaser(Vector3 hitPoint)
+        {
             laserTimer = 0.75f;
             beamTarget = hitPoint;
             if (lasering) return;
@@ -122,7 +145,7 @@ namespace HandsomeJack.Runtime
             var p = Player();
             if (p) p.PlayAction("LaserStart", 0.35f);   // chains into LaserLoop
             var audio = HJRobotAudio.Of(gameObject);
-            if (audio) audio.Beam("Mon_Constructor_Laser_Loop", "Mon_Constructor_Laser_Stop", 0.75f);
+            if (audio) audio.Beam(loopEvent, stopEvent, 0.75f);
         }
 
         private void Update()
@@ -130,7 +153,7 @@ namespace HandsomeJack.Runtime
             if (lasering)
             {
                 var audio = HJRobotAudio.Of(gameObject);
-                if (audio) audio.Beam("Mon_Constructor_Laser_Loop", "Mon_Constructor_Laser_Stop", 0.75f);
+                if (audio) audio.Beam(loopEvent, stopEvent, 0.75f);
                 if ((laserTimer -= Time.deltaTime) <= 0f)
                 {
                     lasering = false;
@@ -157,12 +180,30 @@ namespace HandsomeJack.Runtime
             if (building && !anyBuild) FinishBuilding();
 
             if (!beam) return;
+            bool on3 = lasering && alive && triple;
+            if (sideA) sideA.enabled = on3;
+            if (sideB) sideB.enabled = on3;
             beam.enabled = lasering && alive;
             if (!beam.enabled) return;
-            beam.startColor = LaserColor; beam.endColor = LaserColor;
-            beam.startWidth = 0.3f * size * flicker; beam.endWidth = 0.18f * size * flicker;
-            beam.SetPosition(0, Eye().position);
-            beam.SetPosition(1, beamTarget);
+            var eyePos = Eye().position;
+            float focus = triple ? Mathf.Lerp(1.6f, 1f, Mathf.Clamp01(1f - spread / 3f)) : 1f; // the focused beam is thicker
+            SetBeam(beam, eyePos, beamTarget, 0.3f * size * flicker * focus);
+            if (on3 && sideA && sideB)
+            {
+                var toTarget = beamTarget - eyePos;
+                var right = Vector3.Cross(Vector3.up, toTarget.sqrMagnitude > 0.01f ? toTarget.normalized : transform.forward).normalized;
+                var lateral = right * 0.7f * size;
+                SetBeam(sideA, eyePos + lateral, beamTarget + right * spread, 0.2f * size * flicker);
+                SetBeam(sideB, eyePos - lateral, beamTarget - right * spread, 0.2f * size * flicker);
+            }
+        }
+
+        private static void SetBeam(LineRenderer lr, Vector3 from, Vector3 to, float width)
+        {
+            lr.startColor = LaserColor; lr.endColor = LaserColor;
+            lr.startWidth = width; lr.endWidth = width * 0.6f;
+            lr.SetPosition(0, from);
+            lr.SetPosition(1, to);
         }
 
         /// <summary>The nearest live Constructor to a point, for a robot it is building.</summary>

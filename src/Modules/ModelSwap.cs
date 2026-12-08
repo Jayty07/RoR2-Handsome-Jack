@@ -48,6 +48,7 @@ namespace HandsomeJack.Modules
                 var footWorld = body.transform.TransformPoint(bodyCapsule.center + Vector3.down * (bodyCapsule.height * 0.5f));
                 var local = parent.InverseTransformPoint(footWorld);
                 model.transform.localPosition = new Vector3(0f, local.y, 0f);
+                if (runtime) model.AddComponent<Components.HJGroundModel>().body = body.GetComponent<CharacterBody>();
             }
             var animator = model.GetComponent<Animator>();
 

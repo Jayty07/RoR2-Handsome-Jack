@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.7
+- Loaders stand on the ground. The model is now placed on the bottom of the collision capsule every frame instead of once on the prefab, which the game was discarding.
+- Removed the low groaning sound: the robots' vanilla base bodies (Stone Golem, Engineer turret, healing drone) were still playing their own idle, bark and landing sounds under the Borderlands 2 audio.
+- Siege mode locks the loader in place from the moment it plants until it has finished standing back up, as in Borderlands 2.
+- Loaders hunt across the whole map. With nothing near Jack, each one goes after the nearest enemy anywhere on the stage, and the leash back to Jack is lifted while it hunts.
+- Constructors fight with Borderlands 2's move set, read from the game's own AI definitions:
+  - Eye laser (incendiary). The Badass Constructor fires three laser points that start apart and focus into one beam.
+  - Mortar rockets: 1 to 5 volleys of three homing rockets, or sometimes a salvo of six homing mini rockets.
+  - Homing nukes with a 15 m blast: one from the Constructor, three in a row from the Badass Constructor.
+  - Ground blast: a fire nova around it when enemies get within 10 m.
+  - Badass Constructor only: two side-mounted auto-cannons that fire on their own.
+- The Badass Constructor builds from Borderlands 2's mix: GUN, EXP, BUL and Badass Loaders, limited to the kinds you've unlocked.
+- New Borderlands 2 sounds for all of the above (laser, mortar, missiles, nukes, ground blast).
+
 ## 0.2.6
 - WAR, Badass and Super Badass Loaders wear their Borderlands 2 gear, read from the game's own body definitions: WAR shoulder cannons, armour and thigh plates; Badass rocket pods, cannons and armour; Super Badass three cannons on each shoulder. Pieces BL2 keeps behind switches (alternate layouts, damage states) stay hidden, as in the game.
 - Loader sizes match Borderlands 2: GUN, EXP and ION 1.0, BUL 1.1, WAR 1.25, Badass 1.3, Super Badass 1.5. Speeds and hurtboxes follow.

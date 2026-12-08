@@ -58,7 +58,7 @@ namespace HandsomeJack.Modules
 
         // ---- Robot AI (Minion AI, command behavior and item inheritance) ----
         public const float AiTick = 0.5f, LeashTeleportDistance = 80f, ReturnToLeaderDistance = 60f;
-        public const float DefendWindow = 2f, NearbyEnemyRadius = 40f, FollowDistance = 20f;
+        public const float DefendWindow = 2f, NearbyEnemyRadius = 40f, FollowDistance = 20f, HuntRadius = 1000f; // loaders hunt anywhere on the map
         public const float PowerDownDelay = 5f;
 
         // ---- Limb damage (Borderlands 2 rules) ----

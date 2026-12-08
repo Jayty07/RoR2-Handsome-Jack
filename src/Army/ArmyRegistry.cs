@@ -323,8 +323,21 @@ namespace HandsomeJack.Army
         /// <summary>Called by a Constructor: digistructs one build. Constructors build GUN Loaders, and EXP Loaders once unlocked.</summary>
         public static CharacterMaster ConstructorBuild(JackArmy army, CharacterMaster constructor, Vector3 near, float ringMin = 4f, float ringMax = 6f)
         {
-            bool expUnlocked = Tuning.Clearance(Tuning.StageNumber) >= RobotCatalog.Get(RobotType.ExpLoader).unlockClearance;
+            int clearance = Tuning.Clearance(Tuning.StageNumber);
+            bool expUnlocked = clearance >= RobotCatalog.Get(RobotType.ExpLoader).unlockClearance;
             var type = expUnlocked && Random.value < 0.35f ? RobotType.ExpLoader : RobotType.GunLoader;
+            // The Badass Constructor builds from Borderlands 2's PopDef_LoaderMix_ConstructorBadass: GUN, BUL and Badass
+            // Loaders among others (only the kinds Jack has unlocked).
+            var cb = constructor ? constructor.GetBody() : null;
+            var cr = cb ? cb.GetComponent<Components.HJRobot>() : null;
+            if (cr && cr.type == RobotType.BadassConstructor)
+            {
+                var mix = new List<(RobotType type, int weight)> { (RobotType.GunLoader, 40), (RobotType.ExpLoader, 20), (RobotType.BulLoader, 25), (RobotType.BadassLoader, 15) };
+                mix.RemoveAll(m => RobotCatalog.Get(m.type) == null || clearance < RobotCatalog.Get(m.type).unlockClearance);
+                int total = 0; foreach (var m in mix) total += m.weight;
+                int roll = Random.Range(0, Mathf.Max(1, total));
+                foreach (var m in mix) { if (roll < m.weight) { type = m.type; break; } roll -= m.weight; }
+            }
             return SpawnNow(army, type, AimPoint.Ring(near, ringMin, ringMax), ArrivalKind.ConstructorDigistruct, constructor);
         }
 
