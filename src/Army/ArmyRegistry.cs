@@ -349,7 +349,9 @@ namespace HandsomeJack.Army
             if (!robotObject) return;
             var body = robotObject.GetComponent<CharacterBody>();
             if (!body) return;
-            TeleportHelper.TeleportBody(body, destination, false, false);
+            #pragma warning disable CS0618 // the replacement overload named in the warning is not public in this game version
+            TeleportHelper.TeleportBody(body, destination);
+            #pragma warning restore CS0618
             body.AddTimedBuff(JackBuffs.FastTravelShield, Tuning.FastTravelShieldDuration);
         }
 

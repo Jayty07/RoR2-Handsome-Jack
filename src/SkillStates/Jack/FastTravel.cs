@@ -31,7 +31,9 @@ namespace HandsomeJack.SkillStates.Jack
 
             var jackOld = characterBody.footPosition;
             var robotPos = robot.footPosition;
-            TeleportHelper.TeleportBody(characterBody, robotPos, false, false);
+            #pragma warning disable CS0618 // the replacement overload named in the warning is not public in this game version
+            TeleportHelper.TeleportBody(characterBody, robotPos);
+            #pragma warning restore CS0618
             Util.PlaySound("Play_huntress_shift_mini_blink", gameObject);
             var identity = robot.GetComponent<NetworkIdentity>();
             outer.SetNextState(new FastTravelServer
