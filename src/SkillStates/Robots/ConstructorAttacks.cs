@@ -285,12 +285,15 @@ namespace HandsomeJack.SkillStates.Robots
                 Nuke.AddComponent<HJNukeFlight>();
                 Nuke.AddComponent<HJProjectileSound>().loopEvent = "Mon_Constructor_Nuke_Proj";
                 Nuke.AddComponent<HJNukeBlast>();
+                // Our own ghost (the visible part). The vanilla missile's ghost loads asynchronously from an addressable
+                // reference, so it isn't there to copy at load time and would replace ours later: clear that reference.
                 var pc = Nuke.GetComponent<ProjectileController>();
-                if (pc && pc.ghostPrefab)
+                if (pc)
                 {
-                    var ghost = R2API.PrefabAPI.InstantiateClone(pc.ghostPrefab, "HJConstructorNukeGhost", false);
-                    ghost.AddComponent<HJNukeGhost>();
-                    pc.ghostPrefab = ghost;
+                    foreach (var f in typeof(ProjectileController).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance))
+                        if (f.Name.IndexOf("ghost", System.StringComparison.OrdinalIgnoreCase) >= 0 && f.FieldType.Name.Contains("AssetReference"))
+                            f.SetValue(pc, null);
+                    pc.ghostPrefab = HJNukeGhost.MakePrefab();
                 }
             }
         }

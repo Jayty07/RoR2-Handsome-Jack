@@ -77,29 +77,60 @@ namespace HandsomeJack.SkillStates.Robots
         }
     }
 
-    /// <summary>The nuke's look: Borderlands 2's own ConstructorBotMissile model, five times its size, with the vanilla
-    /// missile's flare and trail scaled up to match.</summary>
+    /// <summary>The nuke's look: Borderlands 2's own ConstructorBotMissile model at five times its size (about 7 m),
+    /// with a long fiery exhaust trail and an orange glow.</summary>
     public class HJNukeGhost : MonoBehaviour
     {
         public const float Scale = 5f;
+        private static Material trailMaterial;
+
+        public static GameObject MakePrefab()
+        {
+            var temp = new GameObject("HJConstructorNukeGhost");
+            temp.AddComponent<ProjectileGhostController>();
+            temp.AddComponent<HJNukeGhost>();
+            var prefab = R2API.PrefabAPI.InstantiateClone(temp, "HJConstructorNukeGhost", false);
+            Object.Destroy(temp);
+            return prefab;
+        }
 
         private void Start()
         {
             var model = RuntimeModels.Instantiate("mdlHJConstructorNuke", transform);
             if (model)
             {
-                foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
-                    if (!r.transform.IsChildOf(model.transform)) r.enabled = false;   // the vanilla missile mesh
-                model.transform.localPosition = Vector3.back * 0.7f * Scale;             // centred on the projectile
-                model.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);         // the model's nose is +Y
+                model.transform.localPosition = Vector3.back * 0.7f * Scale;   // centred on the projectile
+                model.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // the model's nose is +Y
                 model.transform.localScale = Vector3.one * Scale;
             }
-            foreach (var t in GetComponentsInChildren<TrailRenderer>(true)) { t.widthMultiplier *= Scale; t.time *= 2f; }
-            foreach (var ps in GetComponentsInChildren<ParticleSystem>(true))
+            else HandsomeJackPlugin.Log.LogWarning("mdlHJConstructorNuke isn't installed; the nuke has only its trail.");
+
+            // Exhaust trail from the tail.
+            var tail = new GameObject("Exhaust");
+            tail.transform.SetParent(transform, false);
+            tail.transform.localPosition = Vector3.back * 0.75f * Scale;
+            var trail = tail.AddComponent<TrailRenderer>();
+            trail.time = 1.6f;
+            trail.minVertexDistance = 0.3f;
+            trail.widthCurve = new AnimationCurve(new Keyframe(0f, 1.8f), new Keyframe(0.3f, 2.6f), new Keyframe(1f, 0f));
+            trail.colorGradient = new Gradient
             {
-                var main = ps.main;
-                main.startSizeMultiplier *= Scale * 0.8f;
-            }
+                colorKeys = new[] { new GradientColorKey(new Color(1f, 0.95f, 0.7f), 0f), new GradientColorKey(new Color(1f, 0.45f, 0.1f), 0.25f), new GradientColorKey(new Color(0.25f, 0.22f, 0.2f), 1f) },
+                alphaKeys = new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.4f), new GradientAlphaKey(0f, 1f) }
+            };
+            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            trail.sharedMaterial = TrailMaterial();
+
+            var glow = tail.AddComponent<Light>();
+            glow.type = LightType.Point; glow.range = 18f; glow.intensity = 6f; glow.color = new Color(1f, 0.55f, 0.2f);
+        }
+
+        private static Material TrailMaterial()
+        {
+            if (trailMaterial) return trailMaterial;
+            var shader = Shader.Find("Sprites/Default") ?? Shader.Find("Legacy Shaders/Particles/Additive");
+            if (shader) trailMaterial = new Material(shader);
+            return trailMaterial;
         }
     }
 
