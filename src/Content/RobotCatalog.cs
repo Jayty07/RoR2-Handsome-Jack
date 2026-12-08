@@ -239,6 +239,11 @@ namespace HandsomeJack.Content
             cb.baseRegen = 0f;
             cb.levelRegen = 0f;
             if (speed > 0f) cb.baseMoveSpeed = speed;
+            // Loaders are cloned from the Stone Golem, which walks by root motion: its animator moves the body and the
+            // AI's move input is ignored. Our models have no Unity animator, so with this on the robots never move.
+            cb.rootMotionInMainState = false;
+            var dir = body.GetComponent<CharacterDirection>();
+            if (dir) dir.driveFromRootRotation = false;
             cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical; // lets drone items such as Spare Drone Parts apply (verify in game)
 
             Prefabs.RemoveComponent<DeathRewards>(body); // allies shouldn't drop gold or exp
