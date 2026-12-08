@@ -40,6 +40,15 @@ namespace HandsomeJack.Modules
             model.name = modelName;
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
+            // Stand the model's feet on the bottom of the body's collision capsule (that's where the motor keeps the
+            // ground). The vanilla model base the placeholder used is offset for the vanilla mesh, which left robots floating.
+            var capsule = body.GetComponent<CapsuleCollider>();
+            if (capsule && body.GetComponent<CharacterMotor>())
+            {
+                var footWorld = body.transform.TransformPoint(capsule.center + Vector3.down * (capsule.height * 0.5f));
+                var local = parent.InverseTransformPoint(footWorld);
+                model.transform.localPosition = new Vector3(0f, local.y, 0f);
+            }
             var animator = model.GetComponent<Animator>();
 
             // Renderers -> CharacterModel

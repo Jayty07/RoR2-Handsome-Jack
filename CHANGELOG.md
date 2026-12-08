@@ -2,6 +2,7 @@
 
 ## 0.2.4
 - Fix: loaders stood still. They're built on the Stone Golem, which moves by root motion (its animator drives the body and the AI's move input is ignored); with the new models there's no animator to drive it. Root motion is now off for every robot, so they walk, chase and follow Jack.
+- Fix: robots floated slightly. Models now stand with their feet on the bottom of the body's collision capsule instead of the vanilla model base.
 
 ## 0.2.3
 - Fix: the Borderlands 2 sounds were silent because Risk of Rain 2 ships with Unity's audio engine switched off (it uses Wwise). A small BepInEx patcher (patchers/HandsomeJackAudioPatcher.dll) now switches Unity audio on at launch. It changes one flag in the game's globalgamemanagers file, keeps the original as globalgamemanagers.hjbackup, and re-applies itself after game updates or Steam file checks. If the sounds are still silent on the first launch with it, restart once.
