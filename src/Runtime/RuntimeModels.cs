@@ -162,11 +162,38 @@ namespace HandsomeJack.Runtime
                 if (torso) foreach (var x in torso.GetComponentsInChildren<Transform>(true)) lib.upperBones.Add(x.name);
             }
 
+            // Borderlands 2 robots aim with Aimoffset poses (down / centre / up, left / centre / right): turn them into
+            // three-frame additive aim clips, the same shape as Jack's AimPitch / AimYaw.
+            MakeAim(lib, "AimPitch", "AimCD", "AimCC", "AimCU");
+            MakeAim(lib, "AimYaw", "AimLC", "AimCC", "AimRC");
             AttachCues(lib);
             var player = root.AddComponent<HJAnimPlayer>();
             player.modelKey = name;
             lib.template = root;
             return lib;
+        }
+
+        private static void MakeAim(ModelLib lib, string name, string a, string mid, string b)
+        {
+            if (lib.clips.ContainsKey(name)) return;
+            if (!lib.clips.TryGetValue(a, out var ca) || !lib.clips.TryGetValue(mid, out var cm) || !lib.clips.TryGetValue(b, out var cb)) return;
+            var src = new[] { ca, cm, cb };
+            var clip = new HJClip { name = name, additive = true, upperMask = true, layer = name, frames = 3, fps = 2f, length = 1f };
+            clip.bones = cm.bones;
+            clip.rot = new Quaternion[cm.bones.Length][];
+            clip.pos = new Vector3[cm.bones.Length][];
+            for (int t = 0; t < cm.bones.Length; t++)
+            {
+                if (cm.rot[t] == null) continue;
+                var r = new Quaternion[3];
+                for (int k = 0; k < 3; k++)
+                {
+                    int ti = System.Array.IndexOf(src[k].bones, cm.bones[t]);
+                    r[k] = ti >= 0 && src[k].rot[ti] != null ? src[k].rot[ti][0] : cm.rot[t][0];
+                }
+                clip.rot[t] = r;
+            }
+            lib.clips[name] = clip;
         }
 
         private static void AttachCues(ModelLib lib)

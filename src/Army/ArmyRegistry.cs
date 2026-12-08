@@ -205,7 +205,7 @@ namespace HandsomeJack.Army
                     float duration = arrival == ArrivalKind.Moonshot ? Tuning.MoonshotStandUp
                         : arrival == ArrivalKind.ConstructorDigistruct ? Tuning.ConstructorDigistructTime
                         : Tuning.QuickDigistructTime;
-                    esm.SetNextState(new RobotArrival { duration = duration, moonshot = arrival == ArrivalKind.Moonshot });
+                    esm.SetNextState(new RobotArrival { duration = duration, moonshot = arrival == ArrivalKind.Moonshot, fromConstructor = arrival == ArrivalKind.ConstructorDigistruct });
                 }
             }
             return master;

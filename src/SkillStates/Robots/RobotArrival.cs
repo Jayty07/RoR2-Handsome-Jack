@@ -17,6 +17,7 @@ namespace HandsomeJack.SkillStates.Robots
     {
         public float duration = 1f;
         public bool moonshot = true;
+        public bool fromConstructor;
         private BaseAI ai;
 
         public override void OnEnter()
@@ -43,9 +44,18 @@ namespace HandsomeJack.SkillStates.Robots
             if (!player || !player.Ready) return false;
             var robot = GetComponent<HJRobot>();
             bool constructor = robot && robot.type == RobotType.Constructor;
-            string clip = moonshot ? "SpawnMoonshot" : (player.Has("SpawnDigistruct") ? "SpawnDigistruct" : "SpawnDrop");
-            if (!player.Has(clip)) return false;
-            float start = moonshot ? (constructor ? 0.53f : 0.46f) : 0f;
+            if (fromConstructor)
+            {
+                // Built under a Constructor's beam: digistructs in place while the Constructor works.
+                player.Materialize(duration);
+                var fx = Runtime.HJConstructorFx.Nearest(transform.position, 30f);
+                if (fx) fx.Build(characterBody ? characterBody.corePosition : transform.position, duration);
+            }
+            // The Constructor lands with the touchdown of Spawn_Drop (it stays in construct mode); spawn_sky ends hovering.
+            string clip = moonshot ? (constructor && player.Has("SpawnLand") ? "SpawnLand" : "SpawnMoonshot")
+                                   : (player.Has("SpawnDigistruct") ? "SpawnDigistruct" : "SpawnLaunch");
+            if (!player.Has(clip)) return true;
+            float start = moonshot && clip == "SpawnMoonshot" ? 0.46f : 0f;
             // Same unfold as Borderlands 2, sped up to fit; the clip's own sound cues (servos, transform) fire as it plays.
             player.PlayAction(clip, duration, 0f, hold: false, startNormalized: start);
             return true;
@@ -91,6 +101,7 @@ namespace HandsomeJack.SkillStates.Robots
             base.OnSerialize(writer);
             writer.Write(duration);
             writer.Write(moonshot);
+            writer.Write(fromConstructor);
         }
 
         public override void OnDeserialize(NetworkReader reader)
@@ -98,6 +109,7 @@ namespace HandsomeJack.SkillStates.Robots
             base.OnDeserialize(reader);
             duration = reader.ReadSingle();
             moonshot = reader.ReadBoolean();
+            fromConstructor = reader.ReadBoolean();
         }
 
         public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Death;

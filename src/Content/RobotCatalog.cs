@@ -165,6 +165,7 @@ namespace HandsomeJack.Content
             Prefabs.EnsureStateMachine(body, "Weapon");
             Prefabs.SetFamily(body, SkillSlot.Primary, Prefabs.Family("HJConstructorPrimary", JackSkills.WeldLaser));
             body.AddComponent<HJConstructorController>();
+            body.AddComponent<Runtime.HJConstructorFx>();
 
             var master = Prefabs.CloneMaster("Prefabs/CharacterMasters/EngiTurretMaster", "HJConstructorMaster", body);
             Prefabs.RemoveComponent<Deployable>(master);

@@ -41,7 +41,6 @@ namespace HandsomeJack.Components
 
             var eye = body.corePosition + Vector3.up * 1.5f;
             ArmyRegistry.ConstructorBuild(army, body.master, eye);
-            Runtime.HJSounds.Play("Mon_Constructor_Construct_Start", transform);
             built++;
             nextBuild = age + Tuning.ConstructorBuildInterval;
         }

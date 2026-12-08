@@ -49,6 +49,15 @@ namespace HandsomeJack.SkillStates.Robots
             return r ? r.type : RobotType.GunLoader;
         }
 
+        /// <summary>Follow-up clip when an attack ends (e.g. a stop or stand-up), or just fade the action out.</summary>
+        protected void EndRobotAnim(string next = null)
+        {
+            var player = HJAnimPlayer.Find(gameObject);
+            if (!player || !player.Ready) return;
+            if (next != null && player.Has(next)) player.PlayAction(next);
+            else player.StopAction();
+        }
+
         protected void FireBullet(float coefficient, float range, float spread, int count = 1, float proc = 1f)
         {
             if (!isAuthority) return;
@@ -112,8 +121,8 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.OnEnter();
             duration = 1f / attackSpeedStat;
-            PlayRobotAnim("CombatIdle", duration);
             interval = 0.12f / attackSpeedStat;
+            var p = HJAnimPlayer.Find(gameObject); if (p) p.MarkCombat();
         }
         public override void FixedUpdate()
         {
@@ -158,20 +167,30 @@ namespace HandsomeJack.SkillStates.Robots
     public class RocketVolley : RobotAttack
     {
         private static GameObject missile;
-        private float duration, interval;
+        private float duration, interval, delay;
+        private bool stomped;
+        public override void OnExit()
+        {
+            EndRobotAnim("SiegeEnd");
+            base.OnExit();
+        }
         private int fired;
         public override void OnEnter()
         {
             base.OnEnter();
             duration = 2f / attackSpeedStat;
-            PlayRobotAnim("Throw", duration);
+            // Borderlands 2's WAR Loader plants itself in siege mode to fire: Siege_Start -> Siege_Idle, then Siege_End.
+            PlayRobotAnim("SiegeStart");
+            Sound("Mon_Loader_WAR_Siege_PowerUp");
             interval = 0.15f / attackSpeedStat;
+            delay = 0.45f / attackSpeedStat;
             if (!missile) missile = LegacyResourcesAPI.Load<GameObject>("Prefabs/Projectiles/MissileProjectile");
         }
         public override void FixedUpdate()
         {
             base.FixedUpdate();
-            if (fired < 4 && fixedAge >= interval * fired)
+            if (!stomped && fixedAge >= delay * 0.8f) { stomped = true; Sound("Mon_Loader_WAR_Siege_Stomp"); }
+            if (fired < 4 && fixedAge >= delay + interval * fired)
             {
                 fired++;
                 Sound("Mon_Ultimate_Bunker_Turret_Shot", "Play_commando_M2_grenade_beep", 0.8f);
@@ -193,7 +212,7 @@ namespace HandsomeJack.SkillStates.Robots
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayRobotAnim("CombatIdle");
+            var p = HJAnimPlayer.Find(gameObject); if (p) p.MarkCombat();
             Sound("Mon_Loader_BUL_Gun_Fire", "Play_bandit2_m1_shotgun");
             FireBullet(0.6f, 20f, 8f, count: 6, proc: 0.5f);
         }
@@ -207,10 +226,16 @@ namespace HandsomeJack.SkillStates.Robots
     /// <summary>ION Loader: shock bolt that chains to 3 enemies and stuns.</summary>
     public class IonBolt : RobotAttack
     {
+        public override void OnExit()
+        {
+            EndRobotAnim("LaserStop");
+            Sound("Mon_Loader_Signal_02");
+            base.OnExit();
+        }
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayRobotAnim("LaserStart");
+            PlayRobotAnim("LaserLoop");   // the shock-barrel firing pose (Laser_Loop), then Laser_Stop on exit
             Sound("Mon_Loader_Signal_01");
             Sound("Mon_Loader_ION_Shock_Fire", "Play_mage_m1_shoot");
             if (!isAuthority) return;
@@ -266,7 +291,7 @@ namespace HandsomeJack.SkillStates.Robots
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayRobotAnim("CombatIdle");
+            var p = HJAnimPlayer.Find(gameObject); if (p) p.MarkCombat();
             interval = 0.08f / attackSpeedStat;
             superBadass = RobotKind() == RobotType.SuperBadassLoader;
             if (!superBadass) Sound("Mon_Loader_PwrUp_Eye");
@@ -324,10 +349,16 @@ namespace HandsomeJack.SkillStates.Robots
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayRobotAnim("LaserLoop");
-            var audio = Audio;
-            if (audio && HJSounds.Loaded) audio.Beam("Mon_Constructor_Laser_Loop", "Mon_Constructor_Laser_Stop");   // FiringModeSoundDef_ConstructorBeam
-            else Util.PlaySound("Play_engi_R_walkingTurret_laser_start", gameObject);
+            var fx = HJConstructorFx.Of(gameObject);
+            if (fx)
+            {
+                // Construct-mode laser (Attack_Construct_Laser) with a visible beam; FiringModeSoundDef_ConstructorBeam sounds.
+                var ray = GetAimRay();
+                var end = ray.origin + ray.direction * 30f;
+                if (Physics.Raycast(ray, out var hit, 30f, LayerIndex.world.mask | LayerIndex.entityPrecise.mask, QueryTriggerInteraction.Ignore)) end = hit.point;
+                fx.Laser(end);
+            }
+            if (!HJSounds.Loaded) Util.PlaySound("Play_engi_R_walkingTurret_laser_start", gameObject);
             FireBullet(1f, 30f, 0f, proc: 0.5f);
         }
         public override void FixedUpdate()

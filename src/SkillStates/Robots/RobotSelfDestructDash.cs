@@ -32,7 +32,7 @@ namespace HandsomeJack.SkillStates.Robots
             Runtime.HJSounds.PlayOr("Mon_EXP_Loader_Suicide_Start", gameObject, "Play_commando_M2_grenade_beep");
             suicideLoop = Runtime.HJSounds.Loop("Mon_EXP_Loader_Suicide_Loop", transform, 0.9f);
             var player = Runtime.HJAnimPlayer.Find(gameObject);
-            if (player && player.Ready) player.PlayAction(player.Has("ChargeLoop") ? "ChargeLoop" : "Run");
+            if (player && player.Ready) player.StopAction(0.1f);   // the sprint comes from locomotion, like an EXP Loader's charge
             else
             {
                 var animator = GetModelAnimator();

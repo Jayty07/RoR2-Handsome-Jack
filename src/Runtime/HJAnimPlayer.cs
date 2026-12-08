@@ -51,11 +51,11 @@ namespace HandsomeJack.Runtime
 
         private static readonly Dictionary<string, string> Chain = new Dictionary<string, string>
         {
-            { "LaserStart", "LaserLoop" }, { "ChargeStart", "ChargeLoop" }, { "BuildStart", "BuildLoop" }
+            { "LaserStart", "LaserLoop" }, { "ChargeStart", "ChargeLoop" }, { "BuildStart", "BuildLoop" }, { "SiegeStart", "SiegeIdle" }
         };
 
         /// <summary>Clip names the action layer plays on the upper body only while the robot is moving.</summary>
-        private static readonly HashSet<string> TorsoActions = new HashSet<string> { "CombatIdle", "Throw", "LaserStart", "LaserLoop", "LaserStop" };
+        private static readonly HashSet<string> TorsoActions = new HashSet<string> { "Throw", "LaserStart", "LaserLoop", "LaserStop", "Signal" };
 
         public bool Ready => lib != null;
         public bool Has(string clip) => lib != null && lib.clips.ContainsKey(clip);
@@ -145,6 +145,28 @@ namespace HandsomeJack.Runtime
 
         public void MarkCombat(float seconds = 4f) => combatTimer = Mathf.Max(combatTimer, seconds);
 
+        // ---- digistruct: the robot builds up from nothing over the arrival ----
+        private Vector3 baseScale;
+        private float materializeTime, materializeDuration;
+
+        public void Materialize(float duration)
+        {
+            if (baseScale == Vector3.zero) baseScale = transform.localScale;
+            materializeDuration = Mathf.Max(0.05f, duration);
+            materializeTime = 0f;
+            transform.localScale = baseScale * 0.02f;
+        }
+
+        private void UpdateMaterialize(float dt)
+        {
+            if (materializeDuration <= 0f) return;
+            materializeTime += dt;
+            float k = Mathf.Clamp01(materializeTime / materializeDuration);
+            float e = k * k * (3f - 2f * k);
+            transform.localScale = baseScale * Mathf.Lerp(0.02f, 1f, e);
+            if (k >= 1f) materializeDuration = 0f;
+        }
+
         // ---------------- update ----------------
 
         private void LateUpdate()
@@ -161,7 +183,8 @@ namespace HandsomeJack.Runtime
             ApplyLocomotion(dt);
             ApplyLayer(action, dt, false);
             ApplyLayer(gesture, dt, true);
-            if (isJack) ApplyAim(dt);
+            if (!dead && aimPitch != null) ApplyAim(dt);
+            UpdateMaterialize(dt);
 
             for (int i = 0; i < bones.Length; i++)
             {
@@ -175,9 +198,9 @@ namespace HandsomeJack.Runtime
         {
             dead = true;
             gesture.target = 0f;
-            string clip = "Death";
-            if (Has("Death2") && UnityEngine.Random.value < 0.5f) clip = "Death2";
-            if (robot && robot.type == RobotType.Constructor && Has("Death")) clip = "Death";
+            var options = new List<string>();
+            foreach (var n in new[] { "Death", "Death2", "Death3" }) if (Has(n)) options.Add(n);
+            string clip = options.Count > 0 ? options[UnityEngine.Random.Range(0, options.Count)] : "Death";
             if (Has(clip)) PlayAction(clip, 0f, 0.08f, hold: true);
         }
 
@@ -237,7 +260,7 @@ namespace HandsomeJack.Runtime
 
         private void ApplyAim(float dt)
         {
-            if (!input || aimPitch == null || aimYaw == null) return;
+            if (!input || aimPitch == null) return;
             var aim = input.aimDirection;
             float pitch = Mathf.Asin(Mathf.Clamp(aim.y, -1f, 1f)) * Mathf.Rad2Deg;
             var fwd = transform.forward; fwd.y = 0f;
@@ -247,18 +270,19 @@ namespace HandsomeJack.Runtime
             pitchCycle = Mathf.Lerp(pitchCycle, Mathf.Clamp01(0.5f + pitch / 140f), 1f - Mathf.Exp(-18f * dt));
             yawCycle = Mathf.Lerp(yawCycle, Mathf.Clamp01(0.5f + yaw / 180f), 1f - Mathf.Exp(-18f * dt));
             Additive(aimPitch, Mathf.Lerp(0.5f, pitchCycle, weight));
-            Additive(aimYaw, Mathf.Lerp(0.5f, yawCycle, weight));
+            if (aimYaw != null) Additive(aimYaw, Mathf.Lerp(0.5f, yawCycle, weight));
         }
 
         private void Additive(HJClip clip, float cycle)
         {
             var map = Binding(clip);
+            bool upperOnly = !isJack;
             float t = cycle * (clip.frames - 1) / clip.fps;
             int refFrame = (clip.frames - 1) / 2;
             for (int i = 0; i < bones.Length; i++)
             {
                 int track = map[i];
-                if (track < 0 || clip.rot[track] == null) continue;
+                if (track < 0 || clip.rot[track] == null || (upperOnly && !upper[i])) continue;
                 clip.Frame(t, out int a, out int b, out float w);
                 var q = Quaternion.Slerp(clip.rot[track][a], clip.rot[track][b], w);
                 curRot[i] = curRot[i] * (Quaternion.Inverse(clip.rot[track][refFrame]) * q);
@@ -349,8 +373,7 @@ namespace HandsomeJack.Runtime
                     else Want(combat ? "CombatMove" : "Move", 1f, Mathf.Clamp(speed / 6f, 0.6f, 1.8f));
                     return;
                 case RobotType.Constructor:
-                    if (speed > 0.4f) Want("Run", 1f);
-                    else Want(combat ? "CombatIdle" : "BuildLoop", 1f);
+                    Want("Idle", 1f);   // stays planted in construct mode; building and the laser play on the action layer
                     return;
             }
             bool legLost = body && body.HasBuff(JackBuffs.LegLost);
