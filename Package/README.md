@@ -26,6 +26,10 @@ GUN, EXP, WAR, BUL and ION Loaders, Surveyors, Badass and Super Badass Loaders, 
 
 `BepInEx/config/com.handsomejack.survivor.cfg` controls the robot cap, robot damage, the Initial Deployment drop, the item blacklist, effects, the army HUD and the robot sound and Jack voice volumes. Lower the robot cap for big multiplayer lobbies.
 
+## Sound
+
+Risk of Rain 2 normally has Unity's own audio switched off. The included patcher (`patchers/HandsomeJackAudioPatcher.dll`) turns it on at launch so the Borderlands 2 sounds can play; it backs up the original setting file as `globalgamemanagers.hjbackup`. To undo it, remove the mod and verify the game files in Steam.
+
 ## Notes
 
 Early build (0.2.x). Real models, animations and sounds load from the `models` and `sounds` folders when present; without them you get stand-in models and sounds. Fan-made: Handsome Jack and Hyperion belong to Gearbox Software and 2K.

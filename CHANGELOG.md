@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.3
+- Fix: the Borderlands 2 sounds were silent because Risk of Rain 2 ships with Unity's audio engine switched off (it uses Wwise). A small BepInEx patcher (patchers/HandsomeJackAudioPatcher.dll) now switches Unity audio on at launch. It changes one flag in the game's globalgamemanagers file, keeps the original as globalgamemanagers.hjbackup, and re-applies itself after game updates or Steam file checks. If the sounds are still silent on the first launch with it, restart once.
+
 ## 0.2.2
 - Fix: loaders no longer collapse into a "prone" pose when they shoot. Borderlands 2's Torso_Idle is a torso-only layer and was being played on the whole body. GUN, BUL and Badass Loaders now fire from their normal standing and walking animations, and aim up, down and sideways with Borderlands 2's own aim-offset poses.
 - WAR Loaders plant into Borderlands 2's siege stance to fire their volley (Siege_Start, Siege_Idle, Siege_End, with the siege power-up and stomp sounds).

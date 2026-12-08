@@ -12,7 +12,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - run: dotnet build -c Release
+      - run: dotnet build Patcher/HandsomeJackAudioPatcher.csproj -c Release
+      - run: dotnet build HandsomeJackMod.csproj -c Release
       - uses: actions/upload-artifact@v4
         with:
           name: HandsomeJack-r2modman
@@ -25,6 +26,6 @@ jobs:
           v=$(grep -oP '(?<=<Version>)[0-9.]+(?=</Version>)' HandsomeJackMod.csproj | head -1)
           gh release delete "v$v" -y --cleanup-tag || true
           git tag -f "v$v" && git push -f origin "v$v"
-          gh release create "v$v" dist/*.zip bin/Release/netstandard2.1/HandsomeJackMod.dll \
+          gh release create "v$v" dist/*.zip bin/Release/netstandard2.1/HandsomeJackMod.dll Patcher/bin/Release/netstandard2.0/HandsomeJackAudioPatcher.dll \
             --verify-tag --title "Handsome Jack $v" \
             --notes "Automatic build of ${GITHUB_SHA::7}. In r2modman: Settings > Import local mod > pick HandsomeJack-$v.zip. The dll alone goes in BepInEx/plugins/HandsomeJack/."

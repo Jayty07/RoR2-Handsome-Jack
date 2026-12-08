@@ -64,6 +64,9 @@ namespace HandsomeJack.Runtime
                 if (list.Count > 0) events[kv.Key] = list;
             }
             Loaded = true;
+            if (AudioSettings.outputSampleRate <= 0)
+                HandsomeJackPlugin.Log.LogWarning("Unity audio is switched off in this game install, so the Borderlands 2 sounds can't play yet. " +
+                    "HandsomeJackAudioPatcher turns it on at launch; if this is the first launch with it, restart the game once.");
             HandsomeJackPlugin.Log.LogInfo($"Loaded {ClipCount} Borderlands 2 sound clips for {events.Count} events" + (missing > 0 ? $" ({missing} files missing)." : "."));
         }
 
