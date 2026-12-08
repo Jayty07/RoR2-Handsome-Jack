@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- Fix: models and sounds now load when r2modman flattens the package folders on install (it put every file straight into the plugin folder, so 0.2.0 fell back to the placeholders).
+
 ## 0.2.0
 - No Unity needed: Jack's and the robots' models, textures and animations load at startup straight from the .glb files in the plugin's `models` folder.
 - New animation player (no AnimatorController): locomotion picked from movement, attacks and spawns on an action layer, Jack's skill gestures on the upper body, and his aim layers.

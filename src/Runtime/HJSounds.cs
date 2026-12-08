@@ -25,16 +25,17 @@ namespace HandsomeJack.Runtime
 
         public static IEnumerator LoadAll(string pluginDllPath)
         {
-            var dir = Path.Combine(Path.GetDirectoryName(pluginDllPath) ?? "", Folder);
-            var index = Path.Combine(dir, "events.json");
-            if (!File.Exists(index))
+            PluginFiles.Init(pluginDllPath);
+            var index = PluginFiles.Find("events.json");
+            if (index == null)
             {
-                HandsomeJackPlugin.Log.LogInfo($"No '{Folder}/events.json' next to the dll. Using the game's stand-in sounds.");
+                HandsomeJackPlugin.Log.LogInfo("No events.json in the plugin folder. Using the game's stand-in sounds.");
                 yield break;
             }
             var table = MiniJson.Parse(File.ReadAllText(index)) as Dictionary<string, object>;
             if (table == null) yield break;
             var clipCache = new Dictionary<string, AudioClip>();
+            int missing = 0;
             foreach (var kv in table)
             {
                 if (!(kv.Value is List<object> files)) continue;
@@ -45,8 +46,8 @@ namespace HandsomeJack.Runtime
                     if (rel == null) continue;
                     if (!clipCache.TryGetValue(rel, out var clip))
                     {
-                        var path = Path.Combine(dir, rel.Replace('/', Path.DirectorySeparatorChar));
-                        if (!File.Exists(path)) continue;
+                        var path = PluginFiles.Find(rel);
+                        if (path == null) { missing++; continue; }
                         using (var req = UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri, AudioType.OGGVORBIS))
                         {
                             ((DownloadHandlerAudioClip)req.downloadHandler).compressed = true;
@@ -63,7 +64,7 @@ namespace HandsomeJack.Runtime
                 if (list.Count > 0) events[kv.Key] = list;
             }
             Loaded = true;
-            HandsomeJackPlugin.Log.LogInfo($"Loaded {ClipCount} Borderlands 2 sound clips for {events.Count} events.");
+            HandsomeJackPlugin.Log.LogInfo($"Loaded {ClipCount} Borderlands 2 sound clips for {events.Count} events" + (missing > 0 ? $" ({missing} files missing)." : "."));
         }
 
         private static float Volume()

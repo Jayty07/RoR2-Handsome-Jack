@@ -31,20 +31,21 @@ namespace HandsomeJack.Runtime
 
         public static void Init(string pluginDllPath)
         {
-            var dir = Path.Combine(Path.GetDirectoryName(pluginDllPath) ?? "", Folder);
-            if (!Directory.Exists(dir))
+            PluginFiles.Init(pluginDllPath);
+            var files = new List<string>(PluginFiles.WithExtension(".glb"));
+            if (files.Count == 0)
             {
-                HandsomeJackPlugin.Log.LogInfo($"No '{Folder}' folder next to the dll. Using placeholder models.");
+                HandsomeJackPlugin.Log.LogInfo("No .glb model files in the plugin folder. Using placeholder models.");
                 return;
             }
-            var cues = Path.Combine(dir, "hj_cues.json");
-            if (File.Exists(cues)) cueTable = MiniJson.Parse(File.ReadAllText(cues)) as Dictionary<string, object>;
+            var cues = PluginFiles.Find("hj_cues.json");
+            if (cues != null) cueTable = MiniJson.Parse(File.ReadAllText(cues)) as Dictionary<string, object>;
 
             holder = new GameObject("HJRuntimeModels");
             holder.SetActive(false);
             UnityEngine.Object.DontDestroyOnLoad(holder);
 
-            foreach (var file in Directory.GetFiles(dir, "*.glb"))
+            foreach (var file in files)
             {
                 var name = Path.GetFileNameWithoutExtension(file);
                 try
