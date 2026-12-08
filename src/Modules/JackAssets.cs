@@ -22,8 +22,8 @@ namespace HandsomeJack.Modules
 
         public static void Init(string pluginDllPath)
         {
-            var dir = Path.GetDirectoryName(pluginDllPath);
-            var path = Path.Combine(dir ?? "", BundleName);
+            var dir = System.IO.Path.GetDirectoryName(pluginDllPath);
+            var path = System.IO.Path.Combine(dir ?? "", BundleName);
             if (!File.Exists(path))
             {
                 HandsomeJackPlugin.Log.LogInfo($"No '{BundleName}' asset bundle found. Using placeholder models.");
