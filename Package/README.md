@@ -24,8 +24,8 @@ GUN, EXP, WAR, BUL and ION Loaders, Surveyors, Badass and Super Badass Loaders, 
 
 ## Config
 
-`BepInEx/config/com.handsomejack.survivor.cfg` controls the robot cap, robot damage, the Initial Deployment drop, the item blacklist, effects, the army HUD and bark subtitles. Lower the robot cap for big multiplayer lobbies.
+`BepInEx/config/com.handsomejack.survivor.cfg` controls the robot cap, robot damage, the Initial Deployment drop, the item blacklist, effects, the army HUD and the robot sound and Jack voice volumes. Lower the robot cap for big multiplayer lobbies.
 
 ## Notes
 
-Early build (0.1.x). Models are placeholders unless the asset bundle is included. Fan-made: Handsome Jack and Hyperion belong to Gearbox Software and 2K.
+Early build (0.2.x). Real models, animations and sounds load from the `models` and `sounds` folders when present; without them you get stand-in models and sounds. Fan-made: Handsome Jack and Hyperion belong to Gearbox Software and 2K.

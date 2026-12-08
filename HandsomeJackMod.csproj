@@ -52,6 +52,12 @@
     <MakeDir Directories="$(StageDir)" />
     <Copy SourceFiles="manifest.json;icon.png;Package/README.md;CHANGELOG.md;$(TargetDir)$(AssemblyName).dll" DestinationFolder="$(StageDir)" />
     <Copy SourceFiles="Assets/handsomejack_assets" DestinationFolder="$(StageDir)" Condition="Exists('Assets/handsomejack_assets')" />
+    <ItemGroup>
+      <HJModelFiles Include="Assets/models/**/*.*" />
+      <HJSoundFiles Include="Assets/sounds/**/*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(HJModelFiles)" DestinationFiles="@(HJModelFiles->'$(StageDir)/models/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(HJSoundFiles)" DestinationFiles="@(HJSoundFiles->'$(StageDir)/sounds/%(RecursiveDir)%(Filename)%(Extension)')" />
     <ZipDirectory SourceDirectory="$(StageDir)" DestinationFile="$(PackageZip)" Overwrite="true" />
     <RemoveDir Directories="$(StageDir)" />
     <Message Importance="high" Text="r2modman package ready: $(PackageZip)" />
