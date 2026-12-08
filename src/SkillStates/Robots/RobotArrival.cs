@@ -43,7 +43,7 @@ namespace HandsomeJack.SkillStates.Robots
             var player = Runtime.HJAnimPlayer.Find(gameObject);
             if (!player || !player.Ready) return false;
             var robot = GetComponent<HJRobot>();
-            bool constructor = robot && robot.type == RobotType.Constructor;
+            bool constructor = robot && robot.type.IsConstructor();
             if (fromConstructor)
             {
                 // Built under a Constructor's beam: digistructs in place while the Constructor works.
@@ -75,7 +75,7 @@ namespace HandsomeJack.SkillStates.Robots
             if (layer < 0 || !animator.HasState(layer, hash)) return false;
 
             var robot = GetComponent<HJRobot>();
-            float start = moonshot ? (robot && robot.type == RobotType.Constructor ? 0.53f : 0.46f) : 0f;
+            float start = moonshot ? (robot && robot.type.IsConstructor() ? 0.53f : 0.46f) : 0f;
             animator.SetFloat("Spawn.playbackRate", 1f);
             animator.Play(hash, layer, start);
             animator.Update(0f);

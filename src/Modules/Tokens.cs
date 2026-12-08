@@ -47,7 +47,7 @@ namespace HandsomeJack.Modules
             Add(P + "UTILITY_FASTTRAVEL_NAME", "Fast Travel");
             Add(P + "UTILITY_FASTTRAVEL_DESCRIPTION", "Swap places with the robot nearest your crosshair, up to 80 m away. It gains a <style=cIsUtility>shield</style> worth 20% of its max health for 1 s. Holds 3 charges.");
             Add(P + "SPECIAL_CONSTRUCTORDROP_NAME", "Constructor Drop");
-            Add(P + "SPECIAL_CONSTRUCTORDROP_DESCRIPTION", "<style=cIsUtility>Moonbase Shot</style> a Constructor for 20 s. It digistructs 5 loaders or Surveyors, ignoring the cap. From Clearance 4, a <style=cIsDamage>Badass Loader</style> comes with it.");
+            Add(P + "SPECIAL_CONSTRUCTORDROP_DESCRIPTION", "<style=cIsUtility>Moonbase Shot</style> a Constructor for 90 s. It digistructs up to 6 GUN or EXP Loaders, ignoring the cap. From Clearance 4 it's a <style=cIsDamage>Badass Constructor</style> that builds 3 at a time, up to 12, with a <style=cIsDamage>Badass Loader</style> beside it.");
             Add(P + "SPECIAL_SELFDESTRUCT_NAME", "Self-Destruct Protocol");
             Add(P + "SPECIAL_SELFDESTRUCT_DESCRIPTION", "Every robot dashes at the marked target and explodes for <style=cIsDamage>500% of its damage</style>. Each robot spent refunds a Call Loader charge.");
 
@@ -61,6 +61,7 @@ namespace HandsomeJack.Modules
             Add(P + "ROBOT_BADASSLOADER_NAME", "Badass Loader");
             Add(P + "ROBOT_SUPERBADASSLOADER_NAME", "Super Badass Loader");
             Add(P + "ROBOT_CONSTRUCTOR_NAME", "Constructor");
+            Add(P + "ROBOT_BADASSCONSTRUCTOR_NAME", "Badass Constructor");
         }
 
         private static void Add(string token, string text) => LanguageAPI.Add(token, text);

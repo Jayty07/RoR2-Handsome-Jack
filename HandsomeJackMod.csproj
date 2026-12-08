@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>latest</LangVersion>
     <AssemblyName>HandsomeJackMod</AssemblyName>
-    <Version>0.2.5</Version>
+    <Version>0.2.6</Version>
     <RootNamespace>HandsomeJack</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>disable</Nullable>

@@ -17,6 +17,7 @@ namespace HandsomeJack.Content
         public static Sprite PassiveIcon;
 
         // Robots
+        public static SkillDef SiegeVolley;
         public static SkillDef RifleBurst, ExpExplode, RocketVolley, BulShotgun, IonBolt, Minigun, HeavySlam, SuperHeavySlam, WeldLaser, ArmlessSwipe;
 
         public static void Init()
@@ -72,6 +73,7 @@ namespace HandsomeJack.Content
             HeavySlam = Robot<R.HeavySlam>("HJROBOT_HEAVYSLAM", 5f);
             SuperHeavySlam = Robot<R.SuperHeavySlam>("HJROBOT_SUPERHEAVYSLAM", 5f);
             WeldLaser = Robot<R.WeldLaser>("HJROBOT_WELDLASER", 0.25f);
+            SiegeVolley = Robot<R.RocketVolley>("HJROBOT_SIEGEVOLLEY", 9f);
             ArmlessSwipe = Robot<R.ArmlessSwipe>("HJROBOT_ARMLESSSWIPE", 1.5f);
         }
 

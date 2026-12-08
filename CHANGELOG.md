@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6
+- WAR, Badass and Super Badass Loaders wear their Borderlands 2 gear, read from the game's own body definitions: WAR shoulder cannons, armour and thigh plates; Badass rocket pods, cannons and armour; Super Badass three cannons on each shoulder. Pieces BL2 keeps behind switches (alternate layouts, damage states) stay hidden, as in the game.
+- Loader sizes match Borderlands 2: GUN, EXP and ION 1.0, BUL 1.1, WAR 1.25, Badass 1.3, Super Badass 1.5. Speeds and hurtboxes follow.
+- Badass and Super Badass Loaders also plant into siege mode for a rocket volley.
+- New Badass Constructor (from Clearance 4): Borderlands 2's Badass Constructor at twice the size with its red armour. It builds three Loaders at a time, up to 12, each under its own build beam.
+- The Constructor builds up to 6 GUN Loaders, or EXP Loaders once they're unlocked.
+
 ## 0.2.5
 - Fix: robot walk cycles froze on one frame. The Borderlands 2 clips don't say they loop, so they played once and held; Idle, Walk, Run, Sprint, Move, the injured cycles and every "...Loop" clip now loop.
 - Loaders move at Borderlands 2 speeds, measured from their own walk, run and sprint cycles: run about 2 m/s (scaled with each loader's size), sprint 2.4x that. The cycles play at matching rates, so feet stay planted.

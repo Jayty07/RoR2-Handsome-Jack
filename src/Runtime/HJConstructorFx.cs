@@ -17,9 +17,11 @@ namespace HandsomeJack.Runtime
         private static bool searched;
 
         private CharacterBody body;
-        private LineRenderer beam;
+        private LineRenderer beam;                                 // weld laser
+        private readonly System.Collections.Generic.List<(LineRenderer lr, Vector3 spot, float until)> builds =
+            new System.Collections.Generic.List<(LineRenderer, Vector3, float)>();
         private Vector3 beamTarget;
-        private float laserTimer, buildTimer;
+        private float laserTimer;
         private bool lasering, building;
         private AudioSource buildLoop;
         private Transform eye;
@@ -32,16 +34,22 @@ namespace HandsomeJack.Runtime
         private void Start()
         {
             body = GetComponent<CharacterBody>();
-            var go = new GameObject("HJConstructorBeam");
+            beam = MakeBeam("HJConstructorLaser");
+        }
+
+        private LineRenderer MakeBeam(string name)
+        {
+            var go = new GameObject(name);
             go.transform.SetParent(transform, false);
-            beam = go.AddComponent<LineRenderer>();
-            beam.useWorldSpace = true;
-            beam.positionCount = 2;
-            beam.numCapVertices = 4;
-            beam.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            beam.receiveShadows = false;
-            beam.sharedMaterial = BeamMaterial();
-            beam.enabled = false;
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = true;
+            lr.positionCount = 2;
+            lr.numCapVertices = 4;
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lr.receiveShadows = false;
+            lr.sharedMaterial = BeamMaterial();
+            lr.enabled = false;
+            return lr;
         }
 
         private void OnDestroy() => HJSounds.Stop(ref buildLoop);
@@ -78,26 +86,29 @@ namespace HandsomeJack.Runtime
 
         private HJAnimPlayer Player() => HJAnimPlayer.Find(gameObject);
 
-        /// <summary>Build a robot at a spot: construct start, beam and loop while it digistructs, then construct end.</summary>
+        /// <summary>Build a robot at a spot: construct start, a beam to it while it digistructs, then construct end.
+        /// A Badass Constructor builds three at once, so each build gets its own beam.</summary>
         public void Build(Vector3 spot, float duration)
         {
-            StopAllCoroutines();
-            StartCoroutine(BuildRoutine(spot, duration));
-        }
-
-        private IEnumerator BuildRoutine(Vector3 spot, float duration)
-        {
+            LineRenderer lr = null;
+            for (int i = 0; i < builds.Count; i++)
+                if (Time.time >= builds[i].until) { lr = builds[i].lr; builds.RemoveAt(i); break; }
+            if (!lr) lr = MakeBeam("HJConstructorBuildBeam");
+            builds.Add((lr, spot, Time.time + duration));
+            if (building) return;
             building = true;
-            buildTimer = duration;
-            beamTarget = spot;
             var p = Player();
-            if (p) p.PlayAction("BuildStart", Mathf.Min(0.9f, duration * 0.3f));   // chains into BuildLoop
+            if (p && !lasering) p.PlayAction("BuildStart", Mathf.Min(0.9f, duration * 0.3f));   // chains into BuildLoop
             HJSounds.Play("Mon_Constructor_Transform_Construct", transform, 0.9f);
             buildLoop = HJSounds.Loop("Mon_Constructor_Cnstrct", transform, 0.8f);
-            yield return new WaitForSeconds(duration);
+        }
+
+        private void FinishBuilding()
+        {
             building = false;
             HJSounds.Stop(ref buildLoop);
             HJSounds.Play("Mon_Constructor_Construct_End", transform, 1f);
+            var p = Player();
             if (p && !lasering) p.PlayAction("BuildEnd");
         }
 
@@ -127,17 +138,29 @@ namespace HandsomeJack.Runtime
                     if (p) p.PlayAction(building ? "BuildLoop" : "LaserEnd");
                 }
             }
-            if (building) buildTimer -= Time.deltaTime;
-
-            bool show = (lasering || building) && body && body.healthComponent && body.healthComponent.alive;
-            if (!beam) return;
-            beam.enabled = show;
-            if (!show) return;
-            var color = lasering ? LaserColor : BuildColor;
-            float width = lasering ? 0.3f : 0.18f;
+            bool alive = body && body.healthComponent && body.healthComponent.alive;
             float flicker = 0.85f + 0.15f * Mathf.Sin(Time.time * 40f);
-            beam.startColor = color; beam.endColor = color;
-            beam.startWidth = width * flicker; beam.endWidth = width * 0.6f * flicker;
+            float size = transform.localScale.x * (body && body.GetComponent<Components.HJRobot>() && body.GetComponent<Components.HJRobot>().type == RobotType.BadassConstructor ? 2f : 1f);
+            bool anyBuild = false;
+            foreach (var b in builds)
+            {
+                bool on = alive && Time.time < b.until;
+                anyBuild |= on;
+                if (!b.lr) continue;
+                b.lr.enabled = on;
+                if (!on) continue;
+                b.lr.startColor = BuildColor; b.lr.endColor = BuildColor;
+                b.lr.startWidth = 0.18f * size * flicker; b.lr.endWidth = 0.11f * size * flicker;
+                b.lr.SetPosition(0, Eye().position);
+                b.lr.SetPosition(1, b.spot);
+            }
+            if (building && !anyBuild) FinishBuilding();
+
+            if (!beam) return;
+            beam.enabled = lasering && alive;
+            if (!beam.enabled) return;
+            beam.startColor = LaserColor; beam.endColor = LaserColor;
+            beam.startWidth = 0.3f * size * flicker; beam.endWidth = 0.18f * size * flicker;
             beam.SetPosition(0, Eye().position);
             beam.SetPosition(1, beamTarget);
         }
@@ -150,7 +173,7 @@ namespace HandsomeJack.Runtime
             {
                 if (!cb) continue;
                 var r = cb.GetComponent<Components.HJRobot>();
-                if (!r || r.type != RobotType.Constructor) continue;
+                if (!r || !r.type.IsConstructor()) continue;
                 float d = (cb.corePosition - point).sqrMagnitude;
                 if (d < bestD) { var fx = cb.GetComponent<HJConstructorFx>(); if (fx) { best = fx; bestD = d; } }
             }

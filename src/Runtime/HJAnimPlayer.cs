@@ -375,6 +375,7 @@ namespace HandsomeJack.Runtime
                     else Want(combat ? "CombatMove" : "Move", 1f, Mathf.Clamp(speed / 6f, 0.6f, 1.8f));
                     return;
                 case RobotType.Constructor:
+                case RobotType.BadassConstructor:
                     Want("Idle", 1f);   // stays planted in construct mode; building and the laser play on the action layer
                     return;
             }

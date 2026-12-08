@@ -33,7 +33,7 @@ namespace HandsomeJack.Army
             Owned(owner).Count(b =>
             {
                 var t = b.GetComponent<HJRobot>().type;
-                return t != RobotType.Constructor && t != RobotType.DigiJack;
+                return !t.IsConstructor() && t != RobotType.DigiJack;
             });
 
         /// <summary>The robot nearest the crosshair direction, within range.</summary>

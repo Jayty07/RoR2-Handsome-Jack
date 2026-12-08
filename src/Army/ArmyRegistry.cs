@@ -306,10 +306,12 @@ namespace HandsomeJack.Army
             var army = GetOrCreate(jack.master);
             if (army == null) return;
             if (army.constructor) army.constructor.TrueKill(); // one Constructor at a time
-            Moonshot(army, RobotType.Constructor, ground, Tuning.MoonshotDamage, m => { army.constructor = m; });
+            // From Clearance 4 it's a Badass Constructor: twice the size, builds three at a time, up to 12.
+            int clearance = Tuning.Clearance(Tuning.StageNumber);
+            var constructorType = clearance >= Tuning.ConstructorHeavyClearance ? RobotType.BadassConstructor : RobotType.Constructor;
+            Moonshot(army, constructorType, ground, Tuning.MoonshotDamage, m => { army.constructor = m; });
 
             // From Clearance 4 a Badass Loader (Super Badass at Clearance 5) is moonshot in beside it.
-            int clearance = Tuning.Clearance(Tuning.StageNumber);
             if (clearance >= Tuning.ConstructorHeavyClearance)
             {
                 if (army.heavy) army.heavy.TrueKill();
@@ -318,12 +320,12 @@ namespace HandsomeJack.Army
             }
         }
 
-        /// <summary>Called by a Constructor: digistructs one build from its eye.</summary>
-        public static CharacterMaster ConstructorBuild(JackArmy army, CharacterMaster constructor, Vector3 near)
+        /// <summary>Called by a Constructor: digistructs one build. Constructors build GUN Loaders, and EXP Loaders once unlocked.</summary>
+        public static CharacterMaster ConstructorBuild(JackArmy army, CharacterMaster constructor, Vector3 near, float ringMin = 4f, float ringMax = 6f)
         {
-            var type = RollPool(Tuning.Clearance(Tuning.StageNumber), includeSurveyor: true);
-            var pos = type == RobotType.Surveyor ? near + Vector3.up * 3f : AimPoint.Ring(near, 4f, 6f);
-            return SpawnNow(army, type, pos, ArrivalKind.ConstructorDigistruct, constructor);
+            bool expUnlocked = Tuning.Clearance(Tuning.StageNumber) >= RobotCatalog.Get(RobotType.ExpLoader).unlockClearance;
+            var type = expUnlocked && Random.value < 0.35f ? RobotType.ExpLoader : RobotType.GunLoader;
+            return SpawnNow(army, type, AimPoint.Ring(near, ringMin, ringMax), ArrivalKind.ConstructorDigistruct, constructor);
         }
 
         public static void SelfDestruct(CharacterBody jack)
@@ -334,7 +336,7 @@ namespace HandsomeJack.Army
             var mark = army.currentMark && army.currentMark.healthComponent && army.currentMark.healthComponent.alive ? army.currentMark : null;
             foreach (var r in army.robots)
             {
-                if (r.type == RobotType.Constructor || r.type == RobotType.DigiJack) continue;
+                if (r.type.IsConstructor() || r.type == RobotType.DigiJack) continue;
                 var body = r.Body;
                 if (!body) continue;
                 var robot = body.GetComponent<HJRobot>();

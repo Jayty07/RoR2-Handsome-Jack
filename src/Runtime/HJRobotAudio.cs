@@ -33,7 +33,7 @@ namespace HandsomeJack.Runtime
 
         public static HJRobotAudio Of(GameObject go) => go ? go.GetComponent<HJRobotAudio>() : null;
 
-        private bool IsLoader => robot && robot.type != RobotType.Surveyor && robot.type != RobotType.Constructor && robot.type != RobotType.DigiJack;
+        private bool IsLoader => robot && robot.type.IsLoader();
 
         private void Start()
         {
@@ -58,7 +58,7 @@ namespace HandsomeJack.Runtime
             if (aggroCooldown > 0f || !robot) return;
             aggroCooldown = 12f;
             if (IsLoader) HJSounds.Play("Mon_Loader_Vox_Aggro", transform, 0.9f);
-            else if (robot.type == RobotType.Constructor) HJSounds.Play(Random.value < 0.5f ? "Mon_Constructor_Vox_Prep1" : "Mon_Constructor_Vox_Prep2", transform, 1f);
+            else if (robot.type.IsConstructor()) HJSounds.Play(Random.value < 0.5f ? "Mon_Constructor_Vox_Prep1" : "Mon_Constructor_Vox_Prep2", transform, 1f);
         }
 
         /// <summary>Keep a beam loop alive for a moment; it stops (with its stop sound) when no longer refreshed.</summary>
@@ -110,7 +110,8 @@ namespace HandsomeJack.Runtime
             switch (robot.type)
             {
                 case RobotType.Surveyor: HJSounds.Play("Mon_Probe_Death", pos); break;
-                case RobotType.Constructor: HJSounds.Play("Mon_Constructor_Death_0" + Random.Range(1, 4), pos); break;
+                case RobotType.Constructor:
+                case RobotType.BadassConstructor: HJSounds.Play("Mon_Constructor_Death_0" + Random.Range(1, 4), pos); break;
                 case RobotType.DigiJack: break;
                 case RobotType.WarLoader:
                 case RobotType.SuperBadassLoader:

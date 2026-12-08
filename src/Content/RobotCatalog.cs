@@ -9,7 +9,13 @@ using UnityEngine;
 
 namespace HandsomeJack.Content
 {
-    public enum RobotType { GunLoader, ExpLoader, WarLoader, BulLoader, IonLoader, Surveyor, DigiJack, BadassLoader, SuperBadassLoader, Constructor }
+    public enum RobotType { GunLoader, ExpLoader, WarLoader, BulLoader, IonLoader, Surveyor, DigiJack, BadassLoader, SuperBadassLoader, Constructor, BadassConstructor }
+
+    public static class RobotTypes
+    {
+        public static bool IsConstructor(this RobotType t) => t == RobotType.Constructor || t == RobotType.BadassConstructor;
+        public static bool IsLoader(this RobotType t) => t != RobotType.Surveyor && t != RobotType.DigiJack && !t.IsConstructor();
+    }
 
     internal class RobotDef
     {
@@ -44,11 +50,11 @@ namespace HandsomeJack.Content
                 tint: HyperionYellow, primary: JackSkills.RifleBurst, secondary: null, clearance: 1, limbs: true,
                 attack: m => Attack(m, SkillSlot.Primary, 35f, AISkillDriver.MovementType.StrafeMovetarget));
 
-            Loader(RobotType.ExpLoader, "ExpLoader", hp: 80, dmg: 10 * k, speed: 2.1f, armor: 0, shield: 0, scale: 0.6f,
+            Loader(RobotType.ExpLoader, "ExpLoader", hp: 80, dmg: 10 * k, speed: 2.0f, armor: 0, shield: 0, scale: 0.6f,
                 tint: new Color(1f, 0.35f, 0.2f), primary: JackSkills.ExpExplode, secondary: null, clearance: 2, limbs: false,
                 attack: m => Attack(m, SkillSlot.Primary, 4f, AISkillDriver.MovementType.ChaseMoveTarget, sprint: true));
 
-            Loader(RobotType.WarLoader, "WarLoader", hp: 320, dmg: 14 * k, speed: 2.1f, armor: 10, shield: 0, scale: 0.95f,
+            Loader(RobotType.WarLoader, "WarLoader", hp: 320, dmg: 14 * k, speed: 2.5f, armor: 10, shield: 0, scale: 0.95f,
                 tint: new Color(0.55f, 0.6f, 0.65f), primary: JackSkills.RocketVolley, secondary: null, clearance: 3, limbs: true,
                 attack: m =>
                 {
@@ -57,7 +63,7 @@ namespace HandsomeJack.Content
                     Attack(m, SkillSlot.Primary, 50f, AISkillDriver.MovementType.StrafeMovetarget);
                 });
 
-            var bul = Loader(RobotType.BulLoader, "BulLoader", hp: 500, dmg: 6 * k, speed: 2.1f, armor: 15, shield: 150, scale: 1.0f,
+            var bul = Loader(RobotType.BulLoader, "BulLoader", hp: 500, dmg: 6 * k, speed: 2.2f, armor: 15, shield: 150, scale: 1.0f,
                 tint: new Color(0.3f, 0.45f, 0.9f), primary: JackSkills.BulShotgun, secondary: null, clearance: 4, limbs: true,
                 attack: m => Attack(m, SkillSlot.Primary, 15f, AISkillDriver.MovementType.ChaseMoveTarget));
             AddTaunt(bul.body, Tuning.BulTauntRadius, Tuning.BulTauntInterval);
@@ -72,20 +78,27 @@ namespace HandsomeJack.Content
                 attack: m =>
                 {
                     Attack(m, SkillSlot.Secondary, 8f, AISkillDriver.MovementType.ChaseMoveTarget, requireReady: true);
+                    Siege(m);
                     Attack(m, SkillSlot.Primary, 40f, AISkillDriver.MovementType.StrafeMovetarget);
                 }, countsTowardCap: false);
 
-            var superBadass = Loader(RobotType.SuperBadassLoader, "SuperBadassLoader", hp: 3000, dmg: 30 * k, speed: 3.2f, armor: 30, shield: 0, scale: 1.8f,
+            var superBadass = Loader(RobotType.SuperBadassLoader, "SuperBadassLoader", hp: 3000, dmg: 30 * k, speed: 3.0f, armor: 30, shield: 0, scale: 1.8f,
                 tint: new Color(0.85f, 0.15f, 0.15f), primary: JackSkills.Minigun, secondary: JackSkills.SuperHeavySlam, clearance: 5, limbs: true,
                 attack: m =>
                 {
                     Attack(m, SkillSlot.Secondary, 9f, AISkillDriver.MovementType.ChaseMoveTarget, requireReady: true);
+                    Siege(m);
                     Attack(m, SkillSlot.Primary, 40f, AISkillDriver.MovementType.StrafeMovetarget);
                 }, countsTowardCap: false);
             superBadass.body.AddComponent<HJHeavyRockets>();
+            // Badass and Super Badass Loaders plant into the same siege mode as the WAR Loader for their volley.
+            foreach (var heavy in new[] { RobotType.BadassLoader, RobotType.SuperBadassLoader })
+                Prefabs.SetFamily(defs[heavy].body, SkillSlot.Utility, Prefabs.Family("HJ" + heavy + "Siege", JackSkills.SiegeVolley));
 
             BuildSurveyor(k);
-            BuildConstructor(k);
+            BuildConstructor(k, RobotType.Constructor, "Constructor", "mdlHJConstructor", hp: 1500, dmg: 4 * k);
+            // Borderlands 2's Badass Constructor: the same robot at twice the size, with red armour plating.
+            BuildConstructor(k, RobotType.BadassConstructor, "BadassConstructor", "mdlHJBadassConstructor", hp: 4000, dmg: 6 * k);
             BuildDigiJack();
         }
 
@@ -152,22 +165,22 @@ namespace HandsomeJack.Content
             Register(RobotType.Surveyor, "Surveyor", body, master, true, 1);
         }
 
-        private static void BuildConstructor(float k)
+        private static void BuildConstructor(float k, RobotType type, string name, string model, float hp, float dmg)
         {
-            var body = Prefabs.Clone("Prefabs/CharacterBodies/EngiTurretBody", "HJConstructorBody");
-            SetupBody(body, RobotType.Constructor, "Constructor", hp: 1500, dmg: 4 * k, speed: 0f, armor: 20, shield: 0, limbs: false, stationary: true);
-            var hb = HurtBox("Constructor", 4f, 1.5f);
-            if (!ModelSwap.TrySwap(body, "mdlHJConstructor", hb.h, hb.r, ConstructorBones, requireAnimator: true))
+            var body = Prefabs.Clone("Prefabs/CharacterBodies/EngiTurretBody", "HJ" + name + "Body");
+            SetupBody(body, type, name, hp: hp, dmg: dmg, speed: 0f, armor: 20, shield: 0, limbs: false, stationary: true);
+            var hb = HurtBox(name, 4f, 1.5f);
+            if (!ModelSwap.TrySwap(body, model, hb.h, hb.r, ConstructorBones, requireAnimator: true))
             {
                 Prefabs.Scale(body, 1.8f);
                 Prefabs.Tint(body, HyperionYellow);
             }
             Prefabs.EnsureStateMachine(body, "Weapon");
-            Prefabs.SetFamily(body, SkillSlot.Primary, Prefabs.Family("HJConstructorPrimary", JackSkills.WeldLaser));
+            Prefabs.SetFamily(body, SkillSlot.Primary, Prefabs.Family("HJ" + name + "Primary", JackSkills.WeldLaser));
             body.AddComponent<HJConstructorController>();
             body.AddComponent<Runtime.HJConstructorFx>();
 
-            var master = Prefabs.CloneMaster("Prefabs/CharacterMasters/EngiTurretMaster", "HJConstructorMaster", body);
+            var master = Prefabs.CloneMaster("Prefabs/CharacterMasters/EngiTurretMaster", "HJ" + name + "Master", body);
             Prefabs.RemoveComponent<Deployable>(master);
             Prefabs.RemoveComponent<Deployable>(body);
             Prefabs.ClearDrivers(master);
@@ -181,7 +194,7 @@ namespace HandsomeJack.Content
                 d.selectionRequiresTargetLoS = true;
             });
             Prefabs.Driver(master, "Idle", d => { d.movementType = AISkillDriver.MovementType.Stop; d.moveTargetType = AISkillDriver.TargetType.CurrentLeader; });
-            Register(RobotType.Constructor, "Constructor", body, master, false, 1);
+            Register(type, name, body, master, false, 1);
         }
 
         private static void BuildDigiJack()
@@ -243,7 +256,7 @@ namespace HandsomeJack.Content
             // AI's move input is ignored. Our models have no Unity animator, so with this on the robots never move.
             cb.rootMotionInMainState = false;
             // Borderlands 2 loaders sprint at about 2.4x their run (4.8 vs 2.0 m/s in their own animations).
-            if (type != RobotType.Surveyor && type != RobotType.Constructor && type != RobotType.DigiJack) cb.sprintingSpeedMultiplier = 2.4f;
+            if (type.IsLoader()) cb.sprintingSpeedMultiplier = 2.4f;
             var dir = body.GetComponent<CharacterDirection>();
             if (dir) dir.driveFromRootRotation = false;
             cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical; // lets drone items such as Spare Drone Parts apply (verify in game)
@@ -282,6 +295,20 @@ namespace HandsomeJack.Content
             });
         }
 
+        /// <summary>Siege volley when it's ready and the target is at range (Borderlands 2 heavies plant and fire).</summary>
+        private static void Siege(GameObject master)
+        {
+            Prefabs.Driver(master, "Siege", d =>
+            {
+                d.skillSlot = SkillSlot.Utility;
+                d.requireSkillReady = true;
+                d.minDistance = 12f;
+                d.maxDistance = 50f;
+                d.movementType = AISkillDriver.MovementType.Stop;
+                d.selectionRequiresTargetLoS = true;
+            });
+        }
+
         private static void AddTaunt(GameObject body, float radius, float interval)
         {
             var taunt = body.AddComponent<HJTauntPulse>();
@@ -306,9 +333,9 @@ namespace HandsomeJack.Content
         // Hurtbox height and radius (metres) matched to the converted Borderlands 2 models.
         private static readonly Dictionary<string, (float h, float r)> ModelHurtBoxes = new Dictionary<string, (float, float)>
         {
-            { "GunLoader", (2.1f, 0.55f) }, { "ExpLoader", (1.9f, 0.5f) }, { "WarLoader", (2.2f, 0.6f) }, { "BulLoader", (2.2f, 0.6f) },
-            { "IonLoader", (2.1f, 0.55f) }, { "BadassLoader", (2.7f, 0.75f) }, { "SuperBadassLoader", (3.35f, 0.9f) },
-            { "Surveyor", (0.6f, 0.7f) }, { "Constructor", (4.5f, 1.6f) },
+            { "GunLoader", (2.1f, 0.55f) }, { "ExpLoader", (2.1f, 0.55f) }, { "WarLoader", (2.65f, 0.7f) }, { "BulLoader", (2.3f, 0.6f) },
+            { "IonLoader", (2.1f, 0.55f) }, { "BadassLoader", (2.75f, 0.75f) }, { "SuperBadassLoader", (3.15f, 0.85f) },
+            { "Surveyor", (0.6f, 0.7f) }, { "Constructor", (4.5f, 1.6f) }, { "BadassConstructor", (9f, 3.2f) },
         };
         private static (float h, float r) HurtBox(string name, float h, float r) =>
             ModelHurtBoxes.TryGetValue(name, out var v) ? v : (h, r);
