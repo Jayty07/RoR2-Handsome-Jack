@@ -3,7 +3,7 @@
 ## 0.2.7
 - Loaders stand on the ground. The model is now placed on the bottom of the collision capsule every frame instead of once on the prefab, which the game was discarding.
 - Removed the low groaning sound: the robots' vanilla base bodies (Stone Golem, Engineer turret, healing drone) were still playing their own idle, bark and landing sounds under the Borderlands 2 audio.
-- Siege mode locks the loader in place from the moment it plants until it has finished standing back up, as in Borderlands 2.
+- Siege mode works as in Borderlands 2: the whole wind-up plays, then the loader stays planted for 6 s firing its shoulder cannons (homing rockets every 0.5 s), keeps firing after its target dies, switches to any enemy nearby, and plays the whole wind-down before it can move. Nothing interrupts it once it starts.
 - Loaders hunt across the whole map. With nothing near Jack, each one goes after the nearest enemy anywhere on the stage, and the leash back to Jack is lifted while it hunts.
 - Constructors fight with Borderlands 2's move set, read from the game's own AI definitions:
   - Eye laser (incendiary). The Badass Constructor fires three laser points that start apart and focus into one beam.

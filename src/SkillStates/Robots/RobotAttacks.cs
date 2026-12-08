@@ -163,29 +163,41 @@ namespace HandsomeJack.SkillStates.Robots
         public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Death;
     }
 
-    /// <summary>WAR, Badass and Super Badass Loaders: plant in siege mode and fire 4 homing rockets at 150% each, 50 m.
-    /// Like Borderlands 2, a planted loader can't move until it has finished standing back up (Siege_End).</summary>
+    /// <summary>
+    /// WAR, Badass and Super Badass Loaders' siege mode, as in Borderlands 2:
+    ///   1. the whole Siege_Start wind-up plays (no firing, can't move);
+    ///   2. 6 s planted in Siege_Idle firing the shoulder cannons: homing rockets at 100% every 0.5 s, alternating sides.
+    ///      It keeps firing whether or not its target dies, switching to any enemy nearby (60 m, line of sight), and keeps
+    ///      shelling the last spot if nothing's left;
+    ///   3. the whole Siege_End wind-down plays before it can move again.
+    /// Nothing interrupts it once it starts.
+    /// </summary>
     public class RocketVolley : RobotAttack
     {
+        public const float FireTime = 6f, ShotInterval = 0.5f, Range = 60f;
         private static GameObject missile;
-        private float fireEnd, exitTime, interval, delay;
-        private bool stomped, standing;
-        private int fired;
+        private float startLen, endLen, fireEnd, exitTime, nextShot, retarget;
+        private bool stomped, firing, standing, leftSide;
+        private HurtBox target;
+        private Vector3 lastAim;
 
         public override void OnEnter()
         {
             base.OnEnter();
-            fireEnd = 2f / attackSpeedStat;
-            // Borderlands 2's siege mode: Siege_Start -> Siege_Idle while firing, then Siege_End.
+            var player = HJAnimPlayer.Find(gameObject);
+            startLen = player && player.Has("SiegeStart") ? player.Length("SiegeStart") : 1f;
+            endLen = player && player.Has("SiegeEnd") ? player.Length("SiegeEnd") : 0.8f;
+            fireEnd = startLen + FireTime;
+            exitTime = fireEnd + endLen;
             PlayRobotAnim("SiegeStart");
             Sound("Mon_Loader_WAR_Siege_PowerUp");
-            interval = 0.15f / attackSpeedStat;
-            delay = 0.45f / attackSpeedStat;
             if (!missile) missile = LegacyResourcesAPI.Load<GameObject>("Prefabs/Projectiles/MissileProjectile");
+            var ray = GetAimRay();
+            lastAim = ray.origin + ray.direction * 30f;
             Plant();
         }
 
-        /// <summary>Hold still: no walking, no drift, facing the target.</summary>
+        /// <summary>Hold still: no walking, no drift, facing what it's shelling.</summary>
         private void Plant()
         {
             if (characterMotor)
@@ -195,35 +207,81 @@ namespace HandsomeJack.SkillStates.Robots
                 characterMotor.moveDirection = Vector3.zero;
             }
             if (inputBank) inputBank.moveVector = Vector3.zero;
-            if (characterDirection) characterDirection.moveVector = GetAimRay().direction;
+            if (characterDirection)
+            {
+                var face = lastAim - transform.position; face.y = 0f;
+                if (face.sqrMagnitude > 0.01f) characterDirection.moveVector = face.normalized;
+            }
+        }
+
+        /// <summary>The AI's current enemy if it's alive, otherwise the nearest enemy in range and in sight.</summary>
+        private HurtBox FindTarget()
+        {
+            var ai = characterBody && characterBody.master ? characterBody.master.GetComponent<RoR2.CharacterAI.BaseAI>() : null;
+            var enemy = ai && ai.currentEnemy != null ? ai.currentEnemy.characterBody : null;
+            if (enemy && enemy.healthComponent && enemy.healthComponent.alive && enemy.mainHurtBox
+                && Vector3.Distance(enemy.corePosition, characterBody.corePosition) <= Range)
+                return enemy.mainHurtBox;
+            var search = new BullseyeSearch
+            {
+                teamMaskFilter = TeamMask.GetEnemyTeams(GetTeam()),
+                searchOrigin = characterBody.corePosition,
+                searchDirection = Vector3.forward,
+                maxDistanceFilter = Range,
+                maxAngleFilter = 360f,
+                sortMode = BullseyeSearch.SortMode.Distance,
+                filterByLoS = true,
+                filterByDistinctEntity = true
+            };
+            search.RefreshCandidates();
+            foreach (var hb in search.GetResults())
+                if (hb && hb.healthComponent && hb.healthComponent.alive) return hb;
+            return null;
         }
 
         public override void FixedUpdate()
         {
             base.FixedUpdate();
-            Plant();
-            if (!stomped && fixedAge >= delay * 0.8f) { stomped = true; Sound("Mon_Loader_WAR_Siege_Stomp"); }
-            if (fired < 4 && fixedAge >= delay + interval * fired)
+            if (!stomped && fixedAge >= startLen * 0.8f) { stomped = true; Sound("Mon_Loader_WAR_Siege_Stomp"); }
+
+            if (!firing && fixedAge >= startLen)
             {
-                fired++;
-                Sound("Mon_Ultimate_Bunker_Turret_Shot", "Play_commando_M2_grenade_beep", 0.8f);
-                if (isAuthority && missile)
+                firing = true;
+                PlayRobotAnim("SiegeIdle");
+                nextShot = fixedAge;
+            }
+
+            if (firing && !standing)
+            {
+                if (isAuthority && (retarget -= Time.fixedDeltaTime) <= 0f)
                 {
-                    var ray = GetAimRay();
-                    var dir = (ray.direction + Vector3.up * 0.4f + Random.insideUnitSphere * 0.15f).normalized;
-                    ProjectileManager.instance.FireProjectile(missile, ray.origin + Vector3.up, Util.QuaternionSafeLookRotation(dir),
-                        gameObject, damageStat * 1.5f, 0f, RollCrit());
+                    retarget = 0.25f;
+                    if (!target || !target.healthComponent || !target.healthComponent.alive) target = FindTarget();
+                }
+                if (target) lastAim = target.transform.position;
+                if (fixedAge >= nextShot && fixedAge < fireEnd)
+                {
+                    nextShot += ShotInterval / attackSpeedStat;
+                    leftSide = !leftSide;
+                    Sound("Mon_Loader_WAR_Cannon_Fire", "Play_commando_M2_grenade_beep", 0.8f);
+                    if (isAuthority && missile)
+                    {
+                        var size = transform.localScale.x;
+                        var muzzle = characterBody.corePosition + Vector3.up * 1.2f + transform.right * (leftSide ? -0.8f : 0.8f) * Mathf.Max(1f, size);
+                        var dir = ((lastAim - muzzle).normalized + Vector3.up * 0.5f + Random.insideUnitSphere * 0.12f).normalized;
+                        ProjectileManager.instance.FireProjectile(missile, muzzle, Util.QuaternionSafeLookRotation(dir),
+                            gameObject, damageStat * 1f, 0f, RollCrit(), DamageColorIndex.Default, target ? target.gameObject : null);
+                    }
                 }
             }
+            Plant();
+
             if (!standing && fixedAge >= fireEnd)
             {
                 standing = true;
                 PlayRobotAnim("SiegeEnd");
-                var player = HJAnimPlayer.Find(gameObject);
-                float stand = player && player.Has("SiegeEnd") ? player.Length("SiegeEnd") : 0.7f;
-                exitTime = fireEnd + stand;
             }
-            if (isAuthority && standing && fixedAge >= exitTime) outer.SetNextStateToMain();
+            if (isAuthority && fixedAge >= exitTime) outer.SetNextStateToMain();
         }
 
         public override void OnExit()
@@ -233,7 +291,8 @@ namespace HandsomeJack.SkillStates.Robots
             base.OnExit();
         }
 
-        public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.PrioritySkill;
+        // Once planted it sees the whole sequence through.
+        public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Frozen;
     }
 
     /// <summary>BUL Loader: short-range shotgun, 6 pellets at 60%.</summary>

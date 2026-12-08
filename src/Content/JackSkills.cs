@@ -66,7 +66,7 @@ namespace HandsomeJack.Content
             // Robot attacks. Recharge values pace how often the AI fires.
             RifleBurst = Robot<R.RifleBurst>("HJROBOT_RIFLEBURST", 1.0f);
             ExpExplode = Robot<R.ExpExplode>("HJROBOT_EXPEXPLODE", 0f);
-            RocketVolley = Robot<R.RocketVolley>("HJROBOT_ROCKETVOLLEY", 3f);
+            RocketVolley = Robot<R.RocketVolley>("HJROBOT_ROCKETVOLLEY", 6f);    // the siege sequence itself is ~8-9 s
             BulShotgun = Robot<R.BulShotgun>("HJROBOT_BULSHOTGUN", 1.2f);
             IonBolt = Robot<R.IonBolt>("HJROBOT_IONBOLT", 1.5f);
             Minigun = Robot<R.Minigun>("HJROBOT_MINIGUN", 0.5f);
