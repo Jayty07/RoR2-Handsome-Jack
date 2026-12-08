@@ -55,7 +55,7 @@ namespace HandsomeJack.Components
             bool stationary = robot && robot.stationary;
             if (!stationary && Vector3.Distance(body.footPosition, leader.footPosition) > Tuning.LeashTeleportDistance)
             {
-                TeleportHelper.TeleportBody(body, AimPoint.Ring(leader.footPosition, 3f, 6f));
+                TeleportHelper.TeleportBody(body, AimPoint.Ring(leader.footPosition, 3f, 6f), false, false);
                 return;
             }
             if (!selectTargets) return;

@@ -31,7 +31,7 @@ namespace HandsomeJack.SkillStates.Jack
 
             var jackOld = characterBody.footPosition;
             var robotPos = robot.footPosition;
-            TeleportHelper.TeleportBody(characterBody, robotPos);
+            TeleportHelper.TeleportBody(characterBody, robotPos, false, false);
             Util.PlaySound("Play_huntress_shift_mini_blink", gameObject);
             var identity = robot.GetComponent<NetworkIdentity>();
             outer.SetNextState(new FastTravelServer

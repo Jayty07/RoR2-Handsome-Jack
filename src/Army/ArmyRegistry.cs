@@ -349,7 +349,7 @@ namespace HandsomeJack.Army
             if (!robotObject) return;
             var body = robotObject.GetComponent<CharacterBody>();
             if (!body) return;
-            TeleportHelper.TeleportBody(body, destination);
+            TeleportHelper.TeleportBody(body, destination, false, false);
             body.AddTimedBuff(JackBuffs.FastTravelShield, Tuning.FastTravelShieldDuration);
         }
 

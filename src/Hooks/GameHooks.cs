@@ -16,7 +16,7 @@ namespace HandsomeJack.Hooks
         {
             RecalculateStatsAPI.GetStatCoefficients += OnStatCoefficients;
             GlobalEventManager.onServerDamageDealt += OnServerDamageDealt;
-            GlobalEventManager.onCharacterDeathGlobal += OnCharacterDeath;
+            GlobalEventManager.onDeathProcServer += OnCharacterDeath;
             CharacterBody.onBodyStartGlobal += OnBodyStart;
             Stage.onServerStageBegin += _ => ArmyRegistry.OnStageBegin();
             Run.onRunDestroyGlobal += _ => ArmyRegistry.Clear();
