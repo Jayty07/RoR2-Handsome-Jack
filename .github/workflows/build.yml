@@ -22,7 +22,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v=$(grep -oP '(?<=<Version>)[^<]+' HandsomeJackMod.csproj)
+          v=$(grep -oP '(?<=<Version>)[0-9.]+(?=</Version>)' HandsomeJackMod.csproj | head -1)
           gh release delete "v$v" -y --cleanup-tag || true
           git tag -f "v$v" && git push -f origin "v$v"
           gh release create "v$v" dist/*.zip bin/Release/netstandard2.1/HandsomeJackMod.dll \
