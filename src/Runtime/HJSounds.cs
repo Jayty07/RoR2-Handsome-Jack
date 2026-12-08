@@ -87,6 +87,7 @@ namespace HandsomeJack.Runtime
             var existing = UnityEngine.Object.FindObjectOfType<AudioListener>();
             if (existing && existing.enabled) { listenerHost = existing.gameObject; return; }
             var cam = Camera.main;
+            if (!cam && RoR2.CameraRigController.readOnlyInstancesList.Count > 0) cam = RoR2.CameraRigController.readOnlyInstancesList[0].sceneCam;
             if (!cam) return;
             listenerHost = cam.gameObject;
             if (!listenerHost.GetComponent<AudioListener>()) listenerHost.AddComponent<AudioListener>();
