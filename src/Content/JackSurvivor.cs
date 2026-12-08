@@ -30,6 +30,32 @@ namespace HandsomeJack.Content
             { "DecoySpawn", "Root" },
         };
 
+        /// <summary>
+        /// The model swap removes Commando's skin controller, and the loadout screen expects at least one skin per survivor
+        /// (an empty list throws in LoadoutPanelController.Rebuild). Give Jack a default skin.
+        /// </summary>
+        private static void AddDefaultSkin()
+        {
+            var model = Body.GetComponent<ModelLocator>().modelTransform;
+            var cm = model.GetComponent<CharacterModel>();
+            var skin = Skins.CreateNewSkinDef(new SkinDefInfo
+            {
+                Name = "skinHandsomeJackDefault",
+                NameToken = "HANDSOMEJACK_SKIN_DEFAULT",
+                Icon = Skins.CreateSkinIcon(new Color(0.95f, 0.8f, 0.3f), new Color(0.15f, 0.25f, 0.45f), new Color(0.9f, 0.9f, 0.9f), new Color(0.3f, 0.2f, 0.15f)),
+                RootObject = model.gameObject,
+                RendererInfos = cm.baseRendererInfos,
+                BaseSkins = new SkinDef[0],
+                GameObjectActivations = new SkinDef.GameObjectActivation[0],
+                MeshReplacements = new SkinDef.MeshReplacement[0],
+                MinionSkinReplacements = new SkinDef.MinionSkinReplacement[0],
+                ProjectileGhostReplacements = new SkinDef.ProjectileGhostReplacement[0]
+            });
+            var msc = model.GetComponent<ModelSkinController>();
+            if (!msc) msc = model.gameObject.AddComponent<ModelSkinController>();
+            msc.skins = new[] { skin };
+        }
+
         public static void Init()
         {
             Body = Prefabs.Clone("Prefabs/CharacterBodies/CommandoBody", "HandsomeJackBody");
@@ -52,8 +78,8 @@ namespace HandsomeJack.Content
             Body.AddComponent<JackArmyController>();
             Body.AddComponent<Runtime.JackVoice>();
 
-            if (!ModelSwap.TrySwap(Body, "mdlHandsomeJack", 1.9f, 0.35f, JackBones, requireAnimator: true))
-                Prefabs.Tint(Body, JackColor);
+            if (ModelSwap.TrySwap(Body, "mdlHandsomeJack", 1.9f, 0.35f, JackBones, requireAnimator: true)) AddDefaultSkin();
+            else Prefabs.Tint(Body, JackColor);
 
             // Skills
             var locator = Body.GetComponent<SkillLocator>();
@@ -69,8 +95,19 @@ namespace HandsomeJack.Content
             ContentAddition.AddBody(Body);
 
             // Character select display
-            Display = Prefabs.Clone("Prefabs/CharacterDisplays/CommandoDisplay", "HandsomeJackDisplay", false);
-            if (Display) Prefabs.Tint(Display, JackColor);
+            if (Runtime.RuntimeModels.Has("mdlHandsomeJack"))
+            {
+                // Jack's real model on the character select screen (it digistructs in, then idles).
+                var tmp = new GameObject("HandsomeJackDisplayTmp");
+                Runtime.RuntimeModels.Instantiate("mdlHandsomeJack", tmp.transform);
+                Display = PrefabAPI.InstantiateClone(tmp, "HandsomeJackDisplay", false);
+                UnityEngine.Object.Destroy(tmp);
+            }
+            else
+            {
+                Display = Prefabs.Clone("Prefabs/CharacterDisplays/CommandoDisplay", "HandsomeJackDisplay", false);
+                if (Display) Prefabs.Tint(Display, JackColor);
+            }
 
             Survivor = ScriptableObject.CreateInstance<SurvivorDef>();
             ((ScriptableObject)Survivor).name = "HandsomeJack";

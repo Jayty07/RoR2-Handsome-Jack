@@ -14,6 +14,7 @@ namespace HandsomeJack
     [BepInDependency(LanguageAPI.PluginGUID)]
     [BepInDependency(RecalculateStatsAPI.PluginGUID)]
     [BepInDependency(DamageAPI.PluginGUID)]
+    [BepInDependency(Skins.PluginGUID)]
     [BepInPlugin(GUID, Name, Version)]
     public class HandsomeJackPlugin : BaseUnityPlugin
     {

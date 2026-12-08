@@ -31,6 +31,7 @@
     <PackageReference Include="R2API.Language" Version="1.*" />
     <PackageReference Include="R2API.RecalculateStats" Version="1.*" />
     <PackageReference Include="R2API.DamageType" Version="1.*" />
+    <PackageReference Include="R2API.Skins" Version="1.*" />
   </ItemGroup>
 
   <ItemGroup>

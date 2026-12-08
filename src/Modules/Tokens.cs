@@ -6,6 +6,7 @@ namespace HandsomeJack.Modules
     {
         public static void Init()
         {
+            Add("HANDSOMEJACK_SKIN_DEFAULT", "Hyperion CEO");
             const string P = "HANDSOMEJACK_";
 
             // Survivor

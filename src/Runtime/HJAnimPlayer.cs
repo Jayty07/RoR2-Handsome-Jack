@@ -102,6 +102,7 @@ namespace HandsomeJack.Runtime
                 robot = body.GetComponent<HJRobot>();
             }
             isJack = modelKey == "mdlHandsomeJack";   // Jack and his Digi-Jack decoy
+            if (isJack && !body) PlayAction("Spawn", 0f, 0f);   // character select: he digistructs in
         }
 
         // ---------------- public API (called from entity states) ----------------
