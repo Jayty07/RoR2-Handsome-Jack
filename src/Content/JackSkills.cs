@@ -76,7 +76,7 @@ namespace HandsomeJack.Content
             R.ConstructorProjectiles.Init();
             ConstructorLaser = Robot<R.ConstructorLaser>("HJROBOT_CONSTRUCTORLASER", 2f);
             ConstructorRockets = Robot<R.ConstructorRockets>("HJROBOT_CONSTRUCTORROCKETS", 9f);
-            ConstructorNukes = Robot<R.ConstructorNukes>("HJROBOT_CONSTRUCTORNUKES", 28f);
+            ConstructorNukes = Robot<R.ConstructorNukes>("HJROBOT_CONSTRUCTORNUKES", 50f); // the launch sequence alone is 24-34 s
             ConstructorGroundBlast = Robot<R.ConstructorGroundBlast>("HJROBOT_CONSTRUCTORGROUNDBLAST", 6f);
             SiegeVolley = Robot<R.RocketVolley>("HJROBOT_SIEGEVOLLEY", 9f);
             ArmlessSwipe = Robot<R.ArmlessSwipe>("HJROBOT_ARMLESSSWIPE", 1.5f);

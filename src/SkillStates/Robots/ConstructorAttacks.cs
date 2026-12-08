@@ -172,20 +172,33 @@ namespace HandsomeJack.SkillStates.Robots
         }
     }
 
-    /// <summary>Homing nukes (Anim_Constructor_BigMissile, Projectile_Constructor_Nuke): slow, 15 m blast at 1500%.
-    /// The Constructor fires one; the Badass Constructor fires three in a row.</summary>
+    /// <summary>
+    /// Homing nukes, timed like Borderlands 2's Anim_Constructor_BigMissile:
+    ///   wind-up: Construct_Reveal_Start played at 0.1x, about 17 s, siren and alarm, nuke sequence sound;
+    ///   one Construct_Reveal_Loop (5 s) per nuke, the nuke launching as each loop starts (one for the Constructor,
+    ///   three for the Badass);
+    ///   then Construct_Reveal_End (1.7 s).
+    /// Projectile_Constructor_Nuke: slow and homing, 15 m blast at 1500%.
+    /// </summary>
     public class ConstructorNukes : ConstructorAttack
     {
+        private const float WindUp = 17f, LoopLength = 151f / 30f, EndLength = 51f / 30f, LaunchDelay = 0.3f;
         private int count, fired;
-        private float interval, start;
+        private float exitTime;
+        private bool alarm2, ending;
+
+        private float LoopStart(int i) => WindUp + LoopLength * i;
 
         public override void OnEnter()
         {
             base.OnEnter();
             count = Badass ? 3 : 1;
-            interval = 1f / attackSpeedStat;
-            start = 1.2f / attackSpeedStat;
-            PlayRobotAnim("Rocket");
+            exitTime = LoopStart(count) + EndLength;
+            var player = HJAnimPlayer.Find(gameObject);
+            if (player && player.Ready) player.PlayAction("NukeStart", WindUp, 0.3f, hold: true);
+            else PlayRobotAnim("Rocket");
+            var fx = HJConstructorFx.Of(gameObject);
+            if (fx) fx.Busy(exitTime + 0.2f);
             Sound("Mon_Constructor_Nuke_Sequence");
             Sound("Mon_Constructor_Nuke_Alarm");
         }
@@ -193,16 +206,37 @@ namespace HandsomeJack.SkillStates.Robots
         public override void FixedUpdate()
         {
             base.FixedUpdate();
-            if (fired < count && fixedAge >= start + interval * fired)
+            if (!alarm2 && fixedAge >= WindUp * 0.5f) { alarm2 = true; Sound("Mon_Constructor_Nuke_Alarm"); }
+            if (fired < count && fixedAge >= LoopStart(fired))
             {
-                fired++;
-                Sound("Mon_Constructor_Nuke_Fire", "Play_commando_M2_grenade_beep");
-                FireMissile(ConstructorProjectiles.Nuke, (GetAimRay().direction + Vector3.up * 1.5f).normalized, 15f);
+                var player = HJAnimPlayer.Find(gameObject);
+                if (player && player.Ready) player.PlayAction("NukeLoop", LoopLength, 0.15f, hold: true);
+                if (fixedAge >= LoopStart(fired) + LaunchDelay)
+                {
+                    fired++;
+                    Sound("Mon_Constructor_Nuke_Fire", "Play_commando_M2_grenade_beep");
+                    FireMissile(ConstructorProjectiles.Nuke, (GetAimRay().direction + Vector3.up * 1.5f).normalized, 15f);
+                }
             }
-            if (isAuthority && fixedAge >= start + interval * count + 0.6f / attackSpeedStat) outer.SetNextStateToMain();
+            if (!ending && fired >= count && fixedAge >= LoopStart(count))
+            {
+                ending = true;
+                var player = HJAnimPlayer.Find(gameObject);
+                if (player && player.Ready) player.PlayAction("NukeEnd", EndLength, 0.15f);
+            }
+            if (isAuthority && fixedAge >= exitTime) outer.SetNextStateToMain();
         }
 
-        public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.PrioritySkill;
+        public override void OnExit()
+        {
+            var fx = HJConstructorFx.Of(gameObject);
+            if (fx) fx.Busy(0f);
+            if (!ending) EndRobotAnim("NukeEnd");
+            base.OnExit();
+        }
+
+        // One action at a time, as in Borderlands 2: nothing interrupts the launch sequence.
+        public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Frozen;
     }
 
     /// <summary>Ground blast (Anim_Constructor_GroundBlast, AI range limit 1024 units = 10 m): slams down and

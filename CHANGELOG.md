@@ -8,7 +8,7 @@
 - Constructors fight with Borderlands 2's move set, read from the game's own AI definitions:
   - Eye laser (incendiary). The Badass Constructor fires three laser points that start apart and focus into one beam.
   - Mortar rockets: 1 to 5 volleys of three homing rockets, or sometimes a salvo of six homing mini rockets.
-  - Homing nukes with a 15 m blast: one from the Constructor, three in a row from the Badass Constructor.
+  - Homing nukes with a 15 m blast: one from the Constructor, three in a row from the Badass Constructor. They use Borderlands 2's full launch sequence: a 17 s wind-up with the siren and alarm, a 5 s launch loop per nuke, then the wind-down (about 24 s in all, 34 s for the Badass). Nothing interrupts it.
   - Ground blast: a fire nova around it when enemies get within 10 m.
   - Badass Constructor only: two side-mounted auto-cannons that fire on their own.
 - The Badass Constructor builds from Borderlands 2's mix: GUN, EXP, BUL and Badass Loaders, limited to the kinds you've unlocked.

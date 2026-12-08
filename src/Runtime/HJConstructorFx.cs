@@ -27,6 +27,11 @@ namespace HandsomeJack.Runtime
         private Vector3 beamTarget;
         private float laserTimer;
         private bool lasering, building;
+        private float busyUntil;
+
+        /// <summary>Holds off the build and laser animations (the nuke launch sequence owns the body until then).</summary>
+        public void Busy(float seconds) => busyUntil = seconds > 0f ? Time.time + seconds : 0f;
+        private bool IsBusy => Time.time < busyUntil;
         private AudioSource buildLoop;
         private Transform eye;
 
@@ -104,7 +109,7 @@ namespace HandsomeJack.Runtime
             if (building) return;
             building = true;
             var p = Player();
-            if (p && !lasering) p.PlayAction("BuildStart", Mathf.Min(0.9f, duration * 0.3f));   // chains into BuildLoop
+            if (p && !lasering && !IsBusy) p.PlayAction("BuildStart", Mathf.Min(0.9f, duration * 0.3f));   // chains into BuildLoop
             HJSounds.Play("Mon_Constructor_Transform_Construct", transform, 0.9f);
             buildLoop = HJSounds.Loop("Mon_Constructor_Cnstrct", transform, 0.8f);
         }
@@ -115,7 +120,7 @@ namespace HandsomeJack.Runtime
             HJSounds.Stop(ref buildLoop);
             HJSounds.Play("Mon_Constructor_Construct_End", transform, 1f);
             var p = Player();
-            if (p && !lasering) p.PlayAction("BuildEnd");
+            if (p && !lasering && !IsBusy) p.PlayAction("BuildEnd");
         }
 
         /// <summary>Called each time the weld laser fires (every 0.5 s); keeps the beam and loop going while refreshed.</summary>
@@ -143,7 +148,7 @@ namespace HandsomeJack.Runtime
             if (lasering) return;
             lasering = true;
             var p = Player();
-            if (p) p.PlayAction("LaserStart", 0.35f);   // chains into LaserLoop
+            if (p && !IsBusy) p.PlayAction("LaserStart", 0.35f);   // chains into LaserLoop
             var audio = HJRobotAudio.Of(gameObject);
             if (audio) audio.Beam(loopEvent, stopEvent, 0.75f);
         }
@@ -158,7 +163,7 @@ namespace HandsomeJack.Runtime
                 {
                     lasering = false;
                     var p = Player();
-                    if (p) p.PlayAction(building ? "BuildLoop" : "LaserEnd");
+                    if (p && !IsBusy) p.PlayAction(building ? "BuildLoop" : "LaserEnd");
                 }
             }
             bool alive = body && body.healthComponent && body.healthComponent.alive;
