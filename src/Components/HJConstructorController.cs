@@ -10,6 +10,7 @@ namespace HandsomeJack.Components
     /// A Constructor holds its landing spot and digistructs Loaders under its build beam (Borderlands 2 style).
     /// Constructor: up to 6 builds, one at a time. Badass Constructor: up to 12, three at a time.
     /// Builds are GUN Loaders, plus EXP Loaders once unlocked; they ignore Jack's cap and break down when it leaves.
+    /// Now and then it also builds a Surveyor as an extra (not counted toward the Loader builds; 2 live at most, 4 for the Badass).
     /// Server only (the beams and animations run on every client from the builds' arrival state).
     /// </summary>
     public class HJConstructorController : MonoBehaviour
@@ -46,8 +47,13 @@ namespace HandsomeJack.Components
             int perCycle = Badass ? Tuning.BadassConstructorPerCycle : 1;
             if (built >= maxBuilds || age < nextBuild) return;
             army.Cleanup();
-            int live = 0;
-            foreach (var r in army.robots) if (r.builtBy == body.master) live++;
+            int live = 0, liveSurveyors = 0;
+            foreach (var r in army.robots)
+            {
+                if (r.builtBy != body.master) continue;
+                if (r.type == Content.RobotType.Surveyor) liveSurveyors++;
+                else live++;
+            }
             int liveCap = JackConfig.ConstructorLiveBuilds.Value * perCycle;
             if (live + perCycle > liveCap) return; // wait for room
 
@@ -58,6 +64,9 @@ namespace HandsomeJack.Components
                 ArmyRegistry.ConstructorBuild(army, body.master, body.footPosition, 4f * size, 6.5f * size);
                 built++;
             }
+            int maxSurveyors = Badass ? Tuning.BadassConstructorMaxSurveyors : Tuning.ConstructorMaxSurveyors;
+            if (liveSurveyors < maxSurveyors && Random.value < Tuning.ConstructorSurveyorChance)
+                ArmyRegistry.ConstructorBuildSurveyor(army, body.master, body.footPosition, 3f * size);
             nextBuild = age + Tuning.ConstructorBuildInterval;
         }
 

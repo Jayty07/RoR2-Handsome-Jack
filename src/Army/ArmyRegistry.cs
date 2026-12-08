@@ -328,6 +328,12 @@ namespace HandsomeJack.Army
             return SpawnNow(army, type, AimPoint.Ring(near, ringMin, ringMax), ArrivalKind.ConstructorDigistruct, constructor);
         }
 
+        /// <summary>Called by a Constructor now and then: digistructs a Surveyor above it, on top of its Loader builds.</summary>
+        public static CharacterMaster ConstructorBuildSurveyor(JackArmy army, CharacterMaster constructor, Vector3 near, float height)
+        {
+            return SpawnNow(army, RobotType.Surveyor, near + Vector3.up * height, ArrivalKind.ConstructorDigistruct, constructor);
+        }
+
         public static void SelfDestruct(CharacterBody jack)
         {
             var army = Find(jack.master);

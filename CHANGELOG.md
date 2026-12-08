@@ -6,6 +6,7 @@
 - Badass and Super Badass Loaders also plant into siege mode for a rocket volley.
 - New Badass Constructor (from Clearance 4): Borderlands 2's Badass Constructor at twice the size with its red armour. It builds three Loaders at a time, up to 12, each under its own build beam.
 - The Constructor builds up to 6 GUN Loaders, or EXP Loaders once they're unlocked.
+- Constructors also build the occasional Surveyor as an extra, on top of their Loader builds (up to 2 at once, 4 for the Badass Constructor).
 - Players no longer collide with Jack's robots, so you can't get wedged between Loaders. Robots can still be shot and targeted as before.
 
 ## 0.2.5

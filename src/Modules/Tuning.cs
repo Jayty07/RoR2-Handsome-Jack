@@ -48,8 +48,9 @@ namespace HandsomeJack.Modules
 
         // ---- Constructor Drop (special) ----
         public const float ConstructorCooldown = 40f, ConstructorLifetime = 90f, ConstructorBuildInterval = 6f, ConstructorFirstBuild = 1.2f;
-        public const int ConstructorBuilds = 6, BadassConstructorBuilds = 12, BadassConstructorPerCycle = 3, ConstructorHeavyClearance = 4;
-        public const float ConstructorRange = 40f;
+        public const int ConstructorBuilds = 6, BadassConstructorBuilds = 12, BadassConstructorPerCycle = 3, ConstructorMaxSurveyors = 2, BadassConstructorMaxSurveyors = 4,
+            ConstructorHeavyClearance = 4;
+        public const float ConstructorRange = 40f, ConstructorSurveyorChance = 0.3f; // chance per build cycle of a bonus Surveyor
 
         // ---- Self-Destruct Protocol (alt special) ----
         public const float SelfDestructCooldown = 30f, SelfDestructDamage = 5f, SelfDestructRadius = 7f;
