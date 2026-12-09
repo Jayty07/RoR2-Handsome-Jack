@@ -119,7 +119,7 @@ namespace HandsomeJack.Content
                 Prefabs.SetFamily(defs[heavy].body, SkillSlot.Utility, Prefabs.Family("HJ" + heavy + "Siege", JackSkills.SiegeVolley));
 
             // Saturn (GD_LoaderUltimateBadass, "LoaderGiant"): the loader body at 5x scale with giant shoulder guns.
-            // Secret: only rolls after the second loop. Borderlands 2 ground speed 200 units/s.
+            // Secret: only rolls from the second loop on. Borderlands 2 ground speed 200 units/s.
             var saturn = Loader(RobotType.Saturn, "Saturn", hp: 9000, dmg: 40 * k, speed: 2.0f, armor: 40, shield: 0, scale: 5f,
                 tint: new Color(0.25f, 0.25f, 0.3f), primary: JackSkills.SaturnGuns, secondary: JackSkills.SaturnStomp, clearance: 99, limbs: false,
                 attack: m =>

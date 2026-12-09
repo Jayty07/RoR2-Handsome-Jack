@@ -13,7 +13,7 @@ namespace HandsomeJack.Modules
         public const float JackBaseDamage = 10f, JackLevelDamage = 2f;
         public const float JackBaseRegen = 1f, JackLevelRegen = 0.2f;
         public const float JackMoveSpeed = 7f, JackSprintMultiplier = 1.45f;
-        public const float SaturnChance = 0.04f;   // per Call Loader after the second loop
+        public const float SaturnChance = 0.04f;   // per Call Loader, from the second loop on
 
         // ---- Passive: Hyperion Clearance ----
         public const float ChainOfCommandRadius = 30f, ChainOfCommandAttackSpeed = 0.15f;
