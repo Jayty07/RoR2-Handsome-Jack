@@ -33,6 +33,7 @@ namespace HandsomeJack.Runtime
         private readonly Dictionary<HJClip, int[]> bindings = new Dictionary<HJClip, int[]>();
 
         private readonly Layer action = new Layer(), gesture = new Layer();
+        private float siegeAimFade;
         private readonly List<HJClip> locoClips = new List<HJClip>();
         private readonly Dictionary<HJClip, float> locoWeight = new Dictionary<HJClip, float>(), locoTime = new Dictionary<HJClip, float>();
         private readonly Dictionary<HJClip, float> locoTarget = new Dictionary<HJClip, float>(), locoRate = new Dictionary<HJClip, float>();
@@ -268,6 +269,12 @@ namespace HandsomeJack.Runtime
             var flat = aim; flat.y = 0f;
             float yaw = fwd.sqrMagnitude > 1e-4f && flat.sqrMagnitude > 1e-4f ? Vector3.SignedAngle(fwd, flat, Vector3.up) : 0f;
             float weight = body && body.isSprinting ? 0.25f : 1f;
+            // Siege mode: Borderlands 2 turns the whole robot to face its target instead. The loader aim poses swing the
+            // shoulder bones (up to 35 degrees) but not the collarbones, so any aim offset while planted pulled the
+            // shoulder-mounted guns away from the armour they sit on. Fade the aim offset out for the whole sequence.
+            bool siege = action.clip != null && action.weight > 0.01f && action.clip.name.StartsWith("Siege");
+            siegeAimFade = Mathf.MoveTowards(siegeAimFade, siege ? 1f : 0f, dt * 4f);
+            weight *= 1f - siegeAimFade;
             pitchCycle = Mathf.Lerp(pitchCycle, Mathf.Clamp01(0.5f + pitch / 140f), 1f - Mathf.Exp(-18f * dt));
             yawCycle = Mathf.Lerp(yawCycle, Mathf.Clamp01(0.5f + yaw / 180f), 1f - Mathf.Exp(-18f * dt));
             Additive(aimPitch, Mathf.Lerp(0.5f, pitchCycle, weight));
