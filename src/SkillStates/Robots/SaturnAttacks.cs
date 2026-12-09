@@ -154,7 +154,7 @@ namespace HandsomeJack.SkillStates.Robots
             if (!tracer)
             {
                 tracer = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/Tracers/TracerToolbotRebar") ?? EntityStates.Commando.CommandoWeapon.FirePistol2.tracerEffectPrefab;
-                impact = EntityStates.Commando.CommandoWeapon.FirePistol2.hitEffectPrefab   // a plain spark: the rebar impact left a spike stuck in the ground;
+                impact = EntityStates.Commando.CommandoWeapon.FirePistol2.hitEffectPrefab; // a plain spark: the rebar impact left a spike stuck in the ground
                 blast = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/OmniEffect/OmniExplosionVFXQuick");
             }
             var ray = GetAimRay();
