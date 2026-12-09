@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.8
+- Jack's run, backpedal, strafes and sprint are now Borderlands 2's own animations from his boss fight (Run_F, Run_B, Run_R, Run_L, sprint_F), replacing the hand-made ones.
+- Their playback speed follows Jack's real ground speed, measured from each cycle's planted feet, so his feet stay on the ground. It's capped at 2x so the legs don't blur. Diagonal movement blends the cycles at one shared rate so the feet stay in step.
+
 ## 0.2.7
 - Loaders stand on the ground. The model is now placed on the bottom of the collision capsule every frame instead of once on the prefab, which the game was discarding.
 - Removed the low groaning sound: the robots' vanilla base bodies (Stone Golem, Engineer turret, healing drone) were still playing their own idle, bark and landing sounds under the Borderlands 2 audio.

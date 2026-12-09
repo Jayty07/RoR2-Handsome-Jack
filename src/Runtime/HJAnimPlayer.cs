@@ -328,6 +328,11 @@ namespace HandsomeJack.Runtime
             wasGrounded = grounded;
         }
 
+        // Jack's run, backpedal, strafe and sprint are Borderlands 2's own (Anim_Jack: Run_F/B/R/L, sprint_F).
+        // Ground speeds measured from their planted feet, m/s at model scale 1. Playback matches his real speed so the
+        // feet stay planted, capped at 2x so the legs don't blur (a little slide at full Risk of Rain 2 speed).
+        private const float JackRunF = 3.0f, JackRunB = 3.14f, JackRunR = 3.42f, JackRunL = 3.13f, JackSprint = 4.54f, JackMaxRate = 2f;
+
         private void JackLocomotion(Vector3 v, Vector3 flat, float speed, bool grounded)
         {
             float moveSpeed = body ? Mathf.Max(1f, body.moveSpeed) : 7f;
@@ -342,13 +347,15 @@ namespace HandsomeJack.Runtime
             {
                 if (!wasGrounded && v.y < -6f) PlayAction("LightImpact", 0f, 0.04f);
                 if (speed < 0.3f) Want("Idle", 1f);
-                else if (body && body.isSprinting) Want("Sprint", 1f, speed / (moveSpeed * 1.45f));
+                else if (body && body.isSprinting) Want("Sprint", 1f, Mathf.Clamp(speed / (JackSprint * StrideScale()), 0.5f, JackMaxRate));
                 else
                 {
                     var local = transform.InverseTransformDirection(flat / speed);
-                    float rate = Mathf.Clamp(speed / moveSpeed, 0.5f, 1.6f);
                     float f = Mathf.Max(0f, local.z), bk = Mathf.Max(0f, -local.z), r = Mathf.Max(0f, local.x), l = Mathf.Max(0f, -local.x);
                     float sum = f + bk + r + l;
+                    // One shared rate for the blend (from the blended ground speed) so diagonal feet stay in step.
+                    float refSpeed = sum > 0f ? (f * JackRunF + bk * JackRunB + r * JackRunR + l * JackRunL) / sum : JackRunF;
+                    float rate = Mathf.Clamp(speed / (refSpeed * StrideScale()), 0.5f, JackMaxRate);
                     float blend = Mathf.Clamp01(speed / (moveSpeed * 0.3f));
                     Want("Idle", 1f - blend);
                     if (sum > 0f)
