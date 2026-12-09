@@ -47,7 +47,8 @@ namespace HandsomeJack.Modules
         public const float FastTravelRecharge = 6f, FastTravelRange = 80f, FastTravelShieldFraction = 0.2f, FastTravelShieldDuration = 1f;
 
         // ---- Constructor Drop (special) ----
-        public const float ConstructorCooldown = 40f, ConstructorLifetime = 90f, ConstructorBuildInterval = 6f, ConstructorFirstBuild = 1.2f;
+        public const float ConstructorCooldown = 120f, ConstructorLifetime = 90f, // cooldown outlasts the Constructor
+            ConstructorBuildInterval = 6f, ConstructorFirstBuild = 1.2f;
         public const int ConstructorBuilds = 6, BadassConstructorBuilds = 12, BadassConstructorPerCycle = 3, ConstructorMaxSurveyors = 2, BadassConstructorMaxSurveyors = 4,
             ConstructorHeavyClearance = 4;
         public const float ConstructorRange = 40f, ConstructorSurveyorChance = 0.3f; // chance per build cycle of a bonus Surveyor
