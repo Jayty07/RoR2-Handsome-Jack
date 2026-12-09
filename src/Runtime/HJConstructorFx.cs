@@ -27,6 +27,9 @@ namespace HandsomeJack.Runtime
         private Vector3 beamTarget;
         private float laserTimer;
         private bool lasering, building;
+
+        /// <summary>True while a laser, a build beam or the nuke launch sequence is still playing.</summary>
+        public bool Animating => lasering || building || Time.time < busyUntil;
         private float busyUntil;
 
         /// <summary>Holds off the build and laser animations (the nuke launch sequence owns the body until then).</summary>
