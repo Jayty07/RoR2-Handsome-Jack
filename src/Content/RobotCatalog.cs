@@ -370,6 +370,7 @@ namespace HandsomeJack.Content
         {
             var robot = body.GetComponent<HJRobot>();
             if (robot) robot.countsTowardCap = counts;
+            JackIcons.Apply(body, name);
             R2API.ContentAddition.AddBody(body);
             R2API.ContentAddition.AddMaster(master);
             var def = new RobotDef { type = type, token = name, body = body, master = master, countsTowardCap = counts, unlockClearance = clearance };

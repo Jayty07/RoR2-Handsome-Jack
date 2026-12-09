@@ -74,6 +74,7 @@ namespace HandsomeJack.Content
             cb.baseMoveSpeed = Tuning.JackMoveSpeed;
             cb.sprintingSpeedMultiplier = Tuning.JackSprintMultiplier;
             cb.baseJumpCount = 1;
+            Modules.JackIcons.Apply(Body, "HandsomeJack");
 
             Body.AddComponent<JackArmyController>();
             Body.AddComponent<Runtime.JackVoice>();

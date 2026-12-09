@@ -9,6 +9,7 @@
 - These three no longer throw grenades. The regular loaders still do.
 - Only EXP Loaders sprint, at Borderlands 2's 3x suicide sprint. They now use BL2's EXP AI: sprint at the target, leap at it in a 45-degree arc from up to 10 m, and explode within about 4 m, including where they land.
 - The bigger the loader, the slower it moves: GUN and EXP 2.5 m/s, BUL 2.4, WAR 2.3, Badass 2.25, Super Badass 2.15, ION and Saturn 2.0 (BL2's speeds).
+- Jack and every robot have their own portrait icons for character select, ally health bars and the kill feed, replacing the borrowed vanilla ones. They're original emblems: a colour and symbol for each robot type and a gold HJ monogram for Jack.
 - Fixed the shoulder guns pulling away from the body in siege mode (most visible on the Super Badass). The aim offset rotated the gun-carrying shoulder bones up to 35 degrees without moving the shoulder armour. It now fades out during siege, and the robot turns its whole body to face its target, as in Borderlands 2.
 - Siege slugs and Saturn's shells no longer leave a rebar spike stuck where they land.
 - BUL Loaders carry their Borderlands 2 riot shield on the left forearm (the model is rebuilt with BL2's BUL attachments at its 1.1 scale). Hits from the front land on the shield instead of the loader. The shield has its own health (80% of the loader's), about a quarter of bullets glance off it harmlessly, and once it's shot away it breaks off the model and the loader takes hits normally. Damage over time and attacks from the sides or behind get past it.
