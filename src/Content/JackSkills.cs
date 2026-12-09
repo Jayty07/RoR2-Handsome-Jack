@@ -17,7 +17,7 @@ namespace HandsomeJack.Content
         public static Sprite PassiveIcon;
 
         // Robots
-        public static SkillDef LoaderGrenade, SiegeVolley, ConstructorLaser, ConstructorRockets, ConstructorNukes, ConstructorGroundBlast;
+        public static SkillDef LoaderGrenade, LoaderEyeBlast, LoaderBackPod, SiegeVolley, ConstructorLaser, ConstructorRockets, ConstructorNukes, ConstructorGroundBlast;
         public static SkillDef RifleBurst, ExpExplode, RocketVolley, BulShotgun, IonBolt, Minigun, HeavySlam, SuperHeavySlam, WeldLaser, ArmlessSwipe;
 
         public static void Init()
@@ -76,6 +76,9 @@ namespace HandsomeJack.Content
             R.ConstructorProjectiles.Init();
             Army.HJMoonshotFx.Init();
             LoaderGrenade = Robot<R.LoaderGrenade>("HJROBOT_LOADERGRENADE", 14f);
+            R.LoaderProjectiles.Init();
+            LoaderEyeBlast = Robot<R.LoaderEyeBlast>("HJROBOT_LOADEREYEBLAST", 3f);
+            LoaderBackPod = Robot<R.LoaderBackPod>("HJROBOT_LOADERBACKPOD", 10f);
             ConstructorLaser = Robot<R.ConstructorLaser>("HJROBOT_CONSTRUCTORLASER", 2f);
             ConstructorRockets = Robot<R.ConstructorRockets>("HJROBOT_CONSTRUCTORROCKETS", 9f);
             ConstructorNukes = Robot<R.ConstructorNukes>("HJROBOT_CONSTRUCTORNUKES", 50f); // the launch sequence alone is 24-34 s

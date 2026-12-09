@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+- WAR, Badass and Super Badass Loaders now attack with their Borderlands 2 move sets, read from the game's own AI and weapon definitions. They no longer fire homing missiles:
+  - **Siege mode** fires railgun slugs from the shoulder guns: 15 rounds over 6 s of fast, straight, direct-hit incendiary slugs. WAR and Badass fire two per round; the Super Badass fires six (three barrels on each shoulder). The slugs have BL2's turret-shell and impact sounds.
+  - **Eye blast** fires an electric ball from the eye at enemies 5-30 m away, bursting with a small shock blast and BL2's eye-attack sounds.
+  - **Stomp** hits anything within 5 m.
+  - **Back pods** (Badass only, borrowed from the JET Loader as in BL2): three volleys of two rockets thrown straight at the target, 11-40 m, with BL2's barrage sound.
+- These three no longer throw grenades. The regular loaders still do.
+
 ## 0.2.9
 - Moonshots look and sound like Borderlands 2's, rebuilt from its fast-travel textures (Moonshot_Fire, Moonshot_Huge, Moonshot_Trail_Dif) and its moonshot sounds:
   - A white-hot fireball with a burning trail drops steeply out of the sky, speeding up as it falls. It takes 1.8 s, up from 0.6 s, so you can see it come in.

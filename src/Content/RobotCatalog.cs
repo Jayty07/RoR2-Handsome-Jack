@@ -54,14 +54,16 @@ namespace HandsomeJack.Content
                 tint: new Color(1f, 0.35f, 0.2f), primary: JackSkills.ExpExplode, secondary: null, clearance: 2, limbs: false,
                 attack: m => Attack(m, SkillSlot.Primary, 4f, AISkillDriver.MovementType.ChaseMoveTarget, sprint: true));
 
-            Loader(RobotType.WarLoader, "WarLoader", hp: 320, dmg: 14 * k, speed: 2.5f, armor: 10, shield: 0, scale: 0.95f,
-                tint: new Color(0.55f, 0.6f, 0.65f), primary: JackSkills.RocketVolley, secondary: null, clearance: 3, limbs: true,
+            // Borderlands 2's WAR Loader (AIDef_LoaderWAR): stomp up close, eye blast at mid range, siege-mode railgun from afar.
+            var war = Loader(RobotType.WarLoader, "WarLoader", hp: 320, dmg: 14 * k, speed: 2.5f, armor: 10, shield: 0, scale: 0.95f,
+                tint: new Color(0.55f, 0.6f, 0.65f), primary: JackSkills.RocketVolley, secondary: JackSkills.LoaderEyeBlast, clearance: 3, limbs: true,
                 attack: m =>
                 {
-                    // WAR Loaders kite: back off when enemies get close, fire from range.
-                    Prefabs.Driver(m, "KiteAway", d => { d.maxDistance = 15f; d.movementType = AISkillDriver.MovementType.FleeMoveTarget; d.skillSlot = SkillSlot.Primary; });
-                    Attack(m, SkillSlot.Primary, 50f, AISkillDriver.MovementType.StrafeMovetarget);
-                });
+                    Stomp(m, SkillSlot.Utility);
+                    Ranged(m, "Siege", SkillSlot.Primary, 10.24f, 40.96f);
+                    Ranged(m, "EyeBlast", SkillSlot.Secondary, 5.12f, 30.72f);
+                }, grenade: false);
+            Prefabs.SetFamily(war.body, SkillSlot.Utility, Prefabs.Family("HJWarLoaderStomp", JackSkills.HeavySlam));
 
             var bul = Loader(RobotType.BulLoader, "BulLoader", hp: 500, dmg: 6 * k, speed: 2.2f, armor: 15, shield: 150, scale: 1.0f,
                 tint: new Color(0.3f, 0.45f, 0.9f), primary: JackSkills.BulShotgun, secondary: null, clearance: 4, limbs: true,
@@ -73,24 +75,27 @@ namespace HandsomeJack.Content
                 attack: m => Attack(m, SkillSlot.Primary, 30f, AISkillDriver.MovementType.StrafeMovetarget));
 
             // ---- Heavies ----
-            Loader(RobotType.BadassLoader, "BadassLoader", hp: 1200, dmg: 20 * k, speed: 2.6f, armor: 20, shield: 0, scale: 1.4f,
-                tint: new Color(0.9f, 0.55f, 0.1f), primary: JackSkills.Minigun, secondary: JackSkills.HeavySlam, clearance: 4, limbs: true,
+            // Borderlands 2's Badass Loader (AIDef_LoaderBadass): stomp, eye blast, back-pod rockets and siege-mode railgun.
+            var badass = Loader(RobotType.BadassLoader, "BadassLoader", hp: 1200, dmg: 20 * k, speed: 2.6f, armor: 20, shield: 0, scale: 1.4f,
+                tint: new Color(0.9f, 0.55f, 0.1f), primary: JackSkills.LoaderEyeBlast, secondary: JackSkills.HeavySlam, clearance: 4, limbs: true,
                 attack: m =>
                 {
-                    Attack(m, SkillSlot.Secondary, 8f, AISkillDriver.MovementType.ChaseMoveTarget, requireReady: true);
+                    Stomp(m, SkillSlot.Secondary);
                     Siege(m);
-                    Attack(m, SkillSlot.Primary, 40f, AISkillDriver.MovementType.StrafeMovetarget);
-                }, countsTowardCap: false);
+                    Ranged(m, "BackPod", SkillSlot.Special, 11f, 40f);
+                    Ranged(m, "EyeBlast", SkillSlot.Primary, 5.12f, 30.72f);
+                }, countsTowardCap: false, grenade: false);
+            Prefabs.SetFamily(badass.body, SkillSlot.Special, Prefabs.Family("HJBadassLoaderBackPod", JackSkills.LoaderBackPod));
 
             var superBadass = Loader(RobotType.SuperBadassLoader, "SuperBadassLoader", hp: 3000, dmg: 30 * k, speed: 3.0f, armor: 30, shield: 0, scale: 1.8f,
-                tint: new Color(0.85f, 0.15f, 0.15f), primary: JackSkills.Minigun, secondary: JackSkills.SuperHeavySlam, clearance: 5, limbs: true,
+                tint: new Color(0.85f, 0.15f, 0.15f), primary: JackSkills.LoaderEyeBlast, secondary: JackSkills.SuperHeavySlam, clearance: 5, limbs: true,
                 attack: m =>
                 {
-                    Attack(m, SkillSlot.Secondary, 9f, AISkillDriver.MovementType.ChaseMoveTarget, requireReady: true);
+                    // Borderlands 2's Super Badass Loader (AIDef_LoaderSuperBadass): stomp, its own eye blast, and a six-barrel siege.
+                    Stomp(m, SkillSlot.Secondary);
                     Siege(m);
-                    Attack(m, SkillSlot.Primary, 40f, AISkillDriver.MovementType.StrafeMovetarget);
-                }, countsTowardCap: false);
-            superBadass.body.AddComponent<HJHeavyRockets>();
+                    Ranged(m, "EyeBlast", SkillSlot.Primary, 5.12f, 30.72f);
+                }, countsTowardCap: false, grenade: false);
             // Badass and Super Badass Loaders plant into the same siege mode as the WAR Loader for their volley.
             foreach (var heavy in new[] { RobotType.BadassLoader, RobotType.SuperBadassLoader })
                 Prefabs.SetFamily(defs[heavy].body, SkillSlot.Utility, Prefabs.Family("HJ" + heavy + "Siege", JackSkills.SiegeVolley));
@@ -106,7 +111,7 @@ namespace HandsomeJack.Content
 
         private static RobotDef Loader(RobotType type, string name, float hp, float dmg, float speed, float armor, float shield,
             float scale, Color tint, SkillDef primary, SkillDef secondary, int clearance, bool limbs, Action<GameObject> attack,
-            bool countsTowardCap = true)
+            bool countsTowardCap = true, bool grenade = true)
         {
             var body = Prefabs.Clone(GolemBody, "HJ" + name + "Body");
             SetupBody(body, type, name, hp, dmg, speed, armor, shield, limbs, stationary: false);
@@ -123,15 +128,15 @@ namespace HandsomeJack.Content
             Prefabs.EnsureStateMachine(body, "Weapon");
             Prefabs.SetFamily(body, SkillSlot.Primary, Prefabs.Family("HJ" + name + "Primary", primary));
             if (secondary) Prefabs.SetFamily(body, SkillSlot.Secondary, Prefabs.Family("HJ" + name + "Secondary", secondary));
-            Prefabs.SetFamily(body, SkillSlot.Special, Prefabs.Family("HJ" + name + "Grenade", JackSkills.LoaderGrenade));
+            if (grenade) Prefabs.SetFamily(body, SkillSlot.Special, Prefabs.Family("HJ" + name + "Grenade", JackSkills.LoaderGrenade));
 
             var master = Prefabs.CloneMaster(GolemMaster, "HJ" + name + "Master", body);
             Prefabs.ClearDrivers(master);
             Prefabs.FastAim(master);
             master.AddComponent<HJRobotBrain>();
             Prefabs.LeashDriver(master);
-            // Every Loader lobs the occasional grenade (long cooldown, mid range, needs a clear line).
-            Prefabs.Driver(master, "Grenade", d =>
+            // Every regular Loader lobs the occasional grenade (long cooldown, mid range, needs a clear line).
+            if (grenade) Prefabs.Driver(master, "Grenade", d =>
             {
                 d.skillSlot = SkillSlot.Special; d.requireSkillReady = true;
                 d.minDistance = 8f; d.maxDistance = 35f;
@@ -351,14 +356,38 @@ namespace HandsomeJack.Content
         }
 
         /// <summary>Siege volley when it's ready and the target is at range (Borderlands 2 heavies plant and fire).</summary>
+        /// <summary>Borderlands 2's loader stomp: anything within 512 units.</summary>
+        private static void Stomp(GameObject master, SkillSlot slot)
+        {
+            Prefabs.Driver(master, "Stomp", d =>
+            {
+                d.skillSlot = slot; d.requireSkillReady = true;
+                d.maxDistance = 5.12f;
+                d.movementType = AISkillDriver.MovementType.ChaseMoveTarget;
+            });
+        }
+
+        /// <summary>A ranged attack used within Borderlands 2's range limits, strafing while it waits.</summary>
+        private static void Ranged(GameObject master, string name, SkillSlot slot, float min, float max)
+        {
+            Prefabs.Driver(master, name, d =>
+            {
+                d.skillSlot = slot; d.requireSkillReady = true;
+                d.minDistance = min; d.maxDistance = max;
+                d.movementType = AISkillDriver.MovementType.StrafeMovetarget;
+                d.selectionRequiresTargetLoS = true;
+                d.activationRequiresAimConfirmation = true;
+            });
+        }
+
         private static void Siege(GameObject master)
         {
             Prefabs.Driver(master, "Siege", d =>
             {
                 d.skillSlot = SkillSlot.Utility;
                 d.requireSkillReady = true;
-                d.minDistance = 12f;
-                d.maxDistance = 50f;
+                d.minDistance = 10.24f;   // Borderlands 2: 1024-4096 units
+                d.maxDistance = 40.96f;
                 d.movementType = AISkillDriver.MovementType.Stop;
                 d.selectionRequiresTargetLoS = true;
             });

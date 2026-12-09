@@ -36,6 +36,8 @@ namespace HandsomeJack.Content
             ContentAddition.AddEntityState<WeldLaser>(out _);
             ContentAddition.AddEntityState<ConstructorLaser>(out _);
             ContentAddition.AddEntityState<LoaderGrenade>(out _);
+            ContentAddition.AddEntityState<LoaderEyeBlast>(out _);
+            ContentAddition.AddEntityState<LoaderBackPod>(out _);
             ContentAddition.AddEntityState<ConstructorRockets>(out _);
             ContentAddition.AddEntityState<ConstructorNukes>(out _);
             ContentAddition.AddEntityState<ConstructorGroundBlast>(out _);

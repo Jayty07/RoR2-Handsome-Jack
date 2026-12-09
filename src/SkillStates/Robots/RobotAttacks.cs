@@ -164,20 +164,25 @@ namespace HandsomeJack.SkillStates.Robots
     }
 
     /// <summary>
-    /// WAR, Badass and Super Badass Loaders' siege mode, as in Borderlands 2:
+    /// WAR, Badass and Super Badass Loaders' siege mode, as in Borderlands 2 (Action_AttackLoop: Anim_LoaderWAR_ArmGun
+    /// Start, Loop x15, Stop; range 1024-4096 units):
     ///   1. the whole Siege_Start wind-up plays (no firing, can't move);
-    ///   2. 6 s planted in Siege_Idle firing the shoulder cannons: homing rockets at 100% every 0.5 s, alternating sides.
-    ///      It keeps firing whether or not its target dies, switching to any enemy nearby (60 m, line of sight), and keeps
-    ///      shelling the last spot if nothing's left;
+    ///   2. 15 rounds over 6 s from the shoulder guns. Each round is a railgun slug from every barrel (WAR and Badass: 2,
+    ///      R_/L_Gun_Barrel; Super Badass: 6, Gun_Barrel 1-3 on each side): Projectile_WARLoader, a fast (8000 units/s),
+    ///      straight, direct-hit incendiary slug, not a missile. It keeps firing whether or not its target dies, switching
+    ///      to any enemy nearby, and keeps shelling the last spot if nothing's left;
     ///   3. the whole Siege_End wind-down plays before it can move again.
     /// Nothing interrupts it once it starts.
     /// </summary>
     public class RocketVolley : RobotAttack
     {
-        public const float FireTime = 6f, ShotInterval = 0.5f, Range = 60f;
-        private static GameObject missile;
-        private float startLen, endLen, fireEnd, exitTime, nextShot, retarget;
-        private bool stomped, firing, standing, leftSide;
+        public const float FireTime = 6f, Range = 60f;
+        public const int Rounds = 15;
+        private static GameObject tracer, impact;
+        private float startLen, endLen, fireEnd, exitTime, nextShot, retarget, interval;
+        private bool stomped, firing, standing;
+        private int rounds, barrels;
+        private float slugDamage;
         private HurtBox target;
         private Vector3 lastAim;
 
@@ -189,9 +194,17 @@ namespace HandsomeJack.SkillStates.Robots
             endLen = player && player.Has("SiegeEnd") ? player.Length("SiegeEnd") : 0.8f;
             fireEnd = startLen + FireTime;
             exitTime = fireEnd + endLen;
+            interval = FireTime / Rounds;
+            bool super = RobotKind() == RobotType.SuperBadassLoader;
+            barrels = super ? 6 : 2;
+            slugDamage = super ? 0.22f : 0.35f;   // BL2 0.1 per slug; six barrels share the Super Badass's damage
             PlayRobotAnim("SiegeStart");
             Sound("Mon_Loader_WAR_Siege_PowerUp");
-            if (!missile) missile = LegacyResourcesAPI.Load<GameObject>("Prefabs/Projectiles/MissileProjectile");
+            if (!tracer)
+            {
+                tracer = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/Tracers/TracerToolbotRebar") ?? EntityStates.Commando.CommandoWeapon.FirePistol2.tracerEffectPrefab;
+                impact = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/ImpactEffects/ImpactToolbotRebar") ?? EntityStates.Commando.CommandoWeapon.FirePistol2.hitEffectPrefab;
+            }
             var ray = GetAimRay();
             lastAim = ray.origin + ray.direction * 30f;
             Plant();
@@ -239,6 +252,45 @@ namespace HandsomeJack.SkillStates.Robots
             return null;
         }
 
+        /// <summary>One round: a slug from every barrel, straight at the target with Borderlands 2's small aim error.</summary>
+        private void FireRound()
+        {
+            Sound("Mon_Loader_WAR_Cannon_Fire", "Play_commando_M1", 0.85f);
+            Sound("Mon_Ultimate_Bunker_Turret_Proj", null, 0.5f);
+            if (!isAuthority) return;
+            float size = Mathf.Max(1f, transform.localScale.x);
+            for (int i = 0; i < barrels; i++)
+            {
+                // Barrels on both shoulders; the Super Badass stacks three per side.
+                float side = (i % 2 == 0) ? 1f : -1f;
+                int row = i / 2;
+                var muzzle = characterBody.corePosition + Vector3.up * (1.3f + row * 0.25f) * size + transform.right * side * 0.8f * size;
+                var aim = lastAim + Random.insideUnitSphere * 1.28f;   // Error=128 units
+                var dir = aim - muzzle;
+                new BulletAttack
+                {
+                    owner = gameObject,
+                    weapon = gameObject,
+                    origin = muzzle,
+                    aimVector = dir.normalized,
+                    minSpread = 0f, maxSpread = 0f, bulletCount = 1,
+                    damage = damageStat * slugDamage,
+                    damageType = DamageType.IgniteOnHit,   // DmgType_Incendiary_Impact
+                    falloffModel = BulletAttack.FalloffModel.None,
+                    force = 300f,
+                    hitMask = LayerIndex.CommonMasks.bullet,
+                    isCrit = RollCrit(),
+                    maxDistance = Range + 10f,
+                    procCoefficient = 0.5f,
+                    radius = 0.4f,
+                    smartCollision = true,
+                    stopperMask = LayerIndex.world.mask,
+                    tracerEffectPrefab = tracer,
+                    hitEffectPrefab = impact
+                }.Fire();
+            }
+        }
+
         public override void FixedUpdate()
         {
             base.FixedUpdate();
@@ -259,19 +311,12 @@ namespace HandsomeJack.SkillStates.Robots
                     if (!target || !target.healthComponent || !target.healthComponent.alive) target = FindTarget();
                 }
                 if (target) lastAim = target.transform.position;
-                if (fixedAge >= nextShot && fixedAge < fireEnd)
+                if (rounds < Rounds && fixedAge >= nextShot && fixedAge < fireEnd)
                 {
-                    nextShot += ShotInterval / attackSpeedStat;
-                    leftSide = !leftSide;
-                    Sound("Mon_Loader_WAR_Cannon_Fire", "Play_commando_M2_grenade_beep", 0.8f);
-                    if (isAuthority && missile)
-                    {
-                        var size = transform.localScale.x;
-                        var muzzle = characterBody.corePosition + Vector3.up * 1.2f + transform.right * (leftSide ? -0.8f : 0.8f) * Mathf.Max(1f, size);
-                        var dir = ((lastAim - muzzle).normalized + Vector3.up * 0.5f + Random.insideUnitSphere * 0.12f).normalized;
-                        ProjectileManager.instance.FireProjectile(missile, muzzle, Util.QuaternionSafeLookRotation(dir),
-                            gameObject, damageStat * 1f, 0f, RollCrit(), DamageColorIndex.Default, target ? target.gameObject : null);
-                    }
+                    nextShot += interval / attackSpeedStat;
+                    rounds++;
+                    FireRound();
+                    if (rounds % 3 == 0) HJSounds.Play("Wep_Missile_Explode", lastAim, 0.55f);   // the slugs' impacts
                 }
             }
             Plant();
@@ -293,6 +338,122 @@ namespace HandsomeJack.SkillStates.Robots
 
         // Once planted it sees the whole sequence through.
         public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Frozen;
+    }
+
+    /// <summary>
+    /// WAR, Badass and Super Badass Loaders' eye blast (Anim_LoaderShared_EyeBlast / Anim_LoaderSuperBadass_EyeBlast,
+    /// range 512-3072 units): an electric ball from the eye, Projectile_Loader_EyeBlast: 4000 units/s, 256-unit shock
+    /// blast with a kick, 250%. Flies with Mon_Loader_Eye_Projectile and bursts with Mon_Loader_Eye_Attack_Explode.
+    /// </summary>
+    public class LoaderEyeBlast : RobotAttack
+    {
+        private float duration;
+        private bool fired;
+
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            duration = 0.9f / attackSpeedStat;
+            PlayRobotAnim("LaserStart", duration);
+            Sound("Mon_Loader_PwrUp_Eye");
+        }
+
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (!fired && fixedAge >= duration * 0.5f)
+            {
+                fired = true;
+                Sound("Mon_Loader_Eye_Attack_Fire", "Play_mage_m1_shoot");
+                if (isAuthority && LoaderProjectiles.EyeBlast)
+                {
+                    var ray = GetAimRay();
+                    float size = Mathf.Max(1f, transform.localScale.x);
+                    ProjectileManager.instance.FireProjectile(new FireProjectileInfo
+                    {
+                        projectilePrefab = LoaderProjectiles.EyeBlast,
+                        position = characterBody.corePosition + Vector3.up * 1.6f * size + ray.direction * 0.6f * size,
+                        rotation = Util.QuaternionSafeLookRotation(ray.direction),
+                        owner = gameObject,
+                        damage = damageStat * 2.5f,
+                        force = 3000f,
+                        crit = RollCrit(),
+                        useSpeedOverride = true,
+                        speedOverride = 40f
+                    });
+                }
+            }
+            if (isAuthority && fixedAge >= duration) outer.SetNextStateToMain();
+        }
+    }
+
+    /// <summary>
+    /// Badass Loader's back pods (Action_AttackLoop with the JET Loader's Anim_JETLoader_BackPod, 3 loops, range
+    /// 1100-4000 units): each loop throws a rocket from each pod straight at the target (Projectile_JetRocket, no homing),
+    /// with Mon_Loader_JET_Barrage_Fire.
+    /// </summary>
+    public class LoaderBackPod : RobotAttack
+    {
+        private const int Loops = 3;
+        private float interval, start;
+        private int fired;
+
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            interval = 0.45f / attackSpeedStat;
+            start = 0.35f / attackSpeedStat;
+            PlayRobotAnim("Throw", start + interval * Loops);
+            Sound("Mon_Loader_Spawn_Box");
+        }
+
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (fired < Loops && fixedAge >= start + interval * fired)
+            {
+                fired++;
+                Sound("Mon_Loader_JET_Barrage_Fire", "Play_commando_M2_grenade_throw");
+                if (isAuthority && LoaderProjectiles.JetRocket)
+                {
+                    float size = Mathf.Max(1f, transform.localScale.x);
+                    var ray = GetAimRay();
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        var pod = characterBody.corePosition + Vector3.up * 1.4f * size + transform.right * side * 0.9f * size;
+                        var aim = ray.origin + ray.direction * 30f + Random.insideUnitSphere * 1f;   // Error=100 units
+                        ProjectileManager.instance.FireProjectile(LoaderProjectiles.JetRocket, pod, Util.QuaternionSafeLookRotation(aim - pod),
+                            gameObject, damageStat * 1.2f, 300f, RollCrit());
+                    }
+                }
+            }
+            if (isAuthority && fixedAge >= start + interval * Loops + 0.4f / attackSpeedStat) outer.SetNextStateToMain();
+        }
+    }
+
+    /// <summary>Projectiles for the loaders' Borderlands 2 attacks, cloned from vanilla ones and given BL2 sounds.</summary>
+    public static class LoaderProjectiles
+    {
+        public static GameObject EyeBlast, JetRocket;
+
+        public static void Init()
+        {
+            EyeBlast = Modules.Prefabs.Clone("Prefabs/Projectiles/MageLightningboltBasic", "HJLoaderEyeBlast");
+            if (EyeBlast)
+            {
+                var ex = EyeBlast.GetComponent<ProjectileImpactExplosion>();
+                if (ex) ex.blastRadius = 2.56f;
+                var snd = EyeBlast.AddComponent<HJProjectileSound>();
+                snd.loopEvent = "Mon_Loader_Eye_Projectile"; snd.explodeEvent = "Mon_Loader_Eye_Attack_Explode";
+                R2API.ContentAddition.AddProjectile(EyeBlast);
+            }
+            JetRocket = Modules.Prefabs.Clone("Prefabs/Projectiles/ToolbotGrenadeLauncherProjectile", "HJLoaderJetRocket");
+            if (JetRocket)
+            {
+                JetRocket.AddComponent<HJProjectileSound>().explodeEvent = "Wep_Missile_Explode";
+                R2API.ContentAddition.AddProjectile(JetRocket);
+            }
+        }
     }
 
     /// <summary>Any Loader, now and then: lobs a grenade at its target (Borderlands 2's loader grenade throw, with its
