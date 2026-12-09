@@ -227,6 +227,9 @@ namespace HandsomeJack.Army
         {
             if (!JackConfig.ReducedEffects.Value)
                 HJEffects.Spawn(HJEffects.MoonshotWarning, ground, Tuning.MoonshotRadius);
+            // Borderlands 2's moonshot: a streak dropping steeply out of the sky, from a random side.
+            var from = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(25f, 45f);
+            HJMoonshotFx.SpawnFall(ground, ground + from + Vector3.up * 160f, Tuning.MoonshotWarning);
 
             yield return new WaitForSeconds(Tuning.MoonshotWarning);
             if (reserved) army.pendingCapSlots = Mathf.Max(0, army.pendingCapSlots - 1);
@@ -253,6 +256,7 @@ namespace HandsomeJack.Army
                     damageType = DamageType.Generic
                 }.Fire();
             }
+            HJMoonshotFx.SpawnImpact(ground, Tuning.MoonshotRadius);
             if (!JackConfig.ReducedEffects.Value)
                 HJEffects.Spawn(HJEffects.MoonshotImpact, ground, Tuning.MoonshotRadius);
 

@@ -31,8 +31,10 @@ namespace HandsomeJack.SkillStates.Robots
             // Borderlands 2: PopPointDef_OrbitalDrop plays the air brake and ground impact; PopPointDef_Digistruct the digistruct shot.
             if (moonshot)
             {
-                Runtime.HJSounds.Play("Map_DamTop_MoonShot_AirBreak", transform.position);
+                // The air break plays from the falling streak (HJMoonshotFall); the robot brings the ground impact
+                // and Borderlands 2's red-hot glow that cools over 10 s.
                 Runtime.HJSounds.PlayOr("Map_DamTop_MoonShot_Imp_Ground", gameObject, "Play_golem_spawn");
+                if (!gameObject.GetComponent<Army.HJMoonshotGlow>()) gameObject.AddComponent<Army.HJMoonshotGlow>();
             }
             else Runtime.HJSounds.PlayOr("FX_Digistruct_Shot", gameObject, "Play_engi_R_place");
             if (!PlayRuntimeArrival() && !PlayBl2Arrival() && moonshot) PlayAnimation("Body", "Spawn"); // placeholder model fallback

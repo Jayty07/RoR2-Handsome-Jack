@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.9
+- Moonshots look and sound like Borderlands 2's, rebuilt from its fast-travel textures (Moonshot_Fire, Moonshot_Huge, Moonshot_Trail_Dif) and its moonshot sounds:
+  - A white-hot fireball with a burning trail drops steeply out of the sky, speeding up as it falls. It takes 1.8 s, up from 0.6 s, so you can see it come in.
+  - BL2's full sound sequence plays over it: the launch, the distant whistle, the whoosh as it passes and the air break just before it lands.
+  - The landing has a white flash, a fire burst thrown outward, a ground shockwave and a light flash, with BL2's ground-impact sound.
+  - The robot then glows red-hot and cools off over 10 s, as in Borderlands 2.
+
 ## 0.2.8
 - Jack's run, backpedal, strafes and sprint are now Borderlands 2's own animations from his boss fight (Run_F, Run_B, Run_R, Run_L, sprint_F), replacing the hand-made ones.
 - Constructor Drop's cooldown is now 120 s, longer than the Constructor's 90 s stay, so a new one can't be called while the last is still building.

@@ -74,6 +74,7 @@ namespace HandsomeJack.Content
             SuperHeavySlam = Robot<R.SuperHeavySlam>("HJROBOT_SUPERHEAVYSLAM", 5f);
             WeldLaser = Robot<R.WeldLaser>("HJROBOT_WELDLASER", 0.25f);
             R.ConstructorProjectiles.Init();
+            Army.HJMoonshotFx.Init();
             LoaderGrenade = Robot<R.LoaderGrenade>("HJROBOT_LOADERGRENADE", 14f);
             ConstructorLaser = Robot<R.ConstructorLaser>("HJROBOT_CONSTRUCTORLASER", 2f);
             ConstructorRockets = Robot<R.ConstructorRockets>("HJROBOT_CONSTRUCTORROCKETS", 9f);

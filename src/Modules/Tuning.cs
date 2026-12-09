@@ -31,7 +31,7 @@ namespace HandsomeJack.Modules
         public const float CallLoaderRecharge = 8f, CallLoaderRange = 40f;
 
         // ---- Moonbase shots and digistruct (How robots arrive) ----
-        public const float MoonshotDamage = 3f, MoonshotRadius = 6f, MoonshotWarning = 0.6f, MoonshotStandUp = 1.75f;  // long enough for BL2's unfold animation
+        public const float MoonshotDamage = 3f, MoonshotRadius = 6f, MoonshotWarning = 1.8f, // the fall from the sky MoonshotStandUp = 1.75f;  // long enough for BL2's unfold animation
         public const float ConstructorDigistructTime = 3f, QuickDigistructTime = 0.4f;
 
         // ---- Surveyor Swarm (alt secondary) ----
