@@ -123,12 +123,21 @@ namespace HandsomeJack.Content
             Prefabs.EnsureStateMachine(body, "Weapon");
             Prefabs.SetFamily(body, SkillSlot.Primary, Prefabs.Family("HJ" + name + "Primary", primary));
             if (secondary) Prefabs.SetFamily(body, SkillSlot.Secondary, Prefabs.Family("HJ" + name + "Secondary", secondary));
+            Prefabs.SetFamily(body, SkillSlot.Special, Prefabs.Family("HJ" + name + "Grenade", JackSkills.LoaderGrenade));
 
             var master = Prefabs.CloneMaster(GolemMaster, "HJ" + name + "Master", body);
             Prefabs.ClearDrivers(master);
             Prefabs.FastAim(master);
             master.AddComponent<HJRobotBrain>();
             Prefabs.LeashDriver(master);
+            // Every Loader lobs the occasional grenade (long cooldown, mid range, needs a clear line).
+            Prefabs.Driver(master, "Grenade", d =>
+            {
+                d.skillSlot = SkillSlot.Special; d.requireSkillReady = true;
+                d.minDistance = 8f; d.maxDistance = 35f;
+                d.movementType = AISkillDriver.MovementType.Stop;
+                d.selectionRequiresTargetLoS = true;
+            });
             attack(master);
             Prefabs.FollowDrivers(master);
 

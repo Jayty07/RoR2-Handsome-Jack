@@ -4,6 +4,8 @@
 - Jack's run, backpedal, strafes and sprint are now Borderlands 2's own animations from his boss fight (Run_F, Run_B, Run_R, Run_L, sprint_F), replacing the hand-made ones.
 - Constructor Drop's cooldown is now 120 s, longer than the Constructor's 90 s stay, so a new one can't be called while the last is still building.
 - When a Constructor's time is up it no longer vanishes mid-animation. It starts nothing new, finishes its current nuke sequence, rocket volley, ground blast, laser or build, then leaves.
+- Loaders now throw the occasional grenade at their target, using Borderlands 2's loader throw animation and grenade sound.
+- Loader and Constructor voice lines are timed per robot. When a squad engages together, only about half of them speak, each after its own short random delay, and in long fights each one speaks again on its own 8-20 s schedule.
 - Fixed Jack's mask not showing. Models with more than one material now get one renderer per material, because the game only draws one material per renderer on characters.
 - Their playback speed follows Jack's real ground speed, measured from each cycle's planted feet, so his feet stay on the ground. It's capped at 2x so the legs don't blur. Diagonal movement blends the cycles at one shared rate so the feet stay in step.
 

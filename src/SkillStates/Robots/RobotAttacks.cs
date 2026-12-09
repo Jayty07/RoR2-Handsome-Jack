@@ -295,6 +295,46 @@ namespace HandsomeJack.SkillStates.Robots
         public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Frozen;
     }
 
+    /// <summary>Any Loader, now and then: lobs a grenade at its target (Borderlands 2's loader grenade throw, with its
+    /// Throw animation and Mon_Loader_Grenade_Throw sound). 250% blast, arced to land near the target.</summary>
+    public class LoaderGrenade : RobotAttack
+    {
+        private static GameObject grenade;
+        private float duration;
+        private bool thrown;
+
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            duration = 1.1f / attackSpeedStat;
+            PlayRobotAnim("Throw", duration);
+            if (!grenade) grenade = LegacyResourcesAPI.Load<GameObject>("Prefabs/Projectiles/CommandoGrenadeProjectile");
+        }
+
+        public override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            if (!thrown && fixedAge >= duration * 0.45f)
+            {
+                thrown = true;
+                Sound("Mon_Loader_Grenade_Throw", "Play_commando_M2_grenade_throw");
+                if (isAuthority && grenade)
+                {
+                    var ray = GetAimRay();
+                    var size = Mathf.Max(1f, transform.localScale.x);
+                    var from = characterBody.corePosition + Vector3.up * 1.4f * size + transform.right * 0.5f * size;
+                    // Aim a lob: pitch the throw up, more for far targets.
+                    var dir = ray.direction; var flat = new Vector3(dir.x, 0f, dir.z).normalized;
+                    float lift = Mathf.Clamp(0.35f + Mathf.Max(0f, -dir.y), 0.35f, 0.9f);
+                    var throwDir = (flat + Vector3.up * lift + dir * 0.3f).normalized;
+                    ProjectileManager.instance.FireProjectile(grenade, from, Util.QuaternionSafeLookRotation(throwDir),
+                        gameObject, damageStat * 2.5f, 400f, RollCrit());
+                }
+            }
+            if (isAuthority && fixedAge >= duration) outer.SetNextStateToMain();
+        }
+    }
+
     /// <summary>BUL Loader: short-range shotgun, 6 pellets at 60%.</summary>
     public class BulShotgun : RobotAttack
     {

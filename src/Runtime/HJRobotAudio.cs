@@ -25,6 +25,7 @@ namespace HandsomeJack.Runtime
         private CharacterBody body;
         private HealthComponent health;
         private float lastHealth = -1f, sparkCooldown, aggroCooldown, beamTimer;
+        private float barkDelay = -1f, combatTimer, chatterTimer;
         private bool critPlayed, dead;
         private AudioSource engine, beam, scrape;
         private string beamStop;
@@ -52,13 +53,41 @@ namespace HandsomeJack.Runtime
             HJSounds.Stop(ref engine); HJSounds.Stop(ref beam); HJSounds.Stop(ref scrape);
         }
 
-        /// <summary>Called when an attack starts: Borderlands 2 robots bark when they engage.</summary>
+        /// <summary>
+        /// Called when an attack starts: Borderlands 2 robots bark when they engage. Each robot keeps its own timing so a
+        /// squad that engages together doesn't speak in chorus: about half of them bark, each after its own short random
+        /// delay, and in a long fight each one barks again on its own random 8-20 s schedule.
+        /// </summary>
         public void Engage()
         {
-            if (aggroCooldown > 0f || !robot) return;
-            aggroCooldown = 12f;
+            if (!robot) return;
+            combatTimer = 6f;
+            if (aggroCooldown > 0f || barkDelay >= 0f) return;
+            aggroCooldown = Random.Range(10f, 22f);
+            if (Random.value > 0.5f) return;
+            barkDelay = Random.Range(0.15f, 2.5f);
+            if (chatterTimer <= 0f) chatterTimer = Random.Range(8f, 20f);
+        }
+
+        private void Bark()
+        {
+            if (!robot || dead) return;
             if (IsLoader) HJSounds.Play("Mon_Loader_Vox_Aggro", transform, 0.9f);
             else if (robot.type.IsConstructor()) HJSounds.Play(Random.value < 0.5f ? "Mon_Constructor_Vox_Prep1" : "Mon_Constructor_Vox_Prep2", transform, 1f);
+        }
+
+        private void TickBarks(float dt)
+        {
+            if (barkDelay >= 0f && (barkDelay -= dt) < 0f) Bark();
+            if (combatTimer > 0f)
+            {
+                combatTimer -= dt;
+                if ((chatterTimer -= dt) <= 0f)
+                {
+                    chatterTimer = Random.Range(8f, 20f);
+                    if (barkDelay < 0f) barkDelay = Random.Range(0f, 1.5f);
+                }
+            }
         }
 
         /// <summary>Keep a beam loop alive for a moment; it stops (with its stop sound) when no longer refreshed.</summary>
@@ -74,6 +103,7 @@ namespace HandsomeJack.Runtime
             if (dead || !health) return;
             float dt = Time.deltaTime;
             sparkCooldown -= dt; aggroCooldown -= dt;
+            TickBarks(dt);
 
             if (beam && (beamTimer -= dt) <= 0f)
             {
