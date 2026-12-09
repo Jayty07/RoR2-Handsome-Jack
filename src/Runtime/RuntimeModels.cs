@@ -304,42 +304,57 @@ namespace HandsomeJack.Runtime
                 mats.Add(mi >= 0 && mi < materials.Count ? materials[mi] : materials.FirstOrDefault());
             }
 
-            var mesh = new Mesh { name = MiniJson.Str(meshJson, "name") ?? host.name };
-            if (verts.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            mesh.SetVertices(verts);
-            if (norms.Count == verts.Count) mesh.SetNormals(norms);
-            if (uvs.Count == verts.Count) mesh.SetUVs(0, uvs);
-            mesh.subMeshCount = subs.Count;
-            for (int i = 0; i < subs.Count; i++) mesh.SetTriangles(subs[i], i, false);
-            if (norms.Count != verts.Count) mesh.RecalculateNormals();
-            if (uvs.Count == verts.Count) mesh.RecalculateTangents();
-            mesh.RecalculateBounds();
-
-            if (!skinned)
+            // One renderer per material. Risk of Rain 2's CharacterModel re-applies a single material to each renderer
+            // every frame, so a second material slot on the same renderer (Jack's mask) would never draw.
+            Transform[] joints = null; Matrix4x4[] binds = null; BoneWeight[] boneWeights = null;
+            if (skinned)
             {
-                host.AddComponent<MeshFilter>().sharedMesh = mesh;
-                host.AddComponent<MeshRenderer>().sharedMaterials = mats.ToArray();
-                return;
+                var skin = glb.List("skins")[skinIndex];
+                joints = MiniJson.Arr(skin, "joints").Select(o => gos[(int)(double)o].transform).ToArray();
+                var ibm = glb.Floats(MiniJson.Int(skin, "inverseBindMatrices"));
+                binds = new Matrix4x4[joints.Length];
+                for (int i = 0; i < joints.Length; i++) binds[i] = M(ibm, i * 16);
+                boneWeights = weights.ToArray();
             }
+            string baseName = MiniJson.Str(meshJson, "name") ?? host.name;
+            for (int k = 0; k < subs.Count; k++)
+            {
+                var mesh = new Mesh { name = subs.Count > 1 ? baseName + "_" + k : baseName };
+                if (verts.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.SetVertices(verts);
+                if (norms.Count == verts.Count) mesh.SetNormals(norms);
+                if (uvs.Count == verts.Count) mesh.SetUVs(0, uvs);
+                mesh.subMeshCount = 1;
+                mesh.SetTriangles(subs[k], 0, false);
+                if (norms.Count != verts.Count) mesh.RecalculateNormals();
+                if (uvs.Count == verts.Count) mesh.RecalculateTangents();
+                mesh.RecalculateBounds();
 
-            var skin = glb.List("skins")[skinIndex];
-            var joints = MiniJson.Arr(skin, "joints").Select(o => gos[(int)(double)o].transform).ToArray();
-            var ibm = glb.Floats(MiniJson.Int(skin, "inverseBindMatrices"));
-            var binds = new Matrix4x4[joints.Length];
-            for (int i = 0; i < joints.Length; i++) binds[i] = M(ibm, i * 16);
-            mesh.boneWeights = weights.ToArray();
-            mesh.bindposes = binds;
-
-            var smr = host.AddComponent<SkinnedMeshRenderer>();
-            smr.sharedMesh = mesh;
-            smr.bones = joints;
-            smr.rootBone = root;
-            smr.sharedMaterials = mats.ToArray();
-            smr.updateWhenOffscreen = false;
-            var b = mesh.bounds;
-            b.Expand(b.size.magnitude * 0.6f);
-            smr.localBounds = b;
-            smr.quality = SkinQuality.Bone4;
+                var target = host;
+                if (k > 0)
+                {
+                    target = new GameObject(host.name + "_" + (mats[k] ? mats[k].name : k.ToString()));
+                    target.transform.SetParent(host.transform, false);
+                }
+                if (!skinned)
+                {
+                    target.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    target.AddComponent<MeshRenderer>().sharedMaterial = mats[k];
+                    continue;
+                }
+                mesh.boneWeights = boneWeights;
+                mesh.bindposes = binds;
+                var smr = target.AddComponent<SkinnedMeshRenderer>();
+                smr.sharedMesh = mesh;
+                smr.bones = joints;
+                smr.rootBone = root;
+                smr.sharedMaterial = mats[k];
+                smr.updateWhenOffscreen = false;
+                var b = mesh.bounds;
+                b.Expand(b.size.magnitude * 0.6f);
+                smr.localBounds = b;
+                smr.quality = SkinQuality.Bone4;
+            }
         }
 
         private static HJClip BuildClip(Glb glb, object anim, List<object> nodes)
