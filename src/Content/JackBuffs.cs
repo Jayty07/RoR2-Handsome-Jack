@@ -15,6 +15,8 @@ namespace HandsomeJack.Content
         public static BuffDef FastTravelShield;
         /// <summary>Hidden. Marks Constructor builds so clients can leave them out of the cap count.</summary>
         public static BuffDef ConstructorBuild;
+        /// <summary>Hidden. A BUL Loader whose riot shield has been shot off.</summary>
+        public static BuffDef BulShieldBroken;
 
         public static DamageAPI.ModdedDamageType MarkDamage;
 
@@ -26,6 +28,7 @@ namespace HandsomeJack.Content
             ArmLost = Make("HJArmLost", new Color(0.5f, 0.5f, 0.5f), debuff: true);
             FastTravelShield = Make("HJFastTravelShield", new Color(0.4f, 0.8f, 1f));
             ConstructorBuild = Make("HJConstructorBuild", Color.white, hidden: true);
+            BulShieldBroken = Make("HJBulShieldBroken", Color.white, hidden: true);
 
             MarkDamage = DamageAPI.ReserveDamageType();
 

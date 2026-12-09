@@ -87,6 +87,7 @@ namespace HandsomeJack.Content
                 tint: new Color(0.3f, 0.45f, 0.9f), primary: JackSkills.BulShotgun, secondary: null, clearance: 4, limbs: true,
                 attack: m => Attack(m, SkillSlot.Primary, 15f, AISkillDriver.MovementType.ChaseMoveTarget));
             AddTaunt(bul.body, Tuning.BulTauntRadius, Tuning.BulTauntInterval);
+            bul.body.AddComponent<HJBulShield>();   // Borderlands 2's riot shield
 
             Loader(RobotType.IonLoader, "IonLoader", hp: 220, dmg: 10 * k, speed: 2.0f, armor: 0, shield: 0, scale: 0.8f,
                 tint: new Color(0.35f, 0.9f, 1f), primary: JackSkills.IonBolt, secondary: null, clearance: 5, limbs: true,
