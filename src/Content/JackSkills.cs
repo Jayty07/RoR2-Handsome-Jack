@@ -17,7 +17,7 @@ namespace HandsomeJack.Content
         public static Sprite PassiveIcon;
 
         // Robots
-        public static SkillDef LoaderGrenade, LoaderEyeBlast, LoaderBackPod, SiegeVolley, ConstructorLaser, ConstructorRockets, ConstructorNukes, ConstructorGroundBlast;
+        public static SkillDef LoaderGrenade, LoaderEyeBlast, LoaderBackPod, ExpLeap, SaturnGuns, SaturnStomp, SaturnMissiles, SaturnSurveyors, SiegeVolley, ConstructorLaser, ConstructorRockets, ConstructorNukes, ConstructorGroundBlast;
         public static SkillDef RifleBurst, ExpExplode, RocketVolley, BulShotgun, IonBolt, Minigun, HeavySlam, SuperHeavySlam, WeldLaser, ArmlessSwipe;
 
         public static void Init()
@@ -79,6 +79,11 @@ namespace HandsomeJack.Content
             R.LoaderProjectiles.Init();
             LoaderEyeBlast = Robot<R.LoaderEyeBlast>("HJROBOT_LOADEREYEBLAST", 3f);
             LoaderBackPod = Robot<R.LoaderBackPod>("HJROBOT_LOADERBACKPOD", 10f);
+            ExpLeap = Robot<R.ExpLeap>("HJROBOT_EXPLEAP", 4f);
+            SaturnGuns = Robot<R.SaturnGuns>("HJROBOT_SATURNGUNS", 8f);
+            SaturnStomp = Robot<R.SaturnStomp>("HJROBOT_SATURNSTOMP", 6f);
+            SaturnMissiles = Robot<R.SaturnMissiles>("HJROBOT_SATURNMISSILES", 14f);
+            SaturnSurveyors = Robot<R.SaturnSurveyors>("HJROBOT_SATURNSURVEYORS", 20f);
             ConstructorLaser = Robot<R.ConstructorLaser>("HJROBOT_CONSTRUCTORLASER", 2f);
             ConstructorRockets = Robot<R.ConstructorRockets>("HJROBOT_CONSTRUCTORROCKETS", 9f);
             ConstructorNukes = Robot<R.ConstructorNukes>("HJROBOT_CONSTRUCTORNUKES", 50f); // the launch sequence alone is 24-34 s

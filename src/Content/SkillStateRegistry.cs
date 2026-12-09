@@ -38,6 +38,11 @@ namespace HandsomeJack.Content
             ContentAddition.AddEntityState<LoaderGrenade>(out _);
             ContentAddition.AddEntityState<LoaderEyeBlast>(out _);
             ContentAddition.AddEntityState<LoaderBackPod>(out _);
+            ContentAddition.AddEntityState<ExpLeap>(out _);
+            ContentAddition.AddEntityState<SaturnGuns>(out _);
+            ContentAddition.AddEntityState<SaturnStomp>(out _);
+            ContentAddition.AddEntityState<SaturnMissiles>(out _);
+            ContentAddition.AddEntityState<SaturnSurveyors>(out _);
             ContentAddition.AddEntityState<ConstructorRockets>(out _);
             ContentAddition.AddEntityState<ConstructorNukes>(out _);
             ContentAddition.AddEntityState<ConstructorGroundBlast>(out _);

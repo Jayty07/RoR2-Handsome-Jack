@@ -7,6 +7,15 @@
   - **Stomp** hits anything within 5 m.
   - **Back pods** (Badass only, borrowed from the JET Loader as in BL2): three volleys of two rockets thrown straight at the target, 11-40 m, with BL2's barrage sound.
 - These three no longer throw grenades. The regular loaders still do.
+- Only EXP Loaders sprint, at Borderlands 2's 3x suicide sprint. They now use BL2's EXP AI: sprint at the target, leap at it in a 45-degree arc from up to 10 m, and explode within about 4 m, including where they land.
+- The bigger the loader, the slower it moves: GUN and EXP 2.5 m/s, BUL 2.4, WAR 2.3, Badass 2.25, Super Badass 2.15, ION and Saturn 2.0 (BL2's speeds).
+- **Saturn**, a secret robot. After the second loop, any Call Loader has a small chance (4%) to moonshot in Saturn instead, one at a time, without using a slot. He's built from BL2's own definition: the loader body at 5x scale (about 10.5 m tall) with his giant shoulder guns, armour and back pods. He moves at BL2's 2 m/s, so his walk cycle plays slowly to match his huge strides. His BL2 attacks:
+  - **Stomp**: a huge slam within 10 m.
+  - **Arm guns**: 4-16 rounds of heavy shells from both shoulder guns, bursting where they land.
+  - **Rocket barrage**: 4-16 volleys of four rockets at targets 20-40 m away.
+  - **Surveyor launchers**: either digistructs Surveyors that fight beside him (up to 6, which break down when he dies) or launches homing Surveyor bombs.
+
+  His three planted attacks use BL2's giant siege wind-up at half speed, so they start slowly, and he can't move until they finish.
 
 ## 0.2.9
 - Moonshots look and sound like Borderlands 2's, rebuilt from its fast-travel textures (Moonshot_Fire, Moonshot_Huge, Moonshot_Trail_Dif) and its moonshot sounds:

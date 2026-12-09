@@ -271,6 +271,14 @@ namespace HandsomeJack.Army
             var army = GetOrCreate(jack.master);
             if (army == null || army.FreeSlots <= 0) return;
             var type = RollPool(Tuning.Clearance(Tuning.StageNumber), includeSurveyor: false);
+            // Secret: after the second loop, a summon now and then brings Saturn down instead (one at a time; he doesn't
+            // take a slot).
+            if (Run.instance && Run.instance.loopClearCount >= 2 && Random.value < Tuning.SaturnChance
+                && !army.robots.Any(r => r != null && r.type == RobotType.Saturn && r.master))
+            {
+                Moonshot(army, RobotType.Saturn, ground, Tuning.MoonshotDamage * 3f);
+                return;
+            }
             Moonshot(army, type, ground, Tuning.MoonshotDamage);
         }
 

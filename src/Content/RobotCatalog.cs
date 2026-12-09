@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using HandsomeJack.Components;
@@ -9,7 +10,7 @@ using UnityEngine;
 
 namespace HandsomeJack.Content
 {
-    public enum RobotType { GunLoader, ExpLoader, WarLoader, BulLoader, IonLoader, Surveyor, DigiJack, BadassLoader, SuperBadassLoader, Constructor, BadassConstructor }
+    public enum RobotType { GunLoader, ExpLoader, WarLoader, BulLoader, IonLoader, Surveyor, DigiJack, BadassLoader, SuperBadassLoader, Constructor, BadassConstructor, Saturn }
 
     public static class RobotTypes
     {
@@ -46,16 +47,33 @@ namespace HandsomeJack.Content
             float k = JackConfig.RobotDamageCoefficient.Value;
 
             // ---- Loaders (Golem placeholder) ----
-            Loader(RobotType.GunLoader, "GunLoader", hp: 160, dmg: 8 * k, speed: 2.0f, armor: 0, shield: 0, scale: 0.75f,
+            Loader(RobotType.GunLoader, "GunLoader", hp: 160, dmg: 8 * k, speed: 2.5f, armor: 0, shield: 0, scale: 0.75f,
                 tint: HyperionYellow, primary: JackSkills.RifleBurst, secondary: null, clearance: 1, limbs: true,
                 attack: m => Attack(m, SkillSlot.Primary, 35f, AISkillDriver.MovementType.StrafeMovetarget));
 
-            Loader(RobotType.ExpLoader, "ExpLoader", hp: 80, dmg: 10 * k, speed: 2.0f, armor: 0, shield: 0, scale: 0.6f,
-                tint: new Color(1f, 0.35f, 0.2f), primary: JackSkills.ExpExplode, secondary: null, clearance: 2, limbs: false,
-                attack: m => Attack(m, SkillSlot.Primary, 4f, AISkillDriver.MovementType.ChaseMoveTarget, sprint: true));
+            Loader(RobotType.ExpLoader, "ExpLoader", hp: 80, dmg: 10 * k, speed: 2.5f, armor: 0, shield: 0, scale: 0.6f,
+                tint: new Color(1f, 0.35f, 0.2f), primary: JackSkills.ExpExplode, secondary: JackSkills.ExpLeap, clearance: 2, limbs: false,
+                attack: m =>
+                {
+                    // Borderlands 2's EXP Loader (AIDef_LoaderEXP): explode within 386 units, leap at the target within
+                    // 1024 units (45-degree arc), and sprint at it the rest of the time.
+                    Attack(m, SkillSlot.Primary, 3.86f, AISkillDriver.MovementType.ChaseMoveTarget, sprint: true);
+                    Prefabs.Driver(m, "Leap", d =>
+                    {
+                        d.skillSlot = SkillSlot.Secondary; d.requireSkillReady = true;
+                        d.minDistance = 3.86f; d.maxDistance = 10.24f;
+                        d.movementType = AISkillDriver.MovementType.ChaseMoveTarget; d.shouldSprint = true;
+                        d.selectionRequiresTargetLoS = true;
+                    });
+                    Prefabs.Driver(m, "SuicideSprint", d =>
+                    {
+                        d.skillSlot = SkillSlot.None; d.minDistance = 3.86f;
+                        d.movementType = AISkillDriver.MovementType.ChaseMoveTarget; d.shouldSprint = true;
+                    });
+                });
 
             // Borderlands 2's WAR Loader (AIDef_LoaderWAR): stomp up close, eye blast at mid range, siege-mode railgun from afar.
-            var war = Loader(RobotType.WarLoader, "WarLoader", hp: 320, dmg: 14 * k, speed: 2.5f, armor: 10, shield: 0, scale: 0.95f,
+            var war = Loader(RobotType.WarLoader, "WarLoader", hp: 320, dmg: 14 * k, speed: 2.3f, armor: 10, shield: 0, scale: 0.95f,
                 tint: new Color(0.55f, 0.6f, 0.65f), primary: JackSkills.RocketVolley, secondary: JackSkills.LoaderEyeBlast, clearance: 3, limbs: true,
                 attack: m =>
                 {
@@ -65,7 +83,7 @@ namespace HandsomeJack.Content
                 }, grenade: false);
             Prefabs.SetFamily(war.body, SkillSlot.Utility, Prefabs.Family("HJWarLoaderStomp", JackSkills.HeavySlam));
 
-            var bul = Loader(RobotType.BulLoader, "BulLoader", hp: 500, dmg: 6 * k, speed: 2.2f, armor: 15, shield: 150, scale: 1.0f,
+            var bul = Loader(RobotType.BulLoader, "BulLoader", hp: 500, dmg: 6 * k, speed: 2.4f, armor: 15, shield: 150, scale: 1.0f,
                 tint: new Color(0.3f, 0.45f, 0.9f), primary: JackSkills.BulShotgun, secondary: null, clearance: 4, limbs: true,
                 attack: m => Attack(m, SkillSlot.Primary, 15f, AISkillDriver.MovementType.ChaseMoveTarget));
             AddTaunt(bul.body, Tuning.BulTauntRadius, Tuning.BulTauntInterval);
@@ -76,7 +94,7 @@ namespace HandsomeJack.Content
 
             // ---- Heavies ----
             // Borderlands 2's Badass Loader (AIDef_LoaderBadass): stomp, eye blast, back-pod rockets and siege-mode railgun.
-            var badass = Loader(RobotType.BadassLoader, "BadassLoader", hp: 1200, dmg: 20 * k, speed: 2.6f, armor: 20, shield: 0, scale: 1.4f,
+            var badass = Loader(RobotType.BadassLoader, "BadassLoader", hp: 1200, dmg: 20 * k, speed: 2.25f, armor: 20, shield: 0, scale: 1.4f,
                 tint: new Color(0.9f, 0.55f, 0.1f), primary: JackSkills.LoaderEyeBlast, secondary: JackSkills.HeavySlam, clearance: 4, limbs: true,
                 attack: m =>
                 {
@@ -87,7 +105,7 @@ namespace HandsomeJack.Content
                 }, countsTowardCap: false, grenade: false);
             Prefabs.SetFamily(badass.body, SkillSlot.Special, Prefabs.Family("HJBadassLoaderBackPod", JackSkills.LoaderBackPod));
 
-            var superBadass = Loader(RobotType.SuperBadassLoader, "SuperBadassLoader", hp: 3000, dmg: 30 * k, speed: 3.0f, armor: 30, shield: 0, scale: 1.8f,
+            var superBadass = Loader(RobotType.SuperBadassLoader, "SuperBadassLoader", hp: 3000, dmg: 30 * k, speed: 2.15f, armor: 30, shield: 0, scale: 1.8f,
                 tint: new Color(0.85f, 0.15f, 0.15f), primary: JackSkills.LoaderEyeBlast, secondary: JackSkills.SuperHeavySlam, clearance: 5, limbs: true,
                 attack: m =>
                 {
@@ -99,6 +117,22 @@ namespace HandsomeJack.Content
             // Badass and Super Badass Loaders plant into the same siege mode as the WAR Loader for their volley.
             foreach (var heavy in new[] { RobotType.BadassLoader, RobotType.SuperBadassLoader })
                 Prefabs.SetFamily(defs[heavy].body, SkillSlot.Utility, Prefabs.Family("HJ" + heavy + "Siege", JackSkills.SiegeVolley));
+
+            // Saturn (GD_LoaderUltimateBadass, "LoaderGiant"): the loader body at 5x scale with giant shoulder guns.
+            // Secret: only rolls after the second loop. Borderlands 2 ground speed 200 units/s.
+            var saturn = Loader(RobotType.Saturn, "Saturn", hp: 9000, dmg: 40 * k, speed: 2.0f, armor: 40, shield: 0, scale: 5f,
+                tint: new Color(0.25f, 0.25f, 0.3f), primary: JackSkills.SaturnGuns, secondary: JackSkills.SaturnStomp, clearance: 99, limbs: false,
+                attack: m =>
+                {
+                    Stomp(m, SkillSlot.Secondary);
+                    var stomp = m.GetComponents<AISkillDriver>().Last(); stomp.maxDistance = 10.24f;   // BL2: 1024 units for Saturn
+                    Ranged(m, "Missiles", SkillSlot.Utility, 20f, 40f);
+                    Ranged(m, "Surveyors", SkillSlot.Special, 10.24f, 40.96f);
+                    Ranged(m, "ArmGuns", SkillSlot.Primary, 10.24f, 40.96f);
+                }, countsTowardCap: false, grenade: false);
+            Prefabs.SetFamily(saturn.body, SkillSlot.Utility, Prefabs.Family("HJSaturnMissiles", JackSkills.SaturnMissiles));
+            Prefabs.SetFamily(saturn.body, SkillSlot.Special, Prefabs.Family("HJSaturnSurveyors", JackSkills.SaturnSurveyors));
+            saturn.body.AddComponent<HJSaturnController>();
 
             BuildSurveyor(k);
             BuildConstructor(k, RobotType.Constructor, "Constructor", "mdlHJConstructor", hp: 1500, dmg: 4 * k);
@@ -314,7 +348,8 @@ namespace HandsomeJack.Content
             // AI's move input is ignored. Our models have no Unity animator, so with this on the robots never move.
             cb.rootMotionInMainState = false;
             // Borderlands 2 loaders sprint at about 2.4x their run (4.8 vs 2.0 m/s in their own animations).
-            if (type.IsLoader()) cb.sprintingSpeedMultiplier = 2.4f;
+            // Only the EXP Loader sprints (Borderlands 2's suicide sprint: the shared loader sprint stance, 3x).
+            cb.sprintingSpeedMultiplier = type == RobotType.ExpLoader ? 3f : 1f;
             var dir = body.GetComponent<CharacterDirection>();
             if (dir) dir.driveFromRootRotation = false;
             cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical; // lets drone items such as Spare Drone Parts apply (verify in game)
@@ -418,7 +453,7 @@ namespace HandsomeJack.Content
         private static readonly Dictionary<string, (float h, float r)> ModelHurtBoxes = new Dictionary<string, (float, float)>
         {
             { "GunLoader", (2.1f, 0.55f) }, { "ExpLoader", (2.1f, 0.55f) }, { "WarLoader", (2.65f, 0.7f) }, { "BulLoader", (2.3f, 0.6f) },
-            { "IonLoader", (2.1f, 0.55f) }, { "BadassLoader", (2.75f, 0.75f) }, { "SuperBadassLoader", (3.15f, 0.85f) },
+            { "IonLoader", (2.1f, 0.55f) }, { "BadassLoader", (2.75f, 0.75f) }, { "SuperBadassLoader", (3.15f, 0.85f) }, { "Saturn", (10.5f, 2.75f) },
             { "Surveyor", (0.6f, 0.7f) }, { "Constructor", (4.5f, 1.6f) }, { "BadassConstructor", (9f, 3.2f) },
         };
         private static (float h, float r) HurtBox(string name, float h, float r) =>
