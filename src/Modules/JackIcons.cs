@@ -5,8 +5,9 @@ using UnityEngine;
 namespace HandsomeJack.Modules
 {
     /// <summary>
-    /// Body portrait icons (character select, ally health bars, kill feed), loaded from icon_*.png in the plugin folder.
-    /// The set is original emblem art: one badge style, a colour and symbol per robot type, and a gold monogram for Jack.
+    /// Optional custom body portraits (character select, ally health bars, kill feed). Drop a square PNG named
+    /// portrait_&lt;Name&gt;.png into the plugin folder (portrait_HandsomeJack.png, portrait_GunLoader.png, portrait_Saturn.png ...)
+    /// to use it; without one the body keeps its default portrait.
     /// </summary>
     internal static class JackIcons
     {
@@ -15,14 +16,13 @@ namespace HandsomeJack.Modules
         public static Texture2D Get(string name)
         {
             if (cache.TryGetValue(name, out var t)) return t;
-            var path = PluginFiles.Find("icon_" + name + ".png");
+            var path = PluginFiles.Find("portrait_" + name + ".png");
             t = null;
             if (path != null)
             {
-                t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "icon_" + name, wrapMode = TextureWrapMode.Clamp };
+                t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "portrait_" + name, wrapMode = TextureWrapMode.Clamp };
                 if (!ImageConversion.LoadImage(t, System.IO.File.ReadAllBytes(path), true)) t = null;
             }
-            if (!t) HandsomeJackPlugin.Log.LogWarning("Icon icon_" + name + ".png isn't installed; keeping the default portrait.");
             cache[name] = t;
             return t;
         }
