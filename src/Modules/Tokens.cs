@@ -62,6 +62,7 @@ namespace HandsomeJack.Modules
             Add(P + "ROBOT_SUPERBADASSLOADER_NAME", "Super Badass Loader");
             Add(P + "ROBOT_CONSTRUCTOR_NAME", "Constructor");
             Add(P + "ROBOT_BADASSCONSTRUCTOR_NAME", "Badass Constructor");
+            Add(P + "ROBOT_SATURN_NAME", "Saturn");
         }
 
         private static void Add(string token, string text) => LanguageAPI.Add(token, text);

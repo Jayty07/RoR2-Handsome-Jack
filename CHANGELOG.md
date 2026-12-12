@@ -29,6 +29,12 @@
   - **Leg (below 60% health):** the right leg blows off at the hip and the loader drops onto its torso. It drags itself along on its left leg with BL2's crawl animations and fights lying down. If it dies while down, it goes straight to ragdoll.
   - A lost limb flies off as a burning chunk with physics and is gone after 10 s, as BL2 does it. The chunks are local to each player's screen.
   - When Surveyors rebuild a limb it reappears, and a downed loader gets back up with BL2's get-up animation.
+- **Saturn matches Borderlands 2 more closely**, and he's 1.5x bigger (about 16 m tall). His stomp's reach grew with him.
+  - His arm cannons sit on his shoulders at full size, facing forward. Before, they floated well out to the side.
+  - He has no arms, as in BL2. The cannons take their place.
+  - He carries his four gatling turrets: BL2's own turret model, one on each shoulder and one on each thigh. They fire on their own at whatever he's fighting, taking turns, with BL2's fire rate and damage and its turret shot sound.
+  - His name shows correctly in the HUD.
+- The Super Badass Loader has no arms, as in BL2; its six cannons take their place.
 - **Jump jets**, as in Borderlands 2. Loaders hop to reach ledges and platforms they can't walk to, and bound across long distances. A hop uses BL2's own leap animations (crouch, airborne, heavy landing) and jump-jet sounds, with thrust burning from the soles of its feet.
   - A loader hops when its target is up on a ledge it can't see from below, when its target is more than 40 m away, or when it has fallen far behind Jack. EXP Loaders always go after a target that's above them.
   - It only hops onto solid, standable ground, and only when nothing blocks the arc. Each loader waits about 6 s between hops.

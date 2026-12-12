@@ -160,12 +160,12 @@ namespace HandsomeJack.Content
 
             // Saturn (GD_LoaderUltimateBadass, "LoaderGiant"): the loader body at 5x scale with giant shoulder guns.
             // Secret: only rolls from the second loop on. Borderlands 2 ground speed 200 units/s.
-            var saturn = Loader(RobotType.Saturn, "Saturn", hp: 9000, dmg: 40 * k, speed: 2.0f, armor: 40, shield: 0, scale: 5f,
+            var saturn = Loader(RobotType.Saturn, "Saturn", hp: 9000, dmg: 40 * k, speed: 2.0f, armor: 40, shield: 0, scale: 7.5f,
                 tint: new Color(0.25f, 0.25f, 0.3f), primary: JackSkills.SaturnGuns, secondary: JackSkills.SaturnStomp, clearance: 99, limbs: false,
                 attack: m =>
                 {
                     Stomp(m, SkillSlot.Secondary);
-                    var stomp = m.GetComponents<AISkillDriver>().Last(); stomp.maxDistance = 10.24f;   // BL2: 1024 units for Saturn
+                    var stomp = m.GetComponents<AISkillDriver>().Last(); stomp.maxDistance = 15.36f;   // BL2: 1024 units for Saturn, at 1.5x size
                     Ranged(m, "Missiles", SkillSlot.Utility, 20f, 40f);
                     Ranged(m, "Surveyors", SkillSlot.Special, 10.24f, 40.96f);
                     Ranged(m, "ArmGuns", SkillSlot.Primary, 10.24f, 40.96f);
@@ -173,6 +173,7 @@ namespace HandsomeJack.Content
             Prefabs.SetFamily(saturn.body, SkillSlot.Utility, Prefabs.Family("HJSaturnMissiles", JackSkills.SaturnMissiles));
             Prefabs.SetFamily(saturn.body, SkillSlot.Special, Prefabs.Family("HJSaturnSurveyors", JackSkills.SaturnSurveyors));
             saturn.body.AddComponent<HJSaturnController>();
+            saturn.body.AddComponent<HJSaturnTurrets>();
 
             BuildSurveyor(k);
             BuildConstructor(k, RobotType.Constructor, "Constructor", "mdlHJConstructor", hp: 1500, dmg: 4 * k);
@@ -505,7 +506,7 @@ namespace HandsomeJack.Content
         private static readonly Dictionary<string, (float h, float r)> ModelHurtBoxes = new Dictionary<string, (float, float)>
         {
             { "GunLoader", (2.1f, 0.55f) }, { "ExpLoader", (2.1f, 0.55f) }, { "WarLoader", (2.65f, 0.7f) }, { "BulLoader", (2.3f, 0.6f) },
-            { "IonLoader", (2.1f, 0.55f) }, { "BadassLoader", (2.75f, 0.75f) }, { "SuperBadassLoader", (3.15f, 0.85f) }, { "Saturn", (10.5f, 2.75f) },
+            { "IonLoader", (2.1f, 0.55f) }, { "BadassLoader", (2.75f, 0.75f) }, { "SuperBadassLoader", (3.15f, 0.85f) }, { "Saturn", (15.75f, 4.1f) },
             { "Surveyor", (0.6f, 0.7f) }, { "Constructor", (4.5f, 1.6f) }, { "BadassConstructor", (9f, 3.2f) },
         };
         private static (float h, float r) HurtBox(string name, float h, float r) =>

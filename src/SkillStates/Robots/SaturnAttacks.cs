@@ -66,7 +66,7 @@ namespace HandsomeJack.SkillStates.Robots
     /// <summary>Saturn's stomp (AnimRandom_LoaderShared_Stomp within 1024 units): a huge slam that throws enemies away.</summary>
     public class SaturnStomp : HeavySlam
     {
-        protected override float Radius => 14f;
+        protected override float Radius => 21f;
         protected override Vector3 Knockback => Vector3.up * 4000f;
     }
 

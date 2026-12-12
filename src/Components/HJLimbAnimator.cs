@@ -68,11 +68,13 @@ namespace HandsomeJack.Components
             if (!bone) return;
             if (off)
             {
+                if (bone.localScale.x < 0.01f) return;   // a model with no arm there (Super Badass Loader, Saturn)
                 if (!quiet) BlowOff(bone);
                 bone.localScale = Vector3.one * 0.0001f;
             }
             else
             {
+                if (bone.localScale.x < 0.01f && bone.localScale.x > 0.0005f) return;   // armless by design: stays hidden
                 bone.localScale = Vector3.one;
                 if (!quiet) HJSounds.Play("Mon_Loader_Damage_Spark", bone.position, 0.8f);   // rebuilt
             }
