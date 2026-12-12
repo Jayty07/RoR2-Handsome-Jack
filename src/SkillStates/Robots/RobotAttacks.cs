@@ -218,6 +218,8 @@ namespace HandsomeJack.SkillStates.Robots
             }
             var ray = GetAimRay();
             lastAim = ray.origin + ray.direction * 30f;
+            legFacing = characterDirection ? characterDirection.forward : transform.forward;
+            legFacing.y = 0f;
             Plant();
         }
 
@@ -230,7 +232,10 @@ namespace HandsomeJack.SkillStates.Robots
                 ?? EntityStates.Commando.CommandoWeapon.FirePistol2.tracerEffectPrefab;
         }
 
-        /// <summary>Hold still: no walking, no drift, facing what it's shelling.</summary>
+        private Vector3 legFacing;
+
+        /// <summary>Hold still: no walking, no drift, and the legs keep the heading it dug in with. Only the upper body
+        /// turns to track the target (HJAnimPlayer swivels the torso on the hips).</summary>
         private void Plant()
         {
             if (characterMotor)
@@ -240,11 +245,7 @@ namespace HandsomeJack.SkillStates.Robots
                 characterMotor.moveDirection = Vector3.zero;
             }
             if (inputBank) inputBank.moveVector = Vector3.zero;
-            if (characterDirection)
-            {
-                var face = lastAim - transform.position; face.y = 0f;
-                if (face.sqrMagnitude > 0.01f) characterDirection.moveVector = face.normalized;
-            }
+            if (characterDirection && legFacing.sqrMagnitude > 0.01f) characterDirection.moveVector = legFacing.normalized;
         }
 
         /// <summary>The AI's current enemy if it's alive, otherwise the nearest enemy in range and in sight.</summary>

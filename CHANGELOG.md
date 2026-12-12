@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.3.1
+- **Siege mode turret stance:** a planted WAR, Badass, Super Badass Loader or Saturn keeps its legs where it dug in, and its upper body swivels on its hips to track the target (up to 170 degrees either way, at a heavy 100 degrees a second). Its guns turn with it.
 - **Firing points on the models:** shots and projectiles now come out of the guns that fire them, at the barrel sockets Borderlands 2 uses:
   - WAR and Badass Loader siege slugs from the ends of their two shoulder cannons; the Super Badass's from all six barrels in turn.
   - Saturn's shells from the muzzles of his shoulder cannons; his rockets and Surveyors from the launchers on his back.

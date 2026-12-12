@@ -96,9 +96,14 @@ namespace HandsomeJack.SkillStates.Robots
             exitAt = endAt + endLen;
             PlayRobotAnim(p && p.Has("SiegeBigStart") ? "SiegeBigStart" : "SiegeStart", startLen);
             Sound("Mon_Loader_WAR_Siege_PowerUp");
+            legFacing = characterDirection ? characterDirection.forward : transform.forward;
+            legFacing.y = 0f;
             Plant();
         }
 
+        private Vector3 legFacing;
+
+        /// <summary>Planted: legs keep their heading; the upper body swivels to track (HJAnimPlayer).</summary>
         private void Plant()
         {
             if (characterMotor)
@@ -108,7 +113,7 @@ namespace HandsomeJack.SkillStates.Robots
                 characterMotor.moveDirection = Vector3.zero;
             }
             if (inputBank) inputBank.moveVector = Vector3.zero;
-            if (characterDirection) { var a = GetAimRay().direction; a.y = 0f; if (a.sqrMagnitude > 0.01f) characterDirection.moveVector = a.normalized; }
+            if (characterDirection && legFacing.sqrMagnitude > 0.01f) characterDirection.moveVector = legFacing.normalized;
         }
 
         public override void FixedUpdate()

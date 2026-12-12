@@ -201,6 +201,31 @@ namespace HandsomeJack.Runtime
                 bones[i].localRotation = curRot[i];
                 bones[i].localPosition = curPos[i];
             }
+            if (!isJack && !dead) ApplySiegeTwist(dt);
+        }
+
+        // ---- siege mode: the legs stay planted where it dug in, the upper body swivels on the hips to track ----
+        private int torsoIndex = -2;
+        private float siegeTwist;
+        private const float SiegeTwistSpeed = 100f, SiegeTwistMax = 170f;   // degrees per second, degrees
+
+        private void ApplySiegeTwist(float dt)
+        {
+            if (torsoIndex == -2) torsoIndex = Array.FindIndex(bones, b => b && b.name == "Torso");
+            if (torsoIndex < 0 || !bones[torsoIndex]) return;
+            bool sieging = action.clip != null && action.weight > 0.01f && action.clip.name.StartsWith("Siege") && action.clip.name != "SiegeEnd";
+            float want = 0f;
+            if (sieging && input)
+            {
+                var fwd = transform.forward; fwd.y = 0f;
+                var aim = input.aimDirection; aim.y = 0f;
+                if (fwd.sqrMagnitude > 1e-4f && aim.sqrMagnitude > 1e-4f)
+                    want = Mathf.Clamp(Vector3.SignedAngle(fwd, aim, Vector3.up), -SiegeTwistMax, SiegeTwistMax);
+            }
+            siegeTwist = Mathf.MoveTowards(siegeTwist, want, SiegeTwistSpeed * dt);
+            if (Mathf.Abs(siegeTwist) < 0.01f) return;
+            var t = bones[torsoIndex];
+            t.rotation = Quaternion.AngleAxis(siegeTwist, Vector3.up) * t.rotation;
         }
 
         // ---- level of detail: robots far away or off screen are posed less often (their clocks keep running) ----
@@ -325,7 +350,7 @@ namespace HandsomeJack.Runtime
             var flat = aim; flat.y = 0f;
             float yaw = fwd.sqrMagnitude > 1e-4f && flat.sqrMagnitude > 1e-4f ? Vector3.SignedAngle(fwd, flat, Vector3.up) : 0f;
             float weight = body && body.isSprinting ? 0.25f : 1f;
-            // Siege mode: Borderlands 2 turns the whole robot to face its target instead. The loader aim poses swing the
+            // Siege mode: the torso swivels on the hips instead (ApplySiegeTwist). The loader aim poses swing the
             // shoulder bones (up to 35 degrees) but not the collarbones, so any aim offset while planted pulled the
             // shoulder-mounted guns away from the armour they sit on. Fade the aim offset out for the whole sequence.
             bool siege = action.clip != null && action.weight > 0.01f && action.clip.name.StartsWith("Siege");
