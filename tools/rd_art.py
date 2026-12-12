@@ -496,3 +496,59 @@ save(hub.resize((256, 256), Image.LANCZOS), 'rd_hub.png')
 
 white = Image.new('RGBA', (4, 4), (255, 255, 255, 255)); save(white, 'rd_white.png')
 print(len(G), 'glyphs;', len(os.listdir(OUT)), 'files in', OUT)
+
+# ---------------------------------------------------------------- terminal screen and data chip
+def terminal_screen(w=512, h=320):
+    sc = 2; W, H = w * sc, h * sc
+    im = Image.new('RGBA', (W, H), STEEL + (255,)); d = ImageDraw.Draw(im)
+    for x in range(0, W, 16 * sc): d.line([(x, 0), (x, H)], fill=(40, 60, 72, 255), width=1)
+    for y in range(0, H, 16 * sc): d.line([(0, y), (W, y)], fill=(40, 60, 72, 255), width=1)
+    d.rectangle([0, 0, W, 46 * sc], fill=(14, 16, 19, 255))
+    for k in range(-2, 8):
+        o = k * 28 * sc
+        d.polygon([(o, 46 * sc), (o + 14 * sc, 46 * sc), (o + 40 * sc, 0), (o + 26 * sc, 0)], fill=YEL + (255,))
+    d.rectangle([0, 0, 120 * sc, 46 * sc], fill=(14, 16, 19, 255))
+    font = ImageFont.truetype('/usr/share/fonts/truetype/google-fonts/ofl/anton/Anton-Regular.ttf', 30 * sc)
+    d.text((10 * sc, 23 * sc), 'R&D', fill=YEL + (255,), font=font, anchor='lm', stroke_width=2 * sc, stroke_fill=INK + (255,))
+    small = ImageFont.truetype('/usr/share/fonts/truetype/google-fonts/ofl/anton/Anton-Regular.ttf', 18 * sc)
+    d.text((W - 10 * sc, 23 * sc), 'HYPERION', fill=YEL + (255,), font=small, anchor='rm', stroke_width=2 * sc, stroke_fill=INK + (255,))
+    tiles = [('node_owned', 'barrage', (40, 30, 20)), ('node_open', 'slug', YEL), ('node_open', 'brace', YEL), ('node_locked', 'optics', (90, 92, 96)), ('node_locked', 'thunder', (90, 92, 96))]
+    pos = [(70, 120), (70, 230), (200, 120), (200, 230), (330, 175)]
+    for (cx, cy) in [(70, 120), (70, 230)]:
+        d.rectangle([(cx + 40) * sc, (cy - 4) * sc, (cx + 90) * sc, (cy + 4) * sc], fill=(INK + (255,)))
+    d.rectangle([(240) * sc, (116) * sc, (290) * sc, (124) * sc], fill=INK + (255,)); d.rectangle([(240) * sc, (226) * sc, (290) * sc, (234) * sc], fill=INK + (255,))
+    d.rectangle([(282) * sc, (116) * sc, (290) * sc, (234) * sc], fill=INK + (255,)); d.rectangle([(282) * sc, (171) * sc, (300) * sc, (179) * sc], fill=INK + (255,))
+    d.rectangle([(110) * sc, (118) * sc, (160) * sc, (122) * sc], fill=YEL + (255,))
+    for (t, ic, col), (cx, cy) in zip(tiles, pos):
+        tile = Image.open(os.path.join(OUT, f'rd_{t}.png')).resize((84 * sc, 84 * sc), Image.LANCZOS)
+        im.alpha_composite(tile, ((cx - 42) * sc, (cy - 42) * sc))
+        icon = Image.open(os.path.join(OUT, f'rd_icon_{ic}.png')).resize((60 * sc, 60 * sc), Image.LANCZOS)
+        arr = np.array(icon).astype(np.float32); arr[..., :3] *= np.array(col) / 255.0
+        im.alpha_composite(Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA'), ((cx - 30) * sc, (cy - 30) * sc))
+    # right column: big RP readout and a research button
+    gear_i = Image.open(os.path.join(OUT, 'rd_icon_rp.png')).resize((70 * sc, 70 * sc), Image.LANCZOS)
+    arr = np.array(gear_i).astype(np.float32); arr[..., :3] *= np.array(YEL) / 255.0
+    im.alpha_composite(Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA'), (395 * sc, 70 * sc))
+    d.text((430 * sc, 175 * sc), 'RP', fill=YEL + (255,), font=font, anchor='mm', stroke_width=2 * sc, stroke_fill=INK + (255,))
+    btn = chamfer_img(100, 44, 10, YEL + (255,), INK + (255,), None, inkw=4)
+    im.alpha_composite(btn.resize((100 * sc, 44 * sc)), (380 * sc, 230 * sc))
+    d.text((430 * sc, 252 * sc), 'RESEARCH', fill=INK + (255,), font=ImageFont.truetype('/usr/share/fonts/truetype/google-fonts/ofl/anton/Anton-Regular.ttf', 17 * sc), anchor='mm')
+    # scanlines
+    a = np.array(im).astype(np.float32)
+    a[::3 * sc, :, :3] *= 0.8
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA').resize((w, h), Image.LANCZOS)
+save(terminal_screen(), 'rd_terminal_screen.png')
+
+# The data chip that Research Points drop as: an inked yellow chip with gold contacts.
+im, d = canvas()
+chamfer_rect(d, -170, -120, 170, 120, 40)
+for x in range(-130, 140, 52):
+    rect(d, x - 12, -175, x + 12, -120); rect(d, x - 12, 120, x + 12, 175)
+rect(d, -95, -60, 95, 60, 0)
+gear(d, 0, 0, 52, 8, 0.4)
+chip = compose(im, ink=24, size=128)
+arr = np.array(chip).astype(np.float32)
+light = arr[..., 0] > 60
+arr[light, 0] *= 255 / 255; arr[light, 1] *= 199 / 255; arr[light, 2] *= 44 / 255
+save(Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA'), 'rd_chip.png')
+print('terminal screen and chip done')
