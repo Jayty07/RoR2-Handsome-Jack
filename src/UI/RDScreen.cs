@@ -393,7 +393,7 @@ namespace HandsomeJack.UI
             if (status != HJResearch.Status.Owned) Need(ref y, d, $"{node.Cost} Research Points (you have {HJResearch.RP(jack)})", HJResearch.RP(jack) >= node.Cost);
 
             // the button
-            var btn = new Rect(d.x + 24f, d.yMax - 106f, d.width - 48f, 82f);
+            var btn = new Rect(d.x + 24f, d.yMax - 132f, d.width - 48f, 82f);
             bool can = status == HJResearch.Status.Available && now - requestedAt > 0.4f;
             bool over = btn.Contains(mouse);
             string label = status == HJResearch.Status.Owned ? "RESEARCHED"
@@ -409,7 +409,7 @@ namespace HandsomeJack.UI
                 else if (status != HJResearch.Status.Owned) Sound("Play_UI_insufficient_funds");
                 Event.current.Use();
             }
-            RDArt.Plain(new Rect(d.x + 24f, d.yMax - 22f, d.width - 48f, 18f), "Double-click a node to research it.", RDArt.Style(13, false, TextAnchor.MiddleCenter, bold: true), RDArt.Grey);
+            RDArt.Plain(new Rect(d.x + 24f, d.yMax - 44f, d.width - 48f, 18f), "Double-click a node to research it.", RDArt.Style(13, false, TextAnchor.MiddleCenter, bold: true), RDArt.Grey);
         }
 
         private static void Need(ref float y, Rect d, string what, bool met)
@@ -431,7 +431,10 @@ namespace HandsomeJack.UI
                 return;
             }
             requestedAt = Time.unscaledTime;
-            ResearchPurchase.Request(body, node.id);
+            // The host is the server: apply it now (single player is paused while R&D is open, and a paused game runs
+            // no entity states). Clients send it to the host as a state.
+            if (UnityEngine.Networking.NetworkServer.active) HJResearch.ServerBuy(body.master, node.id);
+            else ResearchPurchase.Request(body, node.id);
         }
 
         private void Roster(CharacterBody body, CharacterMaster jack, Vector2 mouse)
