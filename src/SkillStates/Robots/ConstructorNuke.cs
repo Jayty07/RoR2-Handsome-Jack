@@ -135,38 +135,18 @@ namespace HandsomeJack.SkillStates.Robots
     }
 
     /// <summary>
-    /// The nuke going off, on every client. Borderlands 2's nuke uses Cascade particle systems that can't run in Unity,
-    /// so this is built from the game's big explosion effects, with Borderlands 2's Nuke_Explode sound:
-    /// a white flash, a meteor-sized impact, a ring of blasts racing outward, a column rising into a mushroom cap,
-    /// a dust shockwave and heavy camera shake.
+    /// The nuke going off, on every client: Borderlands 2's own mushroom cloud (HJNukeCloud, rebuilt from
+    /// Part_Soldier_Turret_Nuke, which Projectile_Constructor_Nuke spawns), with its Nuke_Explode sound, a flash of
+    /// light and heavy camera shake.
     /// </summary>
     public class HJNukeBlast : MonoBehaviour
     {
-        private static GameObject omni, meteor, dust;
-        private static bool loaded;
-
         private void OnDestroy()
         {
             if (!gameObject.scene.isLoaded) return;   // stage unloading, not an explosion
-            Load();
             var host = new GameObject("HJNukeBlast");
             host.transform.position = transform.position;
             host.AddComponent<Runner>();
-        }
-
-        private static void Load()
-        {
-            if (loaded) return;
-            loaded = true;
-            omni = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/OmniEffect/OmniExplosionVFX");
-            meteor = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/ImpactEffects/MeteorStrikeImpact");
-            dust = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/ImpactEffects/PodGroundImpact");
-        }
-
-        private static void Fx(GameObject prefab, Vector3 at, float scale)
-        {
-            if (!prefab) return;
-            EffectManager.SpawnEffect(prefab, new EffectData { origin = at, scale = scale, rotation = Quaternion.identity }, false);
         }
 
         private class Runner : MonoBehaviour
@@ -184,36 +164,15 @@ namespace HandsomeJack.SkillStates.Robots
                 HJSounds.Play("Mon_Constructor_Nuke_Explode", o, 1f);
                 HJSounds.Play("Wep_Missile_Explode", o, 1f);
 
-                Fx(meteor, o, 20f);
-                Fx(omni, o, 45f);
-                Fx(dust, o, 10f);
+                // The cloud stands on the ground under the blast (the nuke can go off against a wall or a body).
+                var ground = Physics.Raycast(o + Vector3.up * 2f, Vector3.down, out var hit, 25f, LayerIndex.world.mask, QueryTriggerInteraction.Ignore) ? hit.point : o;
+                HJNukeCloud.Spawn(ground);
 
                 float t = 0f;
-                int ring = 0, column = 0, cap = 0;
-                while (t < 3.2f)
+                while (t < 2.2f)
                 {
                     t += Time.deltaTime;
                     light.intensity = Mathf.Lerp(40f, 0f, t / 2.2f);
-                    // Ring of blasts racing outward
-                    while (ring < 12 && t >= ring * 0.06f)
-                    {
-                        float a = ring * 30f + Random.Range(-10f, 10f), r = Mathf.Lerp(6f, 16f, ring / 11f);
-                        Fx(omni, o + Quaternion.Euler(0f, a, 0f) * Vector3.forward * r + Vector3.up, Random.Range(10f, 16f));
-                        ring++;
-                    }
-                    // Rising column
-                    while (column < 7 && t >= 0.25f + column * 0.18f)
-                    {
-                        Fx(omni, o + Vector3.up * (4f + column * 4.5f) + Random.insideUnitSphere * 2f, 18f - column);
-                        column++;
-                    }
-                    // Mushroom cap
-                    while (column >= 7 && cap < 10 && t >= 1.6f + cap * 0.08f)
-                    {
-                        float a = cap * 36f;
-                        Fx(omni, o + Vector3.up * 34f + Quaternion.Euler(0f, a, 0f) * Vector3.forward * Random.Range(6f, 11f), Random.Range(14f, 20f));
-                        cap++;
-                    }
                     yield return null;
                 }
                 Destroy(gameObject, 0.5f);

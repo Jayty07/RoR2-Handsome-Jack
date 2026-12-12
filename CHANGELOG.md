@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.3.1
+- **Nuke mushroom cloud from Borderlands 2:** the Constructor's nuke now goes off with BL2's own explosion (Part_Soldier_Turret_Nuke), rebuilt emitter by emitter from the game's particle data and textures: a white-hot flash, a burst of fireballs, a rising column, a swelling 12-20 m mushroom cap with the skull and crossbones glowing in it, a ground glow and a smoke shock ring, all cooling from burning orange to dark smoke over about 5 s. It replaces the stack of Risk of Rain explosions it used before.
 - **Siege mode turret stance:** a planted WAR, Badass, Super Badass Loader or Saturn keeps its legs where it dug in, and its upper body swivels on its hips to track the target (up to 170 degrees either way, at a heavy 100 degrees a second). Its guns turn with it.
 - **Firing points on the models:** shots and projectiles now come out of the guns that fire them, at the barrel sockets Borderlands 2 uses:
   - WAR and Badass Loader siege slugs from the ends of their two shoulder cannons; the Super Badass's from all six barrels in turn.
