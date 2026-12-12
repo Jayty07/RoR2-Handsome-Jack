@@ -9,7 +9,7 @@ namespace HandsomeJack.SkillStates.Jack
 {
     /// <summary>
     /// Secondary: fires a Moonbase shot from Helios at the aim point (max 40 m). The landing deals 300% damage
-    /// in 6 m, then a loader from the current Clearance pool stands up. At the cap it does nothing and refunds the charge.
+    /// in 6 m, then a loader from the current Clearance pool stands up. At the cap the oldest loader is recycled to make room.
     ///
     /// Two states: the aim state runs on Jack's client (it knows the crosshair) and hands the target point to
     /// CallLoaderFire, which is sent to the server with the point serialized.
@@ -21,9 +21,11 @@ namespace HandsomeJack.SkillStates.Jack
             base.OnEnter();
             if (!isAuthority) return;
             var point = AimPoint.Ground(GetAimRay(), Tuning.CallLoaderRange);
-            bool atCap = ClientArmy.CapCount(characterBody.master) >= Tuning.RobotCap(Tuning.StageNumber);
-            if (!atCap) Barks.Say(BarkType.CallLoader);
-            outer.SetNextState(new CallLoaderFire { position = point, spawn = !atCap, refundSlot = atCap ? activatorSkillSlot : null });
+            // At the cap the server recycles the oldest loader to make room, so the call always goes out.
+            Barks.Say(BarkType.CallLoader);
+            // A recycled loader isn't a loss: keep Jack from reacting to it as if it had been destroyed.
+            if (ClientArmy.CapCount(characterBody.master) >= Tuning.RobotCap(Tuning.StageNumber)) Barks.LastSelfDestructTime = Time.time;
+            outer.SetNextState(new CallLoaderFire { position = point, spawn = true });
         }
 
         public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.PrioritySkill;

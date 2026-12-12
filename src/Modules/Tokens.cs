@@ -39,7 +39,7 @@ namespace HandsomeJack.Modules
             Add(P + "PRIMARY_LASERSIDEARM_NAME", "Hyperion Laser Sidearm");
             Add(P + "PRIMARY_LASERSIDEARM_DESCRIPTION", "Fire a continuous beam for <style=cIsDamage>400% damage per second</style>. Holding it on an enemy for 0.75 s applies <style=cIsUtility>Marked for Termination</style>.");
             Add(P + "SECONDARY_CALLLOADER_NAME", "Call Loader");
-            Add(P + "SECONDARY_CALLLOADER_DESCRIPTION", "<style=cIsUtility>Moonbase Shot</style> a loader from your Clearance pool onto the aim point. Holds 2 charges. Refunded at the robot cap.");
+            Add(P + "SECONDARY_CALLLOADER_DESCRIPTION", "<style=cIsUtility>Moonbase Shot</style> a loader from your Clearance pool onto the aim point. Holds 2 charges. At the robot cap, your <style=cIsUtility>oldest loader is recycled</style> to make room.");
             Add(P + "SECONDARY_SURVEYORSWARM_NAME", "Surveyor Swarm");
             Add(P + "SECONDARY_SURVEYORSWARM_DESCRIPTION", "Digistruct <style=cIsUtility>3 Surveyors</style> for 15 s. They repair robots for <style=cIsHealing>4% max health per second</style>, rebuild lost limbs and drop shock bombs.");
             Add(P + "UTILITY_DIGIJACK_NAME", "Digi-Jack");

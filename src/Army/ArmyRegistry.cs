@@ -280,7 +280,8 @@ namespace HandsomeJack.Army
         public static void CallLoader(CharacterBody jack, Vector3 ground)
         {
             var army = GetOrCreate(jack.master);
-            if (army == null || army.FreeSlots <= 0) return;
+            if (army == null) return;
+            if (army.FreeSlots <= 0 && !RecycleOldest(army)) return;   // only loaders still in flight fill the cap
             var type = RollPool(Tuning.Clearance(Tuning.StageNumber), includeSurveyor: false);
             // Secret: from the second loop on (one loop cleared), a summon now and then brings Saturn down instead
             // (one at a time; he doesn't take a slot).
@@ -291,6 +292,27 @@ namespace HandsomeJack.Army
                 return;
             }
             Moonshot(army, type, ground, Tuning.MoonshotDamage);
+        }
+
+        /// <summary>
+        /// Recycles Jack's oldest cap-counting robot to make room for a new one: it blows its own circuits in a burst of
+        /// sparks and drops dead. Constructor builds and Saturn don't take slots and are never recycled. Returns false if
+        /// there was nothing to recycle (the cap is held by robots still falling from the sky).
+        /// </summary>
+        public static bool RecycleOldest(JackArmy army)
+        {
+            army.Cleanup();
+            var oldest = army.robots.FirstOrDefault(r => r != null && r.countsTowardCap && r.Alive);   // the list is in spawn order
+            if (oldest == null) return false;
+            army.robots.Remove(oldest);
+            var body = oldest.Body;
+            if (body)
+            {
+                var pop = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/OmniEffect/OmniExplosionVFXQuick");
+                if (pop) EffectManager.SpawnEffect(pop, new EffectData { origin = body.corePosition, scale = body.radius * 2f }, true);
+            }
+            if (oldest.master) oldest.master.TrueKill();
+            return true;
         }
 
         public static void InitialDeployment(JackArmy army)
