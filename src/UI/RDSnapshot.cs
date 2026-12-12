@@ -78,11 +78,11 @@ namespace HandsomeJack.UI
             {
                 var go = models[i];
                 var b = Measure(go);
-                float w = Mathf.Max(b.size.x, b.size.z) * 0.85f;
+                float span = Mathf.Max(b.size.x, b.size.z) * 0.85f;
                 var p = go.transform.position;
                 bool middle = models.Count == 3 && i == 1;
-                go.transform.position = new Vector3(Stage.x + x + w * 0.5f - (b.center.x - p.x), Stage.y, Stage.z + (middle ? 0.35f * w : 0f));
-                x += w;
+                go.transform.position = new Vector3(Stage.x + x + span * 0.5f - (b.center.x - p.x), Stage.y, Stage.z + (middle ? 0.35f * span : 0f));
+                x += span;
             }
             var all = new Bounds();
             bool first = true;
