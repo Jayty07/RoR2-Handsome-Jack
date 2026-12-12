@@ -3,7 +3,7 @@
 ## 0.3.1
 - **Turrets are their own robots now**, built from Borderlands 2's turret data (Skel_HyperionTurret_Gun):
   - **Saturn** carries four (GD_BigLoaderTurret): two on top of his shoulders beside his head, and one bolted sideways to the outside of each thigh. They ride along as he walks. They have their own health and can be shot off. As in BL2, 65% of the damage they take carries through to Saturn, and they shut down when he dies.
-  - **The Badass Constructor** carries two the same way, on top of its sides (BL2's SpawnTurret_L/R), and rebuilds a lost one after 25 s.
+  - **The Badass Constructor** carries two the same way (BL2's SpawnTurret_L/R), hanging upside down under the plates that stick out of its sides, and rebuilds a lost one after 25 s.
   - **The Constructor** builds its own turret (GD_ConstructorTurret) on the ground beside it a few seconds after landing. The turret stands on its stand with a shield, and the Constructor builds a new one 20 s after it's destroyed. It breaks down with the Constructor.
   - Every turret swings round on its post and tilts its gun onto the target, then fires from the end of its barrel. Saturn's and the Badass Constructor's fire bursts of up to 6 shots (35% each, 2-3 s apart). The Constructor's fires bursts of 4-8 shots at 150%.
   - BL2's own sounds: the turret shot (Mon_Ultimate_Bunker_Turret_Shot), the Constructor turret's shot and tail (Mon_Loader_Eye_Attack_Fire, Wep_SMG_Tediore_Shot_Release), the scanning motor while it turns (Wep_Soldier_Turret_Scan_Motor) and the deploy sound (Mon_Constructor_Turret_Deploy).

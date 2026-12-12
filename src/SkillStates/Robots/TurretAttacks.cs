@@ -1,3 +1,4 @@
+using EntityStates;
 using HandsomeJack.Components;
 using HandsomeJack.Runtime;
 using RoR2;
