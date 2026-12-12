@@ -77,6 +77,8 @@ namespace HandsomeJack.Content
             Modules.JackIcons.Apply(Body, "HandsomeJack");
 
             Body.AddComponent<JackArmyController>();
+            // R&D purchases travel to the server as entity states on their own machine.
+            Prefabs.EnsureStateMachine(Body, "HJResearch");
             Body.AddComponent<Runtime.JackVoice>();
 
             if (ModelSwap.TrySwap(Body, "mdlHandsomeJack", 1.9f, 0.35f, JackBones, requireAnimator: true)) AddDefaultSkin();

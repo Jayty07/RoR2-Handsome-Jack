@@ -4,6 +4,7 @@ using System.Linq;
 using HandsomeJack.Components;
 using HandsomeJack.Content;
 using HandsomeJack.Modules;
+using HandsomeJack.Research;
 using HandsomeJack.SkillStates.Robots;
 using RoR2;
 using UnityEngine;
@@ -65,7 +66,7 @@ namespace HandsomeJack.Army
             return pendingCapSlots + robots.Count(r => r.countsTowardCap);
         }
 
-        public int Cap => Tuning.RobotCap(Tuning.StageNumber);
+        public int Cap => HJResearch.Cap(owner);
         public int FreeSlots => Mathf.Max(0, Cap - CapUsed());
 
         public void SyncInventories()
@@ -134,10 +135,13 @@ namespace HandsomeJack.Army
         public static void CopyItems(Inventory from, Inventory to)
         {
             if (!from || !to) return;
+            // R&D Item Sync 2.0: three quarters of each stack, rounded up.
+            bool sync = HJResearch.Has(from.GetComponent<CharacterMaster>(), Node.ArmyItemSync);
             for (int i = 0; i < ItemCatalog.itemCount; i++)
             {
                 var index = (ItemIndex)i;
-                int want = ItemFilter(index) ? (from.GetItemCount(index) + 1) / 2 : 0;
+                int n = from.GetItemCount(index);
+                int want = ItemFilter(index) ? (sync ? (3 * n + 3) / 4 : (n + 1) / 2) : 0;
                 int have = to.GetItemCount(index);
                 if (want > have) to.GiveItem(index, want - have);
                 else if (want < have && ItemFilter(index)) to.RemoveItem(index, have - want);
@@ -221,6 +225,7 @@ namespace HandsomeJack.Army
                     float duration = arrival == ArrivalKind.Moonshot ? Tuning.MoonshotStandUp
                         : arrival == ArrivalKind.ConstructorDigistruct ? Tuning.ConstructorDigistructTime
                         : Tuning.QuickDigistructTime;
+                    if (HJResearch.Has(army.owner, Node.ArmyDigistruct)) duration *= 0.6f;   // R&D Rapid Digistruct
                     esm.SetNextState(new RobotArrival { duration = duration, moonshot = arrival == ArrivalKind.Moonshot, fromConstructor = arrival == ArrivalKind.ConstructorDigistruct });
                 }
             }
@@ -252,6 +257,7 @@ namespace HandsomeJack.Army
             if (!army.owner) yield break;
 
             var ownerBody = army.owner.GetBody();
+            if (HJResearch.Has(army.owner, Node.ArmyDigistruct)) impactCoefficient *= 1.5f;   // R&D Rapid Digistruct
             if (ownerBody && impactCoefficient > 0f)
             {
                 new BlastAttack
@@ -282,11 +288,24 @@ namespace HandsomeJack.Army
 
         // ---------- Orders from Jack's skills ----------
 
-        public static void CallLoader(CharacterBody jack, Vector3 ground)
+        /// <summary>Call Loader: the loader picked from the roster, or a roll of the Clearance pool for Surprise Me.</summary>
+        public static void CallLoader(CharacterBody jack, Vector3 ground, RosterEntry entry = RosterEntry.Surprise)
         {
             var army = GetOrCreate(jack.master);
             if (army == null) return;
+            if (entry == RosterEntry.Saturn)
+            {
+                // Saturn doesn't take a slot, and only one is ever down at a time.
+                if (army.robots.Any(r => r != null && r.type == RobotType.Saturn && r.master)) return;
+                Moonshot(army, RobotType.Saturn, ground, Tuning.MoonshotDamage * 3f);
+                return;
+            }
             if (army.FreeSlots <= 0 && !RecycleOldest(army)) return;   // only loaders still in flight fill the cap
+            if (entry != RosterEntry.Surprise)
+            {
+                Moonshot(army, LoaderRoster.Type(entry), ground, Tuning.MoonshotDamage);
+                return;
+            }
             var type = RollPool(Tuning.Clearance(Tuning.StageNumber), includeSurveyor: false);
             // Secret: from the second loop on (one loop cleared), a summon now and then brings Saturn down instead
             // (one at a time; he doesn't take a slot).
@@ -384,13 +403,31 @@ namespace HandsomeJack.Army
         {
             var army = GetOrCreate(jack.master);
             if (army == null) return;
-            int count = Mathf.Min(Tuning.SurveyorSwarmCount, army.FreeSlots);
+            int count = Mathf.Min(Tuning.SurveyorSwarmCount + (HJResearch.Has(jack.master, Node.SurveyorSwarm) ? 2 : 0), army.FreeSlots);
             for (int i = 0; i < count; i++)
             {
                 var pos = jack.corePosition + Random.onUnitSphere * 2f + Vector3.up * 2f;
                 var m = SpawnNow(army, RobotType.Surveyor, pos, ArrivalKind.QuickDigistruct);
                 if (m) m.gameObject.AddComponent<HJTimedMaster>().lifetime = Tuning.SurveyorLifetime;
             }
+        }
+
+        /// <summary>R&amp;D Field Promotion: a robot is rebuilt in place as a bigger one (it keeps its slot).</summary>
+        public static void Promote(CharacterBody robot, RobotType into)
+        {
+            if (!NetworkServer.active || !robot || !robot.master) return;
+            var army = Find(HJResearch.Owner(robot));
+            if (army == null) return;
+            var entry = army.robots.FirstOrDefault(r => r != null && r.master == robot.master);
+            if (entry == null) return;
+            army.robots.Remove(entry);
+            var at = robot.footPosition;
+            HandsomeJack.Runtime.HJSounds.Play("Mon_Loader_Spawn_Box", at, 1f);
+            robot.master.TrueKill();
+            var m = SpawnNow(army, into, at, ArrivalKind.QuickDigistruct);
+            if (!m) return;
+            var e = army.robots.FirstOrDefault(r => r.master == m);
+            if (e != null) e.countsTowardCap = entry.countsTowardCap;
         }
 
         public static void DigiJackDecoy(CharacterBody jack)

@@ -4,6 +4,7 @@ using HandsomeJack.Modules;
 using RoR2;
 using UnityEngine;
 using UnityEngine.Networking;
+using HandsomeJack.Research;
 
 namespace HandsomeJack.Components
 {
@@ -53,8 +54,10 @@ namespace HandsomeJack.Components
 
             if (!Badass) TurretUpkeep(army);
 
+            FieldRepairs(army);
             int maxBuilds = Badass ? Tuning.BadassConstructorBuilds : Tuning.ConstructorBuilds;
             int perCycle = Badass ? Tuning.BadassConstructorPerCycle : 1;
+            if (HJResearch.Has(body, Node.ConstructorMass)) { perCycle++; maxBuilds = Mathf.CeilToInt(maxBuilds * 1.5f); }   // R&D Mass Production
             if (built >= maxBuilds || age < nextBuild) return;
             army.Cleanup();
             int live = 0, liveSurveyors = 0;
@@ -77,7 +80,25 @@ namespace HandsomeJack.Components
             int maxSurveyors = Badass ? Tuning.BadassConstructorMaxSurveyors : Tuning.ConstructorMaxSurveyors;
             if (liveSurveyors < maxSurveyors && army.FreeSlots > 0 && Random.value < Tuning.ConstructorSurveyorChance)
                 ArmyRegistry.ConstructorBuildSurveyor(army, body.master, body.footPosition, 3f * size);
-            nextBuild = age + Tuning.ConstructorBuildInterval;
+            nextBuild = age + Tuning.ConstructorBuildInterval * (HJResearch.Has(body, Node.ConstructorRapid) ? 0.7f : 1f);   // R&D Rapid Build
+        }
+
+        private float repairTimer;
+
+        /// <summary>R&amp;D Field Repairs: the army's robots within 10 m heal 2% of max health a second.</summary>
+        private void FieldRepairs(JackArmy army)
+        {
+            if ((repairTimer -= Time.fixedDeltaTime) > 0f) return;
+            repairTimer = 0.5f;
+            if (!HJResearch.Has(body, Node.ConstructorFieldRepair)) return;
+            float r = 10f * (Badass ? 2f : 1f);
+            foreach (var entry in army.robots)
+            {
+                var b = entry != null ? entry.Body : null;
+                if (!b || b == body || !b.healthComponent || !b.healthComponent.alive) continue;
+                if ((b.corePosition - body.corePosition).sqrMagnitude > r * r) continue;
+                b.healthComponent.Heal(b.healthComponent.fullHealth * 0.01f, default(ProcChainMask), true);
+            }
         }
 
         // ---- its turret (BL2 GD_ConstructorTurret: Flag_CanSpawnTurret / Flag_TurretCurrentlySpawned, one at a time) ----

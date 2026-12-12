@@ -58,14 +58,19 @@ namespace HandsomeJack.UI
 
             int stage = Tuning.StageNumber;
             int count = ClientArmy.CapCount(body.master);
-            int cap = Tuning.RobotCap(stage);
+            int cap = Research.HJResearch.Cap(body.master);
             int clearance = Tuning.Clearance(stage);
             int loop = Tuning.Loop(stage);
             string pips = "[" + new string('#', clearance) + new string('-', 5 - clearance) + "]";
             string badge = loop > 0 ? $"CLEARANCE {pips}  LOOP {loop}" : $"CLEARANCE {pips}";
-            string text = $"<color=#FFD24A>ARMY {count} / {cap}</color>\n<size={style.fontSize * 3 / 4}>{badge}</size>";
+            var pick = Research.LoaderRoster.Selected;
+            float left = Research.LoaderRoster.Remaining(pick);
+            string call = float.IsInfinity(left) ? "USED" : left > 0f ? Mathf.CeilToInt(left) + "s" : "READY";
+            int rp = Research.HJResearch.RP(body.master);
+            string text = $"<color=#FFD24A>ARMY {count} / {cap}</color>\n<size={style.fontSize * 3 / 4}>{badge}</size>" +
+                $"\n<size={style.fontSize * 3 / 4}>CALL: {Research.LoaderRoster.Name(pick)} {call}   RP {rp}  [{JackConfig.ResearchKey.Value}] R&D</size>";
 
-            float w = Screen.width * 0.3f, h = Screen.height * 0.12f;
+            float w = Screen.width * 0.36f, h = Screen.height * 0.15f;
             var rect = new Rect(Screen.width - w - Screen.width * 0.02f, Screen.height * 0.70f - h, w, h);
             GUI.Label(new Rect(rect.x + 2, rect.y + 2, rect.width, rect.height), StripColor(text), shadow);
             GUI.Label(rect, text, style);

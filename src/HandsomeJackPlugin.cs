@@ -41,6 +41,7 @@ namespace HandsomeJack
             JackSurvivor.Init();
             Tokens.Init();
             GameHooks.Init();
+            Research.HJResearch.Init();
             Army.HJDirectorScaling.Init();
             RoR2.RoR2Application.onFixedUpdate += Army.ArmyRegistry.CapWatch;
             HJRunner.Create();

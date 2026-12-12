@@ -58,9 +58,11 @@
     <ItemGroup>
       <HJModelFiles Include="Assets/models/**/*.*" />
       <HJSoundFiles Include="Assets/sounds/**/*.*" />
+      <HJUiFiles Include="Assets/ui/*.png" />
     </ItemGroup>
     <Copy SourceFiles="@(HJModelFiles)" DestinationFiles="@(HJModelFiles->'$(StageDir)/models/%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="@(HJSoundFiles)" DestinationFiles="@(HJSoundFiles->'$(StageDir)/sounds/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(HJUiFiles)" DestinationFolder="$(StageDir)/ui" />
     <Copy SourceFiles="Patcher/bin/Release/netstandard2.0/HandsomeJackAudioPatcher.dll" DestinationFolder="$(StageDir)/patchers" Condition="Exists('Patcher/bin/Release/netstandard2.0/HandsomeJackAudioPatcher.dll')" />
     <ZipDirectory SourceDirectory="$(StageDir)" DestinationFile="$(PackageZip)" Overwrite="true" />
     <RemoveDir Directories="$(StageDir)" />

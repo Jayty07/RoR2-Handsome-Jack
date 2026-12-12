@@ -20,6 +20,9 @@ namespace HandsomeJack.Modules
         public static ConfigEntry<float> LoadersCountAsPlayers;
         public static ConfigEntry<bool> DebugToolsUnlocked;
         public static ConfigEntry<KeyCode> DebugMenuKey;
+        public static ConfigEntry<KeyCode> ResearchKey;
+        public static ConfigEntry<int> ResearchPerStage, ResearchPerBoss, ResearchPerElite, ResearchKillsPerPoint;
+        public static ConfigEntry<bool> LoaderWheel;
         private static ConfigFile file;
         public static void Save() { if (file != null) file.Save(); }
 
@@ -44,6 +47,18 @@ namespace HandsomeJack.Modules
             LoadersCountAsPlayers = cfg.Bind("Army", "Loaders Count As Players", 1f,
                 new ConfigDescription("Enemies spawn around loaders as well as players: when the game picks who its next enemies spawn near, each living loader counts as this many players. 1 = same chance as a player, 0.5 = half, 0 = enemies only spawn around players. Doesn't change how many enemies come. Surveyors and Constructors don't count.",
                     new AcceptableValueRange<float>(0f, 2f)));
+
+            ResearchKey = cfg.Bind("Research and Development", "R&D Key", KeyCode.U, "Opens and closes the R&D screen during a run.");
+            ResearchPerStage = cfg.Bind("Research and Development", "RP Per Stage", 4,
+                new ConfigDescription("Research Points each Jack gets when the teleporter finishes charging.", new AcceptableValueRange<int>(0, 50)));
+            ResearchPerBoss = cfg.Bind("Research and Development", "RP Per Boss", 2,
+                new ConfigDescription("Research Points for a boss or champion killed by Jack or his robots.", new AcceptableValueRange<int>(0, 50)));
+            ResearchPerElite = cfg.Bind("Research and Development", "RP Per Elite", 1,
+                new ConfigDescription("Research Points for an elite killed by Jack's robots.", new AcceptableValueRange<int>(0, 50)));
+            ResearchKillsPerPoint = cfg.Bind("Research and Development", "Robot Kills Per RP", 20,
+                new ConfigDescription("Enemies Jack's robots must kill for 1 Research Point.", new AcceptableValueRange<int>(1, 1000)));
+            LoaderWheel = cfg.Bind("Research and Development", "Call Loader Wheel", true,
+                "Hold Call Loader to open the loader wheel. Off: Call Loader always sends the loader picked in R&D.");
 
             ReducedEffects = cfg.Bind("Presentation", "Reduced Effects", false,
                 "Skip moonshot warning and impact effects to save performance.");

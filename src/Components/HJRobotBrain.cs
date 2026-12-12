@@ -156,7 +156,7 @@ namespace HandsomeJack.Components
             if (best)
             {
                 ai.customTarget.gameObject = best.gameObject;
-                formationDriver.minDistance = HJIonShield.Radius * 0.55f;   // close enough once well inside
+                formationDriver.minDistance = HJIonShield.BaseRadius * 0.55f;   // close enough once well inside
                 formationDriver.maxDistance = FormationRange;
             }
             else

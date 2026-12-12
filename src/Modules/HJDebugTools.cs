@@ -122,6 +122,17 @@ namespace HandsomeJack.Modules
             }
 
             GUILayout.Space(6);
+            GUILayout.Label("<b>Research and Development</b>");
+            if (jack)
+            {
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("+10 RP")) Research.HJResearch.ServerAddRP(jack.master, 10);
+                if (GUILayout.Button("+50 RP")) Research.HJResearch.ServerAddRP(jack.master, 50);
+                if (GUILayout.Button("Research all")) Research.HJResearch.ServerUnlockAll(jack.master);
+                GUILayout.EndHorizontal();
+            }
+
+            GUILayout.Space(6);
             GUILayout.Label("<b>Clearance</b>");
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(Tuning.DebugClearance == 0 ? "[Auto]" : "Auto")) Tuning.DebugClearance = 0;

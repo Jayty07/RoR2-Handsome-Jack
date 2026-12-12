@@ -8,6 +8,7 @@ using RoR2;
 using RoR2.Orbs;
 using RoR2.Projectile;
 using UnityEngine;
+using HandsomeJack.Research;
 
 namespace HandsomeJack.SkillStates.Robots
 {
@@ -126,24 +127,26 @@ namespace HandsomeJack.SkillStates.Robots
     /// <summary>GUN Loader: 4-round rifle burst, 35 m.</summary>
     public class RifleBurst : RobotAttack
     {
-        private float duration, interval;
-        private int fired;
+        private float duration, interval, range = 40f, spread = 1.5f;
+        private int fired, shots = 4;
         public override void OnEnter()
         {
             base.OnEnter();
             duration = 1f / attackSpeedStat;
             interval = 0.12f / attackSpeedStat;
+            if (HJResearch.Has(gameObject, Node.GunMagazine)) { shots = 6; duration = Mathf.Max(duration, interval * 6f + 0.2f); }
+            if (HJResearch.Has(gameObject, Node.GunMarksman)) { range = 60f; spread = 0.75f; }
             var p = HJAnimPlayer.Find(gameObject); if (p) p.MarkCombat();
         }
         public override void FixedUpdate()
         {
             base.FixedUpdate();
-            if (fired < 4 && fixedAge >= interval * fired)
+            if (fired < shots && fixedAge >= interval * fired)
             {
                 fired++;
                 var audio = Audio;
                 Sound(audio ? audio.RifleShot : null, "Play_commando_M1", 0.9f);
-                FireBullet(1f, 40f, 1.5f);
+                FireBullet(1f, range, spread);
             }
             if (isAuthority && fixedAge >= duration) outer.SetNextStateToMain();
         }
@@ -159,9 +162,11 @@ namespace HandsomeJack.SkillStates.Robots
     {
         public const float Fuse = 0.6f;
         private bool detonated;
+        private float fuse = Fuse;
         public override void OnEnter()
         {
             base.OnEnter();
+            if (HJResearch.Has(gameObject, Node.ExpHairTrigger)) fuse = Fuse * 0.5f;
             PlayRobotAnim("SuicideCringe");
             var fx = GetComponent<Components.HJExpLoaderFx>();
             if (fx) fx.Charge();
@@ -171,7 +176,7 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.FixedUpdate();
             if (characterMotor) { characterMotor.walkSpeedPenaltyCoefficient = 0.15f; }
-            if (!detonated && fixedAge >= Fuse)
+            if (!detonated && fixedAge >= fuse)
             {
                 detonated = true;
                 if (isAuthority && healthComponent) healthComponent.Suicide();
@@ -203,8 +208,9 @@ namespace HandsomeJack.SkillStates.Robots
         private static GameObject tracer, impact;
         private float startLen, endLen, fireEnd, exitTime, nextShot, retarget, interval;
         private bool stomped, firing, standing;
-        private int rounds, barrels;
-        private float slugDamage;
+        private int rounds, barrels, totalRounds = Rounds;
+        private float slugDamage, range = Range;
+        private bool brace, heSlugs;
         private HurtBox target;
         private Vector3 lastAim;
 
@@ -214,13 +220,20 @@ namespace HandsomeJack.SkillStates.Robots
             var player = HJAnimPlayer.Find(gameObject);
             startLen = player && player.Has("SiegeStart") ? player.Length("SiegeStart") : 1f;
             endLen = player && player.Has("SiegeEnd") ? player.Length("SiegeEnd") : 0.8f;
-            fireEnd = startLen + FireTime;
+            // R&D (the WAR Loader's branch only applies to WAR Loaders).
+            bool war = RobotKind() == RobotType.WarLoader;
+            float fireTime = war && HJResearch.Has(gameObject, Node.WarBarrage) ? 8f : FireTime;
+            totalRounds = Mathf.RoundToInt(Rounds * fireTime / FireTime) * (war && HJResearch.Has(gameObject, Node.WarThunder) ? 2 : 1);
+            if (war && HJResearch.Has(gameObject, Node.WarBrace)) { startLen *= 0.6f; endLen *= 0.6f; brace = true; }
+            heSlugs = war && HJResearch.Has(gameObject, Node.WarSlugs);
+            range = war && HJResearch.Has(gameObject, Node.WarOptics) ? 90f : Range;
+            fireEnd = startLen + fireTime;
             exitTime = fireEnd + endLen;
             bool super = RobotKind() == RobotType.SuperBadassLoader;
             barrels = super ? 6 : 2;
-            interval = FireTime / (Rounds * barrels);   // one barrel at a time, walking down the row
+            interval = fireTime / (totalRounds * barrels);   // one barrel at a time, walking down the row
             slugDamage = super ? 0.22f : 0.35f;   // BL2 0.1 per slug; six barrels share the Super Badass's damage
-            PlayRobotAnim("SiegeStart");
+            if (brace) PlayRobotAnim("SiegeStart", startLen); else PlayRobotAnim("SiegeStart");
             Sound("Mon_Loader_WAR_Siege_PowerUp");
             if (!tracer)
             {
@@ -265,14 +278,14 @@ namespace HandsomeJack.SkillStates.Robots
             var ai = characterBody && characterBody.master ? characterBody.master.GetComponent<RoR2.CharacterAI.BaseAI>() : null;
             var enemy = ai && ai.currentEnemy != null ? ai.currentEnemy.characterBody : null;
             if (enemy && enemy.healthComponent && enemy.healthComponent.alive && enemy.mainHurtBox
-                && Vector3.Distance(enemy.corePosition, characterBody.corePosition) <= Range)
+                && Vector3.Distance(enemy.corePosition, characterBody.corePosition) <= range)
                 return enemy.mainHurtBox;
             var search = new BullseyeSearch
             {
                 teamMaskFilter = TeamMask.GetEnemyTeams(GetTeam()),
                 searchOrigin = characterBody.corePosition,
                 searchDirection = Vector3.forward,
-                maxDistanceFilter = Range,
+                maxDistanceFilter = range,
                 maxAngleFilter = 360f,
                 sortMode = BullseyeSearch.SortMode.Distance,
                 filterByLoS = true,
@@ -317,13 +330,14 @@ namespace HandsomeJack.SkillStates.Robots
                     force = 300f,
                     hitMask = LayerIndex.CommonMasks.bullet,
                     isCrit = RollCrit(),
-                    maxDistance = Range + 10f,
+                    maxDistance = range + 10f,
                     procCoefficient = 0.5f,
                     radius = 0.4f,
                     smartCollision = true,
                     stopperMask = LayerIndex.world.mask,
                     tracerEffectPrefab = tracer,
-                    hitEffectPrefab = impact
+                    hitEffectPrefab = impact,
+                    hitCallback = heSlugs ? HighExplosive : BulletAttack.defaultHitCallback
                 }.Fire();
             }
         }
@@ -348,7 +362,7 @@ namespace HandsomeJack.SkillStates.Robots
                     if (!target || !target.healthComponent || !target.healthComponent.alive) target = FindTarget();
                 }
                 if (target) lastAim = target.transform.position;
-                if (rounds < Rounds * barrels && fixedAge >= nextShot && fixedAge < fireEnd)
+                if (rounds < totalRounds * barrels && fixedAge >= nextShot && fixedAge < fireEnd)
                 {
                     nextShot += interval / attackSpeedStat;
                     FireRound(rounds);
@@ -361,9 +375,32 @@ namespace HandsomeJack.SkillStates.Robots
             if (!standing && fixedAge >= fireEnd)
             {
                 standing = true;
-                PlayRobotAnim("SiegeEnd");
+                if (brace) PlayRobotAnim("SiegeEnd", endLen); else PlayRobotAnim("SiegeEnd");
             }
             if (isAuthority && fixedAge >= exitTime) outer.SetNextStateToMain();
+        }
+
+        /// <summary>R&amp;D HE Slugs: each slug also bursts in a 2 m blast where it lands.</summary>
+        private bool HighExplosive(BulletAttack attack, ref BulletAttack.BulletHit hit)
+        {
+            bool result = BulletAttack.defaultHitCallback(attack, ref hit);
+            new BlastAttack
+            {
+                attacker = gameObject,
+                inflictor = gameObject,
+                teamIndex = GetTeam(),
+                position = hit.point,
+                radius = 2f,
+                baseDamage = attack.damage * 0.5f,
+                baseForce = 200f,
+                crit = attack.isCrit,
+                procCoefficient = 0.3f,
+                falloffModel = BlastAttack.FalloffModel.None,
+                attackerFiltering = AttackerFiltering.NeverHitSelf,
+                damageType = DamageType.Generic
+            }.Fire();
+            HJEffects.Spawn(HJEffects.Explosion, hit.point, 2f);
+            return result;
         }
 
         public override void OnExit()
@@ -431,13 +468,15 @@ namespace HandsomeJack.SkillStates.Robots
     /// </summary>
     public class LoaderBackPod : RobotAttack
     {
-        private const int Loops = 3;
+        private const int BaseLoops = 3;
+        private int Loops = BaseLoops;
         private float interval, start;
         private int fired;
 
         public override void OnEnter()
         {
             base.OnEnter();
+            if (HJResearch.Has(gameObject, Node.HeavyBackPod)) Loops = 5;
             interval = 0.45f / attackSpeedStat;
             start = 0.35f / attackSpeedStat;
             PlayRobotAnim("Throw", start + interval * Loops);
@@ -526,8 +565,9 @@ namespace HandsomeJack.SkillStates.Robots
                     var dir = ray.direction; var flat = new Vector3(dir.x, 0f, dir.z).normalized;
                     float lift = Mathf.Clamp(0.35f + Mathf.Max(0f, -dir.y), 0.35f, 0.9f);
                     var throwDir = (flat + Vector3.up * lift + dir * 0.3f).normalized;
+                    float coefficient = RobotKind() == RobotType.GunLoader && HJResearch.Has(gameObject, Node.GunGrenadier) ? 5f : 2.5f;
                     ProjectileManager.instance.FireProjectile(grenade, from, Util.QuaternionSafeLookRotation(throwDir),
-                        gameObject, damageStat * 2.5f, 400f, RollCrit());
+                        gameObject, damageStat * coefficient, 400f, RollCrit());
                 }
             }
             if (isAuthority && fixedAge >= duration) outer.SetNextStateToMain();
@@ -542,7 +582,7 @@ namespace HandsomeJack.SkillStates.Robots
             base.OnEnter();
             var p = HJAnimPlayer.Find(gameObject); if (p) p.MarkCombat();
             Sound("Mon_Loader_BUL_Gun_Fire", "Play_bandit2_m1_shotgun");
-            FireBullet(0.6f, 20f, 8f, count: 6, proc: 0.5f);
+            FireBullet(0.6f, 20f, 8f, count: HJResearch.Has(gameObject, Node.BulBuckshot) ? 8 : 6, proc: 0.5f);
         }
         public override void FixedUpdate()
         {

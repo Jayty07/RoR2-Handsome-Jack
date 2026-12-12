@@ -8,6 +8,7 @@ using RoR2.CharacterAI;
 using RoR2.Projectile;
 using UnityEngine;
 using UnityEngine.Networking;
+using HandsomeJack.Research;
 
 namespace HandsomeJack.Components
 {
@@ -123,13 +124,15 @@ namespace HandsomeJack.Components
                 offset = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(7.68f, 10.24f) * 0.6f + Vector3.up * Random.Range(2.56f, 7.68f) * 0.6f;
             }
             Steer(friend.corePosition + offset);
-            bool inReach = Near(friend, BeamRange) && !Physics.Linecast(body.corePosition, friend.corePosition, LayerIndex.world.mask, QueryTriggerInteraction.Ignore);
+            bool overseer = HJResearch.Has(body, Node.SurveyorOverseer);   // R&D Overseer: 50% more reach, twice as often
+            bool inReach = Near(friend, BeamRange * (overseer ? 1.5f : 1f)) && !Physics.Linecast(body.corePosition, friend.corePosition, LayerIndex.world.mask, QueryTriggerInteraction.Ignore);
             if (!inReach) { StopBeam(); return; }
             if (!beaming) { beaming = true; if (Random.value < 0.35f) Runtime.HJSounds.Play("Mon_Probe_Vox_Repair", transform, 0.8f); }
             if ((beam -= dt) <= 0f)
             {
-                beam = 0.5f;
-                friend.healthComponent.Heal(friend.healthComponent.fullHealth * Tuning.SurveyorRepairFraction * 0.5f, default(ProcChainMask), true);
+                beam = overseer ? 0.25f : 0.5f;
+                float repair = HJResearch.Has(body, Node.SurveyorRepair) ? 1.5f : 1f;   // R&D Repair Protocols
+                friend.healthComponent.Heal(friend.healthComponent.fullHealth * Tuning.SurveyorRepairFraction * 0.5f * repair, default(ProcChainMask), true);
                 Fx(0, body.corePosition, friend.corePosition);
                 var player = Runtime.HJAnimPlayer.Find(gameObject);
                 if (player && player.Ready) player.PlayAction("Repair", 0.9f);
@@ -236,14 +239,16 @@ namespace HandsomeJack.Components
         private void DiveBomb(CharacterBody target)
         {
             var at = target.footPosition;
+            bool dive = HJResearch.Has(body, Node.SurveyorDive);   // R&D Dive Bomber
+            float radius = dive ? 6f : Tuning.SurveyorBombRadius;
             new BlastAttack
             {
                 attacker = gameObject, inflictor = gameObject, teamIndex = body.teamComponent.teamIndex,
-                position = at, radius = Tuning.SurveyorBombRadius, baseDamage = body.damage * Tuning.SurveyorBombDamage,
+                position = at, radius = radius, baseDamage = body.damage * Tuning.SurveyorBombDamage * (dive ? 1.5f : 1f),
                 baseForce = 0f, crit = body.RollCrit(), procCoefficient = 0.5f, falloffModel = BlastAttack.FalloffModel.None,
                 attackerFiltering = AttackerFiltering.NeverHitSelf, damageType = DamageType.Shock5s
             }.Fire();
-            HJEffects.Spawn(HJEffects.Explosion, at, Tuning.SurveyorBombRadius);
+            HJEffects.Spawn(HJEffects.Explosion, at, radius);
             Fx(3, at);
         }
 

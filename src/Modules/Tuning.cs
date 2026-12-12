@@ -28,8 +28,8 @@ namespace HandsomeJack.Modules
         public const float LaserTickInterval = 0.25f, LaserTickDamage = 1f, LaserRange = 60f, LaserMarkContactTime = 0.75f;
 
         // ---- Call Loader (secondary) ----
-        public const int CallLoaderCharges = 2;
-        public const float CallLoaderRecharge = 8f, CallLoaderRange = 40f;
+        public const int CallLoaderCharges = 1;
+        public const float CallLoaderRecharge = 1f, CallLoaderRange = 40f;
 
         // ---- Moonbase shots and digistruct (How robots arrive) ----
         public const float MoonshotDamage = 3f, MoonshotRadius = 6f, MoonshotWarning = 1.8f, MoonshotStandUp = 1.75f;  // long enough for BL2's unfold animation  // MoonshotWarning: the fall from the sky

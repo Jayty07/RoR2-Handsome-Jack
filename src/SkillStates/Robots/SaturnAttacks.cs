@@ -7,6 +7,7 @@ using RoR2;
 using RoR2.Projectile;
 using UnityEngine;
 using UnityEngine.Networking;
+using HandsomeJack.Research;
 
 namespace HandsomeJack.SkillStates.Robots
 {
@@ -25,8 +26,9 @@ namespace HandsomeJack.SkillStates.Robots
             PlayRobotAnim("LeapStart");   // Anim_LoaderEXP_AttackLeap_Launch
             Sound("Mon_Loader_EXP_Charge_Pwr_Up");
             var ray = GetAimRay();
-            targetPos = Physics.Raycast(ray, out var hit, 12f, LayerIndex.world.mask | LayerIndex.entityPrecise.mask, QueryTriggerInteraction.Ignore)
-                ? hit.point : ray.origin + ray.direction * 8f;
+            float reach = HJResearch.Has(gameObject, Node.ExpLeap) ? 1.5f : 1f;   // R&D Leap Booster
+            targetPos = Physics.Raycast(ray, out var hit, 12f * reach, LayerIndex.world.mask | LayerIndex.entityPrecise.mask, QueryTriggerInteraction.Ignore)
+                ? hit.point : ray.origin + ray.direction * 8f * reach;
         }
 
         public override void FixedUpdate()

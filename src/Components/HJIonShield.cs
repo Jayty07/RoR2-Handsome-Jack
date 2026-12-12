@@ -7,6 +7,7 @@ using RoR2.Orbs;
 using RoR2.Projectile;
 using UnityEngine;
 using UnityEngine.Networking;
+using HandsomeJack.Research;
 
 namespace HandsomeJack.Components
 {
@@ -24,7 +25,12 @@ namespace HandsomeJack.Components
     /// </summary>
     public class HJIonShield : MonoBehaviour
     {
-        public const float Radius = 5.5f, ZapInterval = 0.3f, ZapCoefficient = 0.5f, SoakFraction = 0.6f;
+        public const float BaseRadius = 5.5f, ZapInterval = 0.3f, ZapCoefficient = 0.5f, SoakFraction = 0.6f;
+
+        // R&D: Wide Field (radius), Capacitors (soak), Arc Chain (bounces), Linked Network (healing inside).
+        private float Radius => HJResearch.Has(body, Node.IonWide) ? 7f : BaseRadius;
+        private float Soak => HJResearch.Has(body, Node.IonCapacitors) ? 0.9f : SoakFraction;
+        private float healTimer;
         public static readonly List<HJIonShield> Active = new List<HJIonShield>();
 
         private CharacterBody body;
@@ -131,7 +137,7 @@ namespace HandsomeJack.Components
                 var dir = (from - Center).normalized;
                 EffectManager.SpawnEffect(HJLoaderFx.ShieldHit, new EffectData { origin = Center + dir * Radius, scale = 1.6f, rotation = Quaternion.LookRotation(dir) }, true);
             }
-            float max = body ? body.maxHealth * SoakFraction : 200f;
+            float max = body ? body.maxHealth * Soak : 200f;
             if (soak >= max) Break();
         }
 
@@ -190,6 +196,11 @@ namespace HandsomeJack.Components
                 zapTimer = ZapInterval;
                 Zap();
             }
+            if ((healTimer -= Time.fixedDeltaTime) <= 0f)
+            {
+                healTimer = 0.5f;
+                if (HJResearch.Has(body, Node.IonLinked)) HealInside();
+            }
         }
 
         /// <summary>Enemy projectiles reaching the bubble from outside stop on it. Ones fired from inside fly out.</summary>
@@ -208,6 +219,17 @@ namespace HandsomeJack.Components
                 if (d < Radius - 1.5f) { insiders.Add(id); continue; }   // launched inside: lets it out
                 Absorb(pc.GetComponent<ProjectileDamage>() ? pc.GetComponent<ProjectileDamage>().damage : 10f, pc.transform.position);
                 Destroy(pc.gameObject);
+            }
+        }
+
+        /// <summary>R&amp;D Linked Network: allies inside the bubble heal 2% of max health a second.</summary>
+        private void HealInside()
+        {
+            foreach (var member in TeamComponent.GetTeamMembers(Team))
+            {
+                var b = member ? member.body : null;
+                if (!b || !b.healthComponent || !b.healthComponent.alive || !Contains(b.corePosition)) continue;
+                b.healthComponent.Heal(b.healthComponent.fullHealth * 0.01f, default(ProcChainMask), true);
             }
         }
 
@@ -239,7 +261,8 @@ namespace HandsomeJack.Components
                     teamIndex = Team,
                     damageValue = body.damage * ZapCoefficient,
                     isCrit = body.RollCrit(),
-                    bouncesRemaining = 0,
+                    bouncesRemaining = HJResearch.Has(body, Node.IonArc) ? 2 : 0,
+                    bouncedObjects = new List<HealthComponent>(),
                     procCoefficient = 0.3f,
                     lightningType = LightningOrb.LightningType.Tesla,
                     damageColorIndex = DamageColorIndex.Default,

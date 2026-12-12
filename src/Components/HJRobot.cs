@@ -13,5 +13,9 @@ namespace HandsomeJack.Components
 
         /// <summary>Server only: set while Self-Destruct Protocol is running so the brain stops steering.</summary>
         [System.NonSerialized] public bool selfDestructing;
+        /// <summary>Server only: kills this robot has made (Field Promotion).</summary>
+        [System.NonSerialized] public int kills;
+        /// <summary>Server only: an EXP Loader set off by another's blast (Chain Reaction).</summary>
+        [System.NonSerialized] public bool chained;
     }
 }

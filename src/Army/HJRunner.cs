@@ -17,6 +17,7 @@ namespace HandsomeJack.Army
             DontDestroyOnLoad(go);
             Instance = go.AddComponent<HJRunner>();
             go.AddComponent<ArmyHud>();
+            go.AddComponent<RDScreen>();
         }
 
         public static void Run(IEnumerator routine)

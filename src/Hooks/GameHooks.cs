@@ -6,6 +6,8 @@ using R2API;
 using RoR2;
 using UnityEngine;
 using UnityEngine.Networking;
+using HandsomeJack.Research;
+using RoR2.Projectile;
 
 namespace HandsomeJack.Hooks
 {
@@ -93,16 +95,19 @@ namespace HandsomeJack.Hooks
             var victim = report.victimBody;
             var robot = victim.GetComponent<HJRobot>();
             if (!robot || robot.type != RobotType.ExpLoader) return;
-            const float radius = 5.12f;
+            var jack = HJResearch.Owner(victim);
+            float radius = HJResearch.Has(jack, Node.ExpPayload) ? 7f : 5.12f;   // R&D Bigger Payload
+            float damage = victim.damage * 6f * (robot.chained ? 1.5f : 1f);     // R&D Chain Reaction
             var at = victim.corePosition;
+            var team = victim.teamComponent ? victim.teamComponent.teamIndex : TeamIndex.Player;
             new BlastAttack
             {
                 attacker = victim.gameObject,
                 inflictor = victim.gameObject,
-                teamIndex = victim.teamComponent ? victim.teamComponent.teamIndex : TeamIndex.Player,
+                teamIndex = team,
                 position = at,
                 radius = radius,
-                baseDamage = victim.damage * 6f,
+                baseDamage = damage,
                 baseForce = 1500f,
                 crit = victim.RollCrit(),
                 procCoefficient = 1f,
@@ -111,6 +116,31 @@ namespace HandsomeJack.Hooks
                 damageType = DamageType.IgniteOnHit   // Status_Incendiary
             }.Fire();
             HJLoaderFx.SpawnExpExplosion(at, radius);
+
+            // R&D Napalm Core: burning ground where it went off.
+            if (HJResearch.Has(jack, Node.ExpNapalm))
+            {
+                var fire = LegacyResourcesAPI.Load<GameObject>("Prefabs/Projectiles/MolotovProjectileDotZone");
+                var owner = jack ? jack.GetBodyObject() : null;
+                if (fire && Physics.Raycast(at + Vector3.up, Vector3.down, out var ground, 10f, LayerIndex.world.mask, QueryTriggerInteraction.Ignore))
+                    ProjectileManager.instance.FireProjectile(fire, ground.point, Quaternion.identity, owner ? owner : victim.gameObject, damage * 0.25f, 0f, false);
+            }
+
+            // R&D Chain Reaction: sets off the army's other EXP Loaders close by.
+            if (HJResearch.Has(jack, Node.ExpChain))
+            {
+                foreach (var other in TeamComponent.GetTeamMembers(team))
+                {
+                    var ob = other ? other.body : null;
+                    var orobot = ob ? ob.GetComponent<HJRobot>() : null;
+                    if (!orobot || orobot == robot || orobot.type != RobotType.ExpLoader || orobot.chained) continue;
+                    if (!ob.healthComponent || !ob.healthComponent.alive || HJResearch.Owner(ob) != jack) continue;
+                    if ((ob.corePosition - at).sqrMagnitude > 64f) continue;
+                    orobot.chained = true;
+                    var esm = EntityStateMachine.FindByCustomName(ob.gameObject, "Weapon");
+                    if (esm) esm.SetInterruptState(new SkillStates.Robots.ExpExplode(), EntityStates.InterruptPriority.Death);
+                }
+            }
         }
 
         private static void OnBodyStart(CharacterBody body)

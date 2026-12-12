@@ -16,7 +16,8 @@ namespace HandsomeJack.Components
         private float timer;
         private CharacterBody body;
 
-        private void Awake() => body = GetComponent<CharacterBody>();
+        private Components.HJRobot robot;
+        private void Awake() { body = GetComponent<CharacterBody>(); robot = GetComponent<Components.HJRobot>(); }
 
         private void FixedUpdate()
         {
@@ -30,7 +31,8 @@ namespace HandsomeJack.Components
         private void Pulse()
         {
             var myTeam = body.teamComponent.teamIndex;
-            float r2 = radius * radius;
+            float r = robot && robot.type == Content.RobotType.BulLoader && Research.HJResearch.Has(body, Research.Node.BulBait) ? 22f : radius;   // R&D Bait
+            float r2 = r * r;
             foreach (var master in CharacterMaster.readOnlyInstancesList)
             {
                 if (!master || master.teamIndex == myTeam) continue;
