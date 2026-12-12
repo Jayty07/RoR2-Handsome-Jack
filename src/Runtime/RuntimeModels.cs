@@ -434,7 +434,8 @@ namespace HandsomeJack.Runtime
                         uvs.Add(pu.Length == pv.Length ? pu[v] : Vector2.zero);
                         weights.Add(new BoneWeight { boneIndex0 = bi, weight0 = 1f });
                     }
-                    bool flip = toBind.determinant < 0f;
+                    // Same world positions as before; keep the faces pointing the same way if the piece was mirrored.
+                    bool flip = piece.transform.localToWorldMatrix.determinant * body.transform.localToWorldMatrix.determinant < 0f;
                     var pt = mesh.triangles;
                     for (int t = 0; t + 2 < pt.Length; t += 3)
                     {
