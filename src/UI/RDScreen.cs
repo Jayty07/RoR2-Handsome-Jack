@@ -27,6 +27,8 @@ namespace HandsomeJack.UI
         private bool paused;
         private float pausedScale = 1f;
         private int shownRP = -1;
+        private int lastUses = -1;
+        private CharacterMaster usesFor;
         private float rpBumpAt = -10f;
 
         private static readonly Rect Frame = new Rect(100f, 58f, 1720f, 964f);
@@ -42,6 +44,16 @@ namespace HandsomeJack.UI
                 else if (alive) Open(body);
             }
             if (IsOpen && !alive) Close();
+
+            // Jack used an R&D terminal: the server bumps a hidden counter on his master; open the screen when it goes up.
+            var master = body ? body.master : null;
+            int uses = HJResearch.TerminalUses(master);
+            if (master != usesFor) { usesFor = master; lastUses = uses; }
+            else if (uses > lastUses)
+            {
+                lastUses = uses;
+                if (alive && !IsOpen) Open(body);
+            }
             if (IsOpen || LoaderWheel.IsOpen) RDSnapshot.Pump();
         }
 
@@ -146,7 +158,10 @@ namespace HandsomeJack.UI
             RDArt.Fill(new Rect(h.x + 10f, h.y + 14f, 120f, 3f), RDArt.Ink);
             RDArt.Fill(new Rect(h.x + 10f, h.y + 61f, 120f, 3f), RDArt.Ink);
             RDArt.Text(new Rect(h.x + 148f, h.y - 2f, 900f, 60f), "RESEARCH AND DEVELOPMENT", RDArt.Style(50), RDArt.Yellow, 3f, 4f);
-            RDArt.Text(new Rect(h.x + 152f, h.y + 50f, 900f, 24f), "HYPERION ROBOTICS DIVISION  //  AUTHORIZED PERSONNEL: JACK", RDArt.Style(17, false, bold: true), RDArt.Grey, 0f, 0f);
+            if (HJResearch.AtTerminal(jack))
+                RDArt.Text(new Rect(h.x + 152f, h.y + 50f, 900f, 24f), "HYPERION ROBOTICS DIVISION  //  AUTHORIZED PERSONNEL: JACK", RDArt.Style(17, false, bold: true), RDArt.Grey, 0f, 0f);
+            else
+                RDArt.Text(new Rect(h.x + 152f, h.y + 50f, 900f, 24f), "BROWSING ONLY  //  RESEARCH AT A HYPERION R&D TERMINAL", RDArt.Style(17, false, bold: true), RDArt.Red, 0f, 0f);
 
             // Research Points
             int rp = HJResearch.RP(jack);
@@ -394,9 +409,11 @@ namespace HandsomeJack.UI
 
             // the button
             var btn = new Rect(d.x + 24f, d.yMax - 132f, d.width - 48f, 82f);
-            bool can = status == HJResearch.Status.Available && now - requestedAt > 0.4f;
+            bool atTerminal = HJResearch.AtTerminal(jack);
+            bool can = status == HJResearch.Status.Available && atTerminal && now - requestedAt > 0.4f;
             bool over = btn.Contains(mouse);
             string label = status == HJResearch.Status.Owned ? "RESEARCHED"
+                : status == HJResearch.Status.Available && !atTerminal ? "USE AN R&D TERMINAL"
                 : status == HJResearch.Status.Available ? $"RESEARCH  ·  {node.Cost} RP"
                 : status == HJResearch.Status.NeedsRP ? "NOT ENOUGH RP"
                 : status == HJResearch.Status.NeedsLoop ? "LOOP 1 REQUIRED"
@@ -409,7 +426,7 @@ namespace HandsomeJack.UI
                 else if (status != HJResearch.Status.Owned) Sound("Play_UI_insufficient_funds");
                 Event.current.Use();
             }
-            RDArt.Plain(new Rect(d.x + 24f, d.yMax - 44f, d.width - 48f, 18f), "Double-click a node to research it.", RDArt.Style(13, false, TextAnchor.MiddleCenter, bold: true), RDArt.Grey);
+            RDArt.Plain(new Rect(d.x + 24f, d.yMax - 44f, d.width - 48f, 18f), atTerminal ? "Double-click a node to research it." : "Terminals appear near you each stage and by the charged teleporter.", RDArt.Style(13, false, TextAnchor.MiddleCenter, bold: true), RDArt.Grey);
         }
 
         private static void Need(ref float y, Rect d, string what, bool met)
@@ -425,7 +442,7 @@ namespace HandsomeJack.UI
         private void TryBuy(RDNode node)
         {
             var body = Barks.LocalJackBody();
-            if (!body || HJResearch.StatusOf(body.master, node) != HJResearch.Status.Available)
+            if (!body || HJResearch.StatusOf(body.master, node) != HJResearch.Status.Available || !HJResearch.AtTerminal(body.master))
             {
                 Sound("Play_UI_insufficient_funds");
                 return;
