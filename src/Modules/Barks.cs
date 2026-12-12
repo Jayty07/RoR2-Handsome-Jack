@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace HandsomeJack.Modules
 {
-    internal enum BarkType { CallLoader, TargetMarked, ClearanceRaised, ConstructorDrop, SelfDestruct, RobotDestroyed, LowHealth, BossSpawn, Pain, Death, Dodge, Decoy, Spawn }
+    internal enum BarkType { CallLoader, TargetMarked, ClearanceRaised, ConstructorDrop, SelfDestruct, RobotDestroyed, LowHealth, BossSpawn, Pain, Death, Dodge, Decoy, Spawn, PainCrit, ShieldBroken }
 
     /// <summary>
     /// Jack's voice barks, using his real Borderlands 2 lines (his boss-fight combat barks, "bot support" call-ins,
@@ -30,8 +30,10 @@ namespace HandsomeJack.Modules
             { BarkType.Pain,            new Line { cooldown = 6f,  events = new[] { "VOBD_Jack_GEN_React_Pain" } } },
             { BarkType.Death,           new Line { cooldown = 0f,  events = new[] { "VOBD_Jack_GEN_React_Death" } } },
             { BarkType.Dodge,           new Line { cooldown = 8f,  events = new[] { "VOBD_Jack_GEN_Start_Dodge" } } },
-            { BarkType.Decoy,           new Line { cooldown = 10f, events = new[] { "VOBD_Jack_Start_Cloak" } } },
+            { BarkType.Decoy,           new Line { cooldown = 10f, events = new[] { "VOBD_Jack_Start_Cloak", "VOBD_Jack_Start_Uncloak" } } },
             { BarkType.Spawn,           new Line { cooldown = 0f,  events = new[] { "VOCT_Jack_Respawn_New_You" } } },
+            { BarkType.PainCrit,        new Line { cooldown = 8f,  events = new[] { "VOBD_Jack_GEN_React_Pain_Crit" } } },
+            { BarkType.ShieldBroken,    new Line { cooldown = 15f, events = new[] { "VOBD_Jack_Start_Shield_Down" } } },
         };
 
         private static readonly Dictionary<BarkType, float> lastPlayed = new Dictionary<BarkType, float>();
