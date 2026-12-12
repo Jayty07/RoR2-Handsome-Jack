@@ -47,6 +47,9 @@ namespace HandsomeJack.Content
             ContentAddition.AddEntityState<ConstructorNukes>(out _);
             ContentAddition.AddEntityState<ConstructorGroundBlast>(out _);
             ContentAddition.AddEntityState<ArmlessSwipe>(out _);
+            ContentAddition.AddEntityState<IonSystemLink>(out _);
+            ContentAddition.AddEntityState<IonArmShot>(out _);
+            ContentAddition.AddEntityState<ExpPrime>(out _);
         }
     }
 }

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.1
+- **Multiplayer:** other players now see loaders walk, run and sprint. Only the host's copy of a robot has a real motor speed, so on everyone else's screen the robots slid around in their idle pose. Each client now measures how the robot actually moves and animates from that.
+- **ION Loaders** rebuilt from Borderlands 2's AI and shield definitions:
+  - **System link**: it plants itself, spins up with its arms raised (Signal_SystemLink, with its tesla coils arcing) and raises a hexagon bubble about 5.5 m across for about 16 s, then winds down. Shots from enemies outside glance off the bubble, and enemy projectiles stop on it. Friendly fire, splash that goes off inside, and anyone walking pass through. Enemies who step inside get lightning from the loader's pack. The bubble collapses early if it soaks more than 60% of the loader's health, or if the loader is stunned or frozen.
+  - Other loaders (not EXP or ION Loaders) walk in under a friendly bubble while it's up, and the bubble protects Jack and other players inside it too.
+  - Its other attacks: shock balls fired from its arm on the move (5-20 m), an eye blast, and a punch up close. It no longer throws grenades, since both its arms are tesla coils.
+- **EXP Loaders** follow BL2's suicide sequence:
+  - **Priming**: once a target is within 20 m, it stops and throws its arms down (Signal_Suicide at BL2's 0.75 speed). Its chest core lights up and the beeping starts. From then on its eye glows red and flickers, its core pulses and throws sparks, and it sprints at its target.
+  - **About to blow**: within about 4 m it shudders while lightning crawls over it and shock rings roll off it, with BL2's pre-charge sound.
+  - **Explosion**: a white flash and a column of fire thrown straight up (BL2's Explosion_StraightUp), a ring of fire, a shake, and 600% incendiary damage in 5.12 m. It goes off the same way when it's shot down, as in BL2.
+  - **Death**: the blast takes the upper body. The legs stagger and fold on their own with BL2's Death_Legs animations, while the hips burn and spit sparks.
+  - The leap now uses BL2's leap animations (launch, in-air and landing). EXP Loaders no longer throw grenades.
+- Robots no longer teleport to Jack when he gets far away. They walk back to him when there's nothing to fight.
+- Damaged robots spark and sputter. Below half health they throw sparks, faster the lower they get, with BL2's loader spark sounds. Below a quarter they also pop with small bursts.
+- Robots inherit half of each copied item stack, rounded up, so every item still has at least one stack. An item that works on a chance or a guaranteed trigger still works the same way; only the stack bonus is halved.
+- New BL2 sounds: ION bolt start and stop, shield touch, EXP suicide transform, EXP breakdown, loader explosion.
+
 ## 0.3.0
 - WAR, Badass and Super Badass Loaders now attack with their Borderlands 2 move sets, read from the game's own AI and weapon definitions. They no longer fire homing missiles:
   - **Siege mode** fires railgun slugs from the shoulder guns: 15 rounds over 6 s of fast, straight, direct-hit incendiary slugs. WAR and Badass fire two per round; the Super Badass fires six (three barrels on each shoulder). The slugs have BL2's turret-shell and impact sounds.

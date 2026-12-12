@@ -17,7 +17,7 @@ namespace HandsomeJack.Content
         public static Sprite PassiveIcon;
 
         // Robots
-        public static SkillDef LoaderGrenade, LoaderEyeBlast, LoaderBackPod, ExpLeap, SaturnGuns, SaturnStomp, SaturnMissiles, SaturnSurveyors, SiegeVolley, ConstructorLaser, ConstructorRockets, ConstructorNukes, ConstructorGroundBlast;
+        public static SkillDef IonSystemLink, IonArmShot, ExpPrime, LoaderGrenade, LoaderEyeBlast, LoaderBackPod, ExpLeap, SaturnGuns, SaturnStomp, SaturnMissiles, SaturnSurveyors, SiegeVolley, ConstructorLaser, ConstructorRockets, ConstructorNukes, ConstructorGroundBlast;
         public static SkillDef RifleBurst, ExpExplode, RocketVolley, BulShotgun, IonBolt, Minigun, HeavySlam, SuperHeavySlam, WeldLaser, ArmlessSwipe;
 
         public static void Init()
@@ -75,11 +75,15 @@ namespace HandsomeJack.Content
             WeldLaser = Robot<R.WeldLaser>("HJROBOT_WELDLASER", 0.25f);
             R.ConstructorProjectiles.Init();
             Army.HJMoonshotFx.Init();
+            Army.HJLoaderFx.Init();
             LoaderGrenade = Robot<R.LoaderGrenade>("HJROBOT_LOADERGRENADE", 14f);
             R.LoaderProjectiles.Init();
             LoaderEyeBlast = Robot<R.LoaderEyeBlast>("HJROBOT_LOADEREYEBLAST", 3f);
             LoaderBackPod = Robot<R.LoaderBackPod>("HJROBOT_LOADERBACKPOD", 10f);
             ExpLeap = Robot<R.ExpLeap>("HJROBOT_EXPLEAP", 4f);
+            ExpPrime = Robot<R.ExpPrime>("HJROBOT_EXPPRIME", 9999f);          // once: from then on it's a live bomb
+            IonSystemLink = Robot<R.IonSystemLink>("HJROBOT_IONSYSTEMLINK", 10f); // the link itself runs ~20 s
+            IonArmShot = Robot<R.IonArmShot>("HJROBOT_IONARMSHOT", 2f);
             SaturnGuns = Robot<R.SaturnGuns>("HJROBOT_SATURNGUNS", 8f);
             SaturnStomp = Robot<R.SaturnStomp>("HJROBOT_SATURNSTOMP", 6f);
             SaturnMissiles = Robot<R.SaturnMissiles>("HJROBOT_SATURNMISSILES", 14f);

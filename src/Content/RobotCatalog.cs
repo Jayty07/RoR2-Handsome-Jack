@@ -51,13 +51,21 @@ namespace HandsomeJack.Content
                 tint: HyperionYellow, primary: JackSkills.RifleBurst, secondary: null, clearance: 1, limbs: true,
                 attack: m => Attack(m, SkillSlot.Primary, 35f, AISkillDriver.MovementType.StrafeMovetarget));
 
-            Loader(RobotType.ExpLoader, "ExpLoader", hp: 80, dmg: 10 * k, speed: 2.5f, armor: 0, shield: 0, scale: 0.6f,
+            var exp = Loader(RobotType.ExpLoader, "ExpLoader", hp: 80, dmg: 10 * k, speed: 2.5f, armor: 0, shield: 0, scale: 0.6f,
                 tint: new Color(1f, 0.35f, 0.2f), primary: JackSkills.ExpExplode, secondary: JackSkills.ExpLeap, clearance: 2, limbs: false,
                 attack: m =>
                 {
-                    // Borderlands 2's EXP Loader (AIDef_LoaderEXP): explode within 386 units, leap at the target within
-                    // 1024 units (45-degree arc), and sprint at it the rest of the time.
+                    // Borderlands 2's EXP Loader (AIDef_LoaderEXP): explode within 386 units, prime itself (Signal_Suicide)
+                    // once a target is near, leap at the target within 1024 units (45-degree arc), and sprint at it the
+                    // rest of the time.
                     Attack(m, SkillSlot.Primary, 3.86f, AISkillDriver.MovementType.ChaseMoveTarget, sprint: true);
+                    Prefabs.Driver(m, "Prime", d =>
+                    {
+                        d.skillSlot = SkillSlot.Utility; d.requireSkillReady = true;
+                        d.minDistance = 3.86f; d.maxDistance = 20f;
+                        d.movementType = AISkillDriver.MovementType.Stop;
+                        d.selectionRequiresTargetLoS = true;
+                    });
                     Prefabs.Driver(m, "Leap", d =>
                     {
                         d.skillSlot = SkillSlot.Secondary; d.requireSkillReady = true;
@@ -70,7 +78,9 @@ namespace HandsomeJack.Content
                         d.skillSlot = SkillSlot.None; d.minDistance = 3.86f;
                         d.movementType = AISkillDriver.MovementType.ChaseMoveTarget; d.shouldSprint = true;
                     });
-                });
+                }, grenade: false);
+            Prefabs.SetFamily(exp.body, SkillSlot.Utility, Prefabs.Family("HJExpLoaderPrime", JackSkills.ExpPrime));
+            exp.body.AddComponent<HJExpLoaderFx>();
 
             // Borderlands 2's WAR Loader (AIDef_LoaderWAR): stomp up close, eye blast at mid range, siege-mode railgun from afar.
             var war = Loader(RobotType.WarLoader, "WarLoader", hp: 320, dmg: 14 * k, speed: 2.3f, armor: 10, shield: 0, scale: 0.95f,
@@ -89,9 +99,38 @@ namespace HandsomeJack.Content
             AddTaunt(bul.body, Tuning.BulTauntRadius, Tuning.BulTauntInterval);
             bul.body.AddComponent<HJBulShield>();   // Borderlands 2's riot shield
 
-            Loader(RobotType.IonLoader, "IonLoader", hp: 220, dmg: 10 * k, speed: 2.0f, armor: 0, shield: 0, scale: 0.8f,
-                tint: new Color(0.35f, 0.9f, 1f), primary: JackSkills.IonBolt, secondary: null, clearance: 5, limbs: true,
-                attack: m => Attack(m, SkillSlot.Primary, 30f, AISkillDriver.MovementType.StrafeMovetarget));
+            // Borderlands 2's ION Loader (AIDef_LoaderION): punches up close (Melee_L/R within 256 units), raises its
+            // system-link bubble at 768-4096 units, and otherwise fires shock balls from its arm on the move (512-2048)
+            // or from its eye. No grenades: both its arms are tesla coils.
+            var ion = Loader(RobotType.IonLoader, "IonLoader", hp: 220, dmg: 10 * k, speed: 2.0f, armor: 0, shield: 0, scale: 0.8f,
+                tint: new Color(0.35f, 0.9f, 1f), primary: JackSkills.IonArmShot, secondary: JackSkills.LoaderEyeBlast, clearance: 5, limbs: true,
+                attack: m =>
+                {
+                    Prefabs.Driver(m, "Melee", d =>
+                    {
+                        d.skillSlot = SkillSlot.Special; d.requireSkillReady = true;
+                        d.maxDistance = 2.56f;
+                        d.movementType = AISkillDriver.MovementType.ChaseMoveTarget;
+                    });
+                    Prefabs.Driver(m, "SystemLink", d =>
+                    {
+                        d.skillSlot = SkillSlot.Utility; d.requireSkillReady = true;
+                        d.minDistance = 7.68f; d.maxDistance = 40.96f;
+                        d.movementType = AISkillDriver.MovementType.Stop;
+                        d.selectionRequiresTargetLoS = true;
+                    });
+                    Prefabs.Driver(m, "ArmShot", d =>
+                    {
+                        d.skillSlot = SkillSlot.Primary; d.requireSkillReady = true;
+                        d.minDistance = 5.12f; d.maxDistance = 20.48f;
+                        d.movementType = AISkillDriver.MovementType.StrafeMovetarget;
+                        d.selectionRequiresTargetLoS = true;
+                    });
+                    Ranged(m, "EyeBlast", SkillSlot.Secondary, 2.56f, 30.72f);
+                }, grenade: false);
+            Prefabs.SetFamily(ion.body, SkillSlot.Utility, Prefabs.Family("HJIonLoaderSystemLink", JackSkills.IonSystemLink));
+            Prefabs.SetFamily(ion.body, SkillSlot.Special, Prefabs.Family("HJIonLoaderMelee", JackSkills.ArmlessSwipe));
+            ion.body.AddComponent<HJIonShield>();
 
             // ---- Heavies ----
             // Borderlands 2's Badass Loader (AIDef_LoaderBadass): stomp, eye blast, back-pod rockets and siege-mode railgun.
@@ -170,6 +209,15 @@ namespace HandsomeJack.Content
             Prefabs.FastAim(master);
             master.AddComponent<HJRobotBrain>();
             Prefabs.LeashDriver(master);
+            // Walks under a friendly ION Loader's bubble while it's up (switched on by HJRobotBrain).
+            if (type != RobotType.ExpLoader && type != RobotType.IonLoader && type != RobotType.Saturn) Prefabs.Driver(master, HJRobotBrain.FormationDriverName, d =>
+            {
+                d.moveTargetType = AISkillDriver.TargetType.Custom;
+                d.minDistance = 0f; d.maxDistance = -1f;   // off until a bubble goes up
+                d.movementType = AISkillDriver.MovementType.ChaseMoveTarget;
+                d.aimType = AISkillDriver.AimType.AtCurrentEnemy;
+                d.ignoreNodeGraph = false;
+            });
             // Every regular Loader lobs the occasional grenade (long cooldown, mid range, needs a clear line).
             if (grenade) Prefabs.Driver(master, "Grenade", d =>
             {
@@ -357,6 +405,8 @@ namespace HandsomeJack.Content
 
             Prefabs.RemoveComponent<DeathRewards>(body); // allies shouldn't drop gold or exp
             ClearVanillaSounds(body);
+            body.AddComponent<HJDamageSparks>();
+            body.AddComponent<HJIonCover>();   // a friendly ION Loader's bubble protects it
 
             body.AddComponent<HJNoBodyCollision>(); // players walk through robots instead of getting stuck
             var robot = body.AddComponent<HJRobot>();

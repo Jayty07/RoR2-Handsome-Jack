@@ -138,27 +138,38 @@ namespace HandsomeJack.SkillStates.Robots
         }
     }
 
-    /// <summary>EXP Loader: short wind-up, then explodes for 600% in 5 m.</summary>
+    /// <summary>
+    /// EXP Loader detonating (Action_AnimAttack_74/75 within ~386 units: Anim_LoaderEXP_Explode). It shudders with
+    /// lightning crawling over it and shock rings rolling off it (Switch_Arcs1/2, Switch_ShockRing,
+    /// Ak_Play_Mon_EXP_Loader_Suicide_PreCharge), then kills itself. The blast is its death (DeathDef_LoaderEXP's
+    /// Behavior_Explode, see GameHooks), the same one it goes off with if it's shot down.
+    /// </summary>
     public class ExpExplode : RobotAttack
     {
-        private bool exploded;
+        public const float Fuse = 0.6f;
+        private bool detonated;
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayRobotAnim("SignalSuicide");
-            Sound("Mon_EXP_Loader_Suicide_Start", "Play_commando_M2_grenade_beep");
-            Sound("Mon_EXP_Loader_Suicide_PreCharge");
+            PlayRobotAnim("SuicideCringe");
+            var fx = GetComponent<Components.HJExpLoaderFx>();
+            if (fx) fx.Charge();
+            else Sound("Mon_EXP_Loader_Suicide_PreCharge", "Play_commando_M2_grenade_beep");
         }
         public override void FixedUpdate()
         {
             base.FixedUpdate();
-            if (!exploded && fixedAge >= 0.4f)
+            if (characterMotor) { characterMotor.walkSpeedPenaltyCoefficient = 0.15f; }
+            if (!detonated && fixedAge >= Fuse)
             {
-                exploded = true;
-                HJSounds.Play("Mon_EXP_Loader_Suicide_Explode", characterBody.corePosition);
-                Blast(characterBody.corePosition, 6f, 5f, 1500f);
+                detonated = true;
                 if (isAuthority && healthComponent) healthComponent.Suicide();
             }
+        }
+        public override void OnExit()
+        {
+            if (characterMotor) characterMotor.walkSpeedPenaltyCoefficient = 1f;
+            base.OnExit();
         }
         public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Death;
     }

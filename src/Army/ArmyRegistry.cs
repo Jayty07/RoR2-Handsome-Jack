@@ -127,10 +127,21 @@ namespace HandsomeJack.Army
             return true;
         }
 
+        /// <summary>
+        /// Robots get Jack's items at half effectiveness: half of each stack, rounded up, so a single item still gives
+        /// its effect (anything that's guaranteed at one stack stays guaranteed) and further stacks count half.
+        /// </summary>
         public static void CopyItems(Inventory from, Inventory to)
         {
             if (!from || !to) return;
-            to.CopyItemsFrom(from, ItemFilter);
+            for (int i = 0; i < ItemCatalog.itemCount; i++)
+            {
+                var index = (ItemIndex)i;
+                int want = ItemFilter(index) ? (from.GetItemCount(index) + 1) / 2 : 0;
+                int have = to.GetItemCount(index);
+                if (want > have) to.GiveItem(index, want - have);
+                else if (want < have && ItemFilter(index)) to.RemoveItem(index, have - want);
+            }
         }
 
         // ---------- Clearance pool ----------

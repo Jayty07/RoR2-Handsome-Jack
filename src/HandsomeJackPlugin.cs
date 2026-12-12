@@ -20,7 +20,7 @@ namespace HandsomeJack
     {
         public const string GUID = "com.handsomejack.survivor";
         public const string Name = "HandsomeJack";
-        public const string Version = "0.3.0";
+        public const string Version = "0.3.1";
 
         internal static HandsomeJackPlugin Instance { get; private set; }
         internal static ManualLogSource Log { get; private set; }

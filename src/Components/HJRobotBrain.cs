@@ -10,17 +10,22 @@ namespace HandsomeJack.Components
 {
     /// <summary>
     /// Target selection from the design doc, re-run every 0.5 s on the server:
-    ///   1. More than 80 m from Jack -> teleport next to him.
+    ///   1. Too far from Jack and nothing to fight -> walk back to him (robots never teleport to him).
     ///   2. Marked target within 60 m -> attack it.
     ///   3. Jack hit in the last 2 s -> attack whatever hit him.
     ///   4. Enemy within 40 m of Jack -> attack the nearest one.
     ///   5. Loaders only: nothing near Jack -> hunt the nearest enemy anywhere on the map (the leash is lifted while hunting).
     ///   6. Otherwise follow Jack (handled by the follow AI drivers).
     /// Sits on the robot's master next to BaseAI and overrides BaseAI's current enemy.
+    /// Also Borderlands 2's ION formation (Anim_LoaderION_Start's Behavior_LeaderCommand ELT_Formation): while a friendly
+    /// ION Loader has its bubble up nearby, other loaders (not EXP or ION Loaders) walk in under it.
     /// </summary>
     public class HJRobotBrain : MonoBehaviour
     {
         public bool selectTargets = true;
+        public const string FormationDriverName = "IonFormation";
+        public const float FormationRange = 25f;
+        private AISkillDriver formationDriver;
 
         private CharacterMaster master;
         private BaseAI ai;
@@ -85,11 +90,11 @@ namespace HandsomeJack.Components
 
             // 6. Nothing to fight: clear the enemy so the follow drivers take over.
             ai.currentEnemy.gameObject = target ? target.gameObject : null;
+            Formation(body);
             ai.targetRefreshTimer = Tuning.AiTick + 0.1f; // keep BaseAI from retargeting before our next tick
         }
 
-        /// <summary>Teleports a robot back to Jack when it's too far and not hunting. Also lifts the walk-back-to-Jack
-        /// driver while hunting. Returns true if it teleported.</summary>
+        /// <summary>Lifts the walk-back-to-Jack driver while hunting. Robots no longer teleport, so this never returns true.</summary>
         private bool Leash(CharacterBody body, CharacterBody leader, bool stationary, bool hunting)
         {
             if (!searchedDriver)
@@ -97,12 +102,36 @@ namespace HandsomeJack.Components
                 searchedDriver = true;
                 foreach (var d in GetComponents<AISkillDriver>()) if (d.customName == "ReturnToLeader") returnDriver = d;
             }
+            if (!formationDriver) foreach (var d in GetComponents<AISkillDriver>()) if (d.customName == FormationDriverName) formationDriver = d;
             if (returnDriver) returnDriver.minDistance = hunting ? float.PositiveInfinity : Tuning.ReturnToLeaderDistance;
-            if (stationary || hunting || Vector3.Distance(body.footPosition, leader.footPosition) <= Tuning.LeashTeleportDistance) return false;
-            #pragma warning disable CS0618 // the replacement overload named in the warning is not public in this game version
-            TeleportHelper.TeleportBody(body, AimPoint.Ring(leader.footPosition, 3f, 6f));
-            #pragma warning restore CS0618
-            return true;
+            // Robots no longer teleport to Jack when he gets far away; they walk back to him when there's nothing to fight.
+            return false;
+        }
+
+        /// <summary>Points the formation driver at the nearest friendly ION bubble within range that this robot isn't under yet.</summary>
+        private void Formation(CharacterBody body)
+        {
+            if (!formationDriver) return;
+            HJIonShield best = null; float bestD = FormationRange;
+            var team = body.teamComponent ? body.teamComponent.teamIndex : TeamIndex.None;
+            foreach (var s in HJIonShield.Active)
+            {
+                if (!s || !s.Up || s.Broken || s.Team != team || s.gameObject == body.gameObject) continue;
+                float d = Vector3.Distance(s.Center, body.corePosition);
+                if (d < bestD) { bestD = d; best = s; }
+            }
+            if (best)
+            {
+                ai.customTarget.gameObject = best.gameObject;
+                formationDriver.minDistance = HJIonShield.Radius * 0.55f;   // close enough once well inside
+                formationDriver.maxDistance = FormationRange;
+            }
+            else
+            {
+                ai.customTarget.gameObject = null;
+                formationDriver.minDistance = 0f;
+                formationDriver.maxDistance = -1f;
+            }
         }
 
         private static CharacterBody NearestEnemy(Vector3 origin, float radius, CharacterBody self)

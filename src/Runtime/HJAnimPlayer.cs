@@ -175,6 +175,7 @@ namespace HandsomeJack.Runtime
         {
             if (lib == null) return;
             float dt = Time.deltaTime;
+            TrackObservedVelocity(dt);
             combatTimer -= dt;
 
             if (!dead && health && !health.alive) OnDeath();
@@ -201,7 +202,9 @@ namespace HandsomeJack.Runtime
             dead = true;
             gesture.target = 0f;
             var options = new List<string>();
-            foreach (var n in new[] { "Death", "Death2", "Death3" }) if (Has(n)) options.Add(n);
+            // The EXP Loader's blast takes its upper body; its legs play Borderlands 2's AnimRandom_DeathLegs on their own.
+            var names = robot && robot.type == RobotType.ExpLoader && Has("DeathLegs1") ? new[] { "DeathLegs1", "DeathLegs2" } : new[] { "Death", "Death2", "Death3" };
+            foreach (var n in names) if (Has(n)) options.Add(n);
             string clip = options.Count > 0 ? options[UnityEngine.Random.Range(0, options.Count)] : "Death";
             if (Has(clip)) PlayAction(clip, 0f, 0.08f, hold: true);
         }
@@ -299,11 +302,34 @@ namespace HandsomeJack.Runtime
 
         // ---------------- locomotion ----------------
 
+        // Only the machine simulating a body (the host, for robots) has a real motor velocity; everyone else sees the
+        // body moved by network updates with velocity zero. So on those machines speed comes from the body's actual
+        // movement, smoothed, which is why other players saw loaders slide around in their idle pose.
+        private Vector3 lastBodyPos, observedVelocity;
+        private bool hasLastBodyPos;
+
+        private void TrackObservedVelocity(float dt)
+        {
+            var p = body ? body.transform.position : transform.position;
+            if (hasLastBodyPos && dt > 0.0001f)
+            {
+                var instant = (p - lastBodyPos) / dt;
+                if (instant.sqrMagnitude > 2500f) instant = Vector3.zero;   // a teleport, not movement
+                observedVelocity = Vector3.Lerp(observedVelocity, instant, 1f - Mathf.Exp(-dt * 10f));
+            }
+            lastBodyPos = p;
+            hasLastBodyPos = true;
+        }
+
         private Vector3 Velocity()
         {
-            if (motor) return motor.velocity;
-            if (rb) return rb.velocity;
-            return Vector3.zero;
+            bool simulatedHere = !body || body.hasEffectiveAuthority;
+            if (simulatedHere)
+            {
+                if (motor) return motor.velocity;
+                if (rb) return rb.velocity;
+            }
+            return observedVelocity;
         }
 
         private bool IsMoving()

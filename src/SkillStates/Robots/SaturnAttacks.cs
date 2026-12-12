@@ -22,8 +22,8 @@ namespace HandsomeJack.SkillStates.Robots
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayRobotAnim("ChargeStart");
-            Sound("Mon_EXP_Loader_Suicide_PreCharge");
+            PlayRobotAnim("LeapStart");   // Anim_LoaderEXP_AttackLeap_Launch
+            Sound("Mon_Loader_EXP_Charge_Pwr_Up");
             var ray = GetAimRay();
             targetPos = Physics.Raycast(ray, out var hit, 12f, LayerIndex.world.mask | LayerIndex.entityPrecise.mask, QueryTriggerInteraction.Ignore)
                 ? hit.point : ray.origin + ray.direction * 8f;
@@ -35,7 +35,8 @@ namespace HandsomeJack.SkillStates.Robots
             if (!launched && fixedAge >= 0.2f)
             {
                 launched = true;
-                PlayRobotAnim("ChargeLoop");
+                var player = HJAnimPlayer.Find(gameObject);
+                if (player && player.Ready && player.Has("LeapIdle")) player.PlayAction("LeapIdle", 0f, 0.08f, hold: true);   // AttackLeap_Idle in the air
                 if (isAuthority && characterMotor)
                 {
                     // 45 degrees: equal horizontal and vertical speed, v = sqrt(g * d).
@@ -50,6 +51,7 @@ namespace HandsomeJack.SkillStates.Robots
             if (launched && fixedAge > 0.45f && !landedCheck && characterMotor && characterMotor.isGrounded)
             {
                 landedCheck = true;
+                PlayRobotAnim("LeapEnd");   // AttackLeap_Land
                 if (isAuthority)
                 {
                     float dist = Vector3.Distance(characterBody.footPosition, targetPos);
