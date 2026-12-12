@@ -42,6 +42,7 @@ namespace HandsomeJack
             Tokens.Init();
             GameHooks.Init();
             Army.HJDirectorScaling.Init();
+            RoR2.RoR2Application.onFixedUpdate += Army.ArmyRegistry.CapWatch;
             HJRunner.Create();
             var debugTools = new UnityEngine.GameObject("HJDebugTools");
             DontDestroyOnLoad(debugTools);

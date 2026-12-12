@@ -9,8 +9,7 @@ namespace HandsomeJack.Modules
     /// <summary>Config options listed in the design doc (Balance and performance budget).</summary>
     internal static class JackConfig
     {
-        public static ConfigEntry<int> MaxRobotCap;
-        public static ConfigEntry<int> ConstructorLiveBuilds;
+        public static ConfigEntry<int> RobotCapLimit;
         public static ConfigEntry<float> RobotDamageCoefficient;
         public static ConfigEntry<bool> InitialDeployment;
         public static ConfigEntry<bool> ReducedEffects;
@@ -32,12 +31,9 @@ namespace HandsomeJack.Modules
             file = cfg;
             DebugToolsUnlocked = cfg.Bind("Debug", "Debug Tools Unlocked", false, "Set when the Hyperion debug tools are unlocked on the character select screen.");
             DebugMenuKey = cfg.Bind("Debug", "Debug Menu Key", KeyCode.F7, "Opens the Hyperion debug tools during a run (once unlocked).");
-            MaxRobotCap = cfg.Bind("Army", "Max Robot Cap", 12,
-                new ConfigDescription("Hard cap on robots that count toward Jack's cap. The design target is 12; lower it for big multiplayer lobbies.",
-                    new AcceptableValueRange<int>(1, 12)));
-            ConstructorLiveBuilds = cfg.Bind("Army", "Constructor Live Builds", 3,
-                new ConfigDescription("How many Constructor builds can be alive at once. Lower to 2 if lobbies lag.",
-                    new AcceptableValueRange<int>(1, 5)));
+            RobotCapLimit = cfg.Bind("Army", "Robot Cap Limit", 0,
+                new ConfigDescription("Ceiling on Jack's robot cap, which starts at 5, gains 1 a stage up to 9 on stage 5, then 1 a loop. 0 = no ceiling; set it lower for big multiplayer lobbies.",
+                    new AcceptableValueRange<int>(0, 99)));
             RobotDamageCoefficient = cfg.Bind("Army", "Robot Damage Coefficient", 0.6f,
                 "Multiplier on every robot's base damage. This is the main knob for item-inheritance balance. Restart required.");
             InitialDeployment = cfg.Bind("Army", "Initial Deployment", true,

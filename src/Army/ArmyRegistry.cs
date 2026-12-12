@@ -196,12 +196,17 @@ namespace HandsomeJack.Army
             }.Perform();
             if (!master) return null;
 
+            // A Constructor's builds count toward Jack's cap (it builds only while there's room); things other robots make
+            // (Saturn's Surveyors, turrets) don't.
+            var builder = builtBy ? builtBy.GetBody() : null;
+            var builderRobot = builder ? builder.GetComponent<Components.HJRobot>() : null;
+            bool counts = def.countsTowardCap && (builtBy == null || (builderRobot && builderRobot.type.IsConstructor()));
             CopyItems(army.owner.inventory, master.inventory);
             army.robots.Add(new RobotEntry
             {
                 master = master,
                 type = type,
-                countsTowardCap = def.countsTowardCap && builtBy == null,
+                countsTowardCap = counts,
                 builtBy = builtBy,
                 stage = Stage.instance
             });
@@ -209,7 +214,7 @@ namespace HandsomeJack.Army
             var body = master.GetBody();
             if (body)
             {
-                if (builtBy) body.AddBuff(JackBuffs.ConstructorBuild);
+                if (builtBy && !counts) body.AddBuff(JackBuffs.ConstructorBuild);   // left out of the HUD's count
                 var esm = EntityStateMachine.FindByCustomName(body.gameObject, "Body");
                 if (esm)
                 {
@@ -296,9 +301,59 @@ namespace HandsomeJack.Army
 
         /// <summary>
         /// Recycles Jack's oldest cap-counting robot to make room for a new one: it blows its own circuits in a burst of
-        /// sparks and drops dead. Constructor builds and Saturn don't take slots and are never recycled. Returns false if
+        /// sparks and drops dead. Saturn and turrets don't take slots and are never recycled. Returns false if
         /// there was nothing to recycle (the cap is held by robots still falling from the sky).
         /// </summary>
+        /// <summary>How much a robot is worth keeping when the army is over its cap (lowest goes first).</summary>
+        private static int Worth(RobotType t)
+        {
+            switch (t)
+            {
+                case RobotType.Surveyor: return 0;
+                case RobotType.GunLoader: case RobotType.ExpLoader: return 1;
+                case RobotType.BulLoader: case RobotType.IonLoader: return 2;
+                case RobotType.WarLoader: return 3;
+                case RobotType.BadassLoader: return 4;
+                case RobotType.SuperBadassLoader: return 5;
+                default: return 6;
+            }
+        }
+
+        private static float capCheck;
+
+        /// <summary>Server, every second: an army over its cap (the cap went down, or builds arrived together) loses its
+        /// least powerful robot, the oldest of those first, until it fits.</summary>
+        public static void CapWatch()
+        {
+            if (!NetworkServer.active || (capCheck -= Time.fixedDeltaTime) > 0f) return;
+            capCheck = 1f;
+            foreach (var army in armies.Values.ToList())
+            {
+                if (army == null || !army.owner) continue;
+                army.Cleanup();
+                int over = army.robots.Count(r => r.countsTowardCap && r.Alive) - army.Cap;
+                for (; over > 0; over--)
+                {
+                    var victim = army.robots.Where(r => r != null && r.countsTowardCap && r.Alive)
+                        .Select((r, i) => (r, i)).OrderBy(x => Worth(x.r.type)).ThenBy(x => x.i).Select(x => x.r).FirstOrDefault();
+                    if (victim == null) break;
+                    Scrap(army, victim);
+                }
+            }
+        }
+
+        private static void Scrap(JackArmy army, RobotEntry r)
+        {
+            army.robots.Remove(r);
+            var body = r.Body;
+            if (body)
+            {
+                var pop = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/OmniEffect/OmniExplosionVFXQuick");
+                if (pop) EffectManager.SpawnEffect(pop, new EffectData { origin = body.corePosition, scale = body.radius * 2f }, true);
+            }
+            if (r.master) r.master.TrueKill();
+        }
+
         public static bool RecycleOldest(JackArmy army)
         {
             army.Cleanup();

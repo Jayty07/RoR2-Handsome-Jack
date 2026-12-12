@@ -65,18 +65,17 @@ namespace HandsomeJack.Components
                 else live++;
             }
             built = Mathf.Max(built, live);   // Loaders taken over from a Constructor this one replaced count as built
-            int liveCap = JackConfig.ConstructorLiveBuilds.Value * perCycle;
-            if (live + perCycle > liveCap) return; // wait for room
+            if (army.FreeSlots <= 0) return;   // its builds count toward Jack's cap: it builds until the army is full
 
             float size = Badass ? 2f : 1f;
             var eye = body.corePosition + Vector3.up * 1.5f * size;
-            for (int i = 0; i < perCycle && built < maxBuilds; i++)
+            for (int i = 0; i < perCycle && built < maxBuilds && army.FreeSlots > 0; i++)
             {
                 ArmyRegistry.ConstructorBuild(army, body.master, body.footPosition, 4f * size, 6.5f * size);
                 built++;
             }
             int maxSurveyors = Badass ? Tuning.BadassConstructorMaxSurveyors : Tuning.ConstructorMaxSurveyors;
-            if (liveSurveyors < maxSurveyors && Random.value < Tuning.ConstructorSurveyorChance)
+            if (liveSurveyors < maxSurveyors && army.FreeSlots > 0 && Random.value < Tuning.ConstructorSurveyorChance)
                 ArmyRegistry.ConstructorBuildSurveyor(army, body.master, body.footPosition, 3f * size);
             nextBuild = age + Tuning.ConstructorBuildInterval;
         }

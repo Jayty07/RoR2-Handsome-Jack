@@ -252,6 +252,17 @@ namespace HandsomeJack.Content
             Prefabs.ClearDrivers(master);
             Prefabs.FastAim(master);
             master.AddComponent<HJRobotBrain>().selectTargets = false;
+            // HJSurveyorController flies it where BL2's probe AI would (repair spots, sweeps, dives) through this one;
+            // off (maxDistance -1) while it's just keeping formation.
+            Prefabs.Driver(master, HJSurveyorController.ManeuverDriverName, d =>
+            {
+                d.moveTargetType = AISkillDriver.TargetType.Custom;
+                d.minDistance = 0f; d.maxDistance = -1f;
+                d.movementType = AISkillDriver.MovementType.ChaseMoveTarget;
+                d.aimType = AISkillDriver.AimType.MoveDirection;
+                d.ignoreNodeGraph = true;
+                d.shouldSprint = true;
+            });
             Prefabs.Driver(master, "FollowLeader", d =>
             {
                 d.moveTargetType = AISkillDriver.TargetType.CurrentLeader;

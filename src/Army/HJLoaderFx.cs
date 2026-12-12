@@ -16,7 +16,7 @@ namespace HandsomeJack.Army
     /// </summary>
     public static class HJLoaderFx
     {
-        public static GameObject ExpExplosion, ShieldHit, ShieldBreak;
+        public static GameObject ExpExplosion, ShieldHit, ShieldBreak, SurveyorFx;
         private static Material line;
         private static Mesh sphere;
 
@@ -25,6 +25,7 @@ namespace HandsomeJack.Army
             ExpExplosion = MakeEffect<HJExpExplosionFx>("HJExpExplosion");
             ShieldHit = MakeEffect<HJIonShieldHitFx>("HJIonShieldHit");
             ShieldBreak = MakeEffect<HJIonShieldBreakFx>("HJIonShieldBreak");
+            SurveyorFx = MakeEffect<Components.HJSurveyorFx>("HJSurveyorFx");
         }
 
         private static GameObject MakeEffect<T>(string name) where T : Component

@@ -1,6 +1,16 @@
 # Changelog
 
 ## 0.3.1
+- **Army cap:** starts at 5 on stage 1, gains 1 each stage up to 9 on stage 5, then 1 more each loop (10 on Loop 1, 11 on Loop 2, ...). The old 12 ceiling is gone. The new **Robot Cap Limit** config sets one if you want it (0 = none).
+- **Constructor builds count toward the cap:** a Constructor builds Loaders and Surveyors until Jack's army is full, then waits for room. (The Constructor Live Builds config is gone; the cap does that job now.)
+- **Cap check every second:** if the army is ever over its cap, its least powerful robot breaks down, the oldest of those first (Surveyors, then GUN/EXP, BUL/ION, WAR, Badass, Super Badass), until it fits.
+- **Surveyors think like BL2's (AIDef_ProbeRepair):** they switch between a support stance and a combat stance, with BL2's transform sounds.
+  - **Support:** when a robot nearby is hurt or missing a limb, they fly over and hang about it at BL2's repair spots (7-10 m out, up high, moving every second) with a green repair beam on it. The beam heals 4% a second and digistructs lost limbs back on.
+  - **Combat:** with nothing to fix, they pick one of BL2's attacks: circling sweeps that rain plasma onto the target, a repulsor field that buzzes right round it shocking and shoving enemies away, or a dive bomb that pulls out 35-40 m and dives in to drop its shock bomb.
+  - Otherwise they keep formation by Jack. Repair beam start/stop, transform and swoop-blast sounds are BL2's, and everyone in multiplayer sees and hears them.
+- **Guns in hands:** Jack now holds a Hyperion pistol (BL2's own, from his boss fight), and his shots, muzzle flash and tracer leave its barrel. GUN Loaders hold a Hyperion SMG and fire from its barrel.
+- **BUL Loader's gun** shrunk to its BL2 size. Its forearm socket scales it down to 0.22x, which was missed before, leaving it about 4.5x too big. Its shotgun now fires from the barrel.
+- **Loader voices 1.25x faster:** loader voice lines (Mon_Loader_Vox_*) play at 1.25x speed, except Saturn's.
 - **Turrets are their own robots now**, built from Borderlands 2's turret data (Skel_HyperionTurret_Gun):
   - **Saturn** carries four (GD_BigLoaderTurret): two on top of his shoulders beside his head, and one bolted sideways to the outside of each thigh. They ride along as he walks. They have their own health and can be shot off. As in BL2, 65% of the damage they take carries through to Saturn, and they shut down when he dies.
   - **The Badass Constructor** carries two the same way (BL2's SpawnTurret_L/R), hanging upside down under the plates that stick out of its sides, and rebuilds a lost one after 25 s.

@@ -71,9 +71,7 @@ namespace HandsomeJack.Modules
 
         // ---- Army progression system ----
         // Stage n = stages cleared + 1. Index 0 is stage 1.
-        private static readonly int[] capByStage = { 3, 4, 5, 6, 8, 9, 10, 11, 12 };
         private static readonly float[] damageBonusByStage = { 0f, 0.15f, 0.30f, 0.50f, 0.75f };
-        public const int HardCap = 12;
         public const float LoopDamageBonusPerStage = 0.15f;
 
         /// <summary>Current stage number, 1-based. Uses the run's stage-clear count, which is synced to clients.</summary>
@@ -86,10 +84,14 @@ namespace HandsomeJack.Modules
         /// The same count the run uses (Run.loopClearCount), so Saturn becomes possible exactly when Loop 1 shows.</summary>
         public static int Loop(int stage) => Mathf.Max(0, (stage - 1) / 5);
 
+        /// <summary>Jack's robot cap: 5 on stage 1, one more each stage up to 9 on stage 5, then one more each loop
+        /// (10 on Loop 1, 11 on Loop 2, ...). The config can set a ceiling (0 = none).</summary>
         public static int RobotCap(int stage)
         {
-            int cap = stage <= capByStage.Length ? capByStage[Mathf.Max(stage, 1) - 1] : HardCap;
-            return Mathf.Min(cap, JackConfig.MaxRobotCap.Value);
+            stage = Mathf.Max(stage, 1);
+            int cap = stage <= 5 ? 4 + stage : 9 + Loop(stage);
+            int limit = JackConfig.RobotCapLimit != null ? JackConfig.RobotCapLimit.Value : 0;
+            return limit > 0 ? Mathf.Min(cap, limit) : cap;
         }
 
         public static float DamageBonus(int stage)

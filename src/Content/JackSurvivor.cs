@@ -23,7 +23,7 @@ namespace HandsomeJack.Content
         // socket, Spine3 his chest), then the Borderlands 3 model's names as fallbacks.
         internal static readonly Dictionary<string, string> JackBones = new Dictionary<string, string>
         {
-            { "MuzzleRight", "R_Weapon_Bone|R_Hand" },
+            { "MuzzleRight", "HJMuzzle_Gun_0_R|R_Weapon_Bone|R_Hand" },   // the end of his Hyperion pistol
             { "MuzzleLeft", "L_Weapon_Bone|L_Hand" },
             { "Head", "Head" },
             { "Chest", "Spine3|Spine2" },

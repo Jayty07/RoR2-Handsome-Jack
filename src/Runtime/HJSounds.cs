@@ -148,8 +148,21 @@ namespace HandsomeJack.Runtime
             return false;
         }
 
-        /// <summary>Play an event at a point. Returns false if the event isn't loaded (callers can fall back).</summary>
-        public static bool Play(string ev, Vector3 position, float volume = 1f)
+        /// <summary>The loaders' voice lines (Mon_Loader_Vox_*) are spoken 1.25x faster, except Saturn's.</summary>
+        public const float LoaderVoiceSpeed = 1.25f;
+
+        public static bool IsLoaderVoice(string ev) => ev != null && ev.StartsWith("Mon_Loader_Vox", System.StringComparison.Ordinal);
+
+        private static float VoicePitch(string ev, Transform on)
+        {
+            if (!IsLoaderVoice(ev)) return 1f;
+            var r = on ? on.GetComponentInParent<HandsomeJack.Components.HJRobot>() : null;
+            return r && r.type == HandsomeJack.Content.RobotType.Saturn ? 1f : LoaderVoiceSpeed;
+        }
+
+        /// <summary>Play an event at a point. Returns false if the event isn't loaded (callers can fall back).
+        /// <paramref name="pitch"/> 0 means the default for the event (loader voices 1.25x).</summary>
+        public static bool Play(string ev, Vector3 position, float volume = 1f, float pitch = 0f)
         {
             var clip = Pick(ev);
             if (!clip) return false;
@@ -158,8 +171,9 @@ namespace HandsomeJack.Runtime
             if (!Budget(ev, position, clip.length)) return true;   // handled: too far or too many already
             var src = MakeSource(clip, volume, false);
             src.transform.position = position;
+            src.pitch = pitch > 0f ? pitch : VoicePitch(ev, null);
             src.Play();
-            UnityEngine.Object.Destroy(src.gameObject, clip.length + 0.1f);
+            UnityEngine.Object.Destroy(src.gameObject, clip.length / src.pitch + 0.1f);
             return true;
         }
 
@@ -173,8 +187,9 @@ namespace HandsomeJack.Runtime
             if (!Budget(ev, follow.position, clip.length)) return true;
             var src = MakeSource(clip, volume, false);
             src.transform.SetParent(follow, false);
+            src.pitch = VoicePitch(ev, follow);
             src.Play();
-            UnityEngine.Object.Destroy(src.gameObject, clip.length + 0.1f);
+            UnityEngine.Object.Destroy(src.gameObject, clip.length / src.pitch + 0.1f);
             return true;
         }
 

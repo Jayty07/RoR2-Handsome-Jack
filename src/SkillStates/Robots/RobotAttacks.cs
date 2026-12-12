@@ -62,12 +62,23 @@ namespace HandsomeJack.SkillStates.Robots
         {
             if (!isAuthority) return;
             var ray = GetAimRay();
+            // Out of the gun's barrel when the model holds one (GUN Loader's gun, BUL Loader's shotgun), converging on
+            // what the robot is aiming at.
+            var origin = ray.origin; var dir = ray.direction;
+            var guns = HandsomeJack.Runtime.HJMuzzles.Get(gameObject, "Gun");
+            if (guns.Length > 0)
+            {
+                origin = guns[0].position;
+                var at = Physics.Raycast(ray, out var hit, range, LayerIndex.world.mask | LayerIndex.entityPrecise.mask, QueryTriggerInteraction.Ignore) ? hit.point : ray.GetPoint(range);
+                var d = at - origin;
+                if (d.sqrMagnitude > 0.25f) dir = d.normalized;
+            }
             new BulletAttack
             {
                 owner = gameObject,
                 weapon = gameObject,
-                origin = ray.origin,
-                aimVector = ray.direction,
+                origin = origin,
+                aimVector = dir,
                 minSpread = 0f,
                 maxSpread = spread,
                 bulletCount = (uint)count,
