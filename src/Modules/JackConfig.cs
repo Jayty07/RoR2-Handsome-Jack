@@ -38,7 +38,7 @@ namespace HandsomeJack.Modules
                 "Comma-separated internal item names robots never inherit. Candidates to test first: Dagger (Ceremonial Dagger), ExplodeOnDeath (Will-o'-the-wisp).");
 
             LoadersCountAsPlayers = cfg.Bind("Army", "Loaders Count As Players", 1f,
-                new ConfigDescription("How much each living loader counts as an extra player when the game decides how many enemies to send. 1 = each loader counts as a full player, 0.5 = half, 0 = off. Saturn and the Badass loaders count the same as the others; Surveyors and Constructors don't count.",
+                new ConfigDescription("Enemies spawn around loaders as well as players: when the game picks who its next enemies spawn near, each living loader counts as this many players. 1 = same chance as a player, 0.5 = half, 0 = enemies only spawn around players. Doesn't change how many enemies come. Surveyors and Constructors don't count.",
                     new AcceptableValueRange<float>(0f, 2f)));
 
             ReducedEffects = cfg.Bind("Presentation", "Reduced Effects", false,
