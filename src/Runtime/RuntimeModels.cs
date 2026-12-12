@@ -319,16 +319,37 @@ namespace HandsomeJack.Runtime
             string baseName = MiniJson.Str(meshJson, "name") ?? host.name;
             for (int k = 0; k < subs.Count; k++)
             {
+                // Each renderer gets only the vertices its own triangles use. (Sharing the whole vertex list made every
+                // renderer skin every vertex, so a robot with five materials did five times the skinning work.)
+                var remap = new Dictionary<int, int>();
+                var tri = subs[k];
+                var subTris = new int[tri.Length];
+                var sv = new List<Vector3>(); var sn = new List<Vector3>(); var su = new List<Vector2>(); var sw = new List<BoneWeight>();
+                bool hasN = norms.Count == verts.Count, hasU = uvs.Count == verts.Count, hasW = skinned && boneWeights != null && boneWeights.Length == verts.Count;
+                for (int t = 0; t < tri.Length; t++)
+                {
+                    int src = tri[t];
+                    if (!remap.TryGetValue(src, out int dst))
+                    {
+                        dst = sv.Count; remap[src] = dst;
+                        sv.Add(verts[src]);
+                        if (hasN) sn.Add(norms[src]);
+                        if (hasU) su.Add(uvs[src]);
+                        if (hasW) sw.Add(boneWeights[src]);
+                    }
+                    subTris[t] = dst;
+                }
                 var mesh = new Mesh { name = subs.Count > 1 ? baseName + "_" + k : baseName };
-                if (verts.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                mesh.SetVertices(verts);
-                if (norms.Count == verts.Count) mesh.SetNormals(norms);
-                if (uvs.Count == verts.Count) mesh.SetUVs(0, uvs);
+                if (sv.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.SetVertices(sv);
+                if (hasN) mesh.SetNormals(sn);
+                if (hasU) mesh.SetUVs(0, su);
                 mesh.subMeshCount = 1;
-                mesh.SetTriangles(subs[k], 0, false);
-                if (norms.Count != verts.Count) mesh.RecalculateNormals();
-                if (uvs.Count == verts.Count) mesh.RecalculateTangents();
+                mesh.SetTriangles(subTris, 0, false);
+                if (!hasN) mesh.RecalculateNormals();
+                if (hasU) mesh.RecalculateTangents();
                 mesh.RecalculateBounds();
+                var subWeights = hasW ? sw.ToArray() : boneWeights;
 
                 var target = host;
                 if (k > 0)
@@ -342,7 +363,7 @@ namespace HandsomeJack.Runtime
                     target.AddComponent<MeshRenderer>().sharedMaterial = mats[k];
                     continue;
                 }
-                mesh.boneWeights = boneWeights;
+                mesh.boneWeights = subWeights;
                 mesh.bindposes = binds;
                 var smr = target.AddComponent<SkinnedMeshRenderer>();
                 smr.sharedMesh = mesh;
@@ -353,7 +374,17 @@ namespace HandsomeJack.Runtime
                 var b = mesh.bounds;
                 b.Expand(b.size.magnitude * 0.6f);
                 smr.localBounds = b;
-                smr.quality = SkinQuality.Bone4;
+                // The robots are rigid machines: most of their vertices follow one bone. Skin with only as many bones as
+                // the mesh really uses.
+                int most = 1;
+                if (subWeights != null)
+                    foreach (var w in subWeights)
+                    {
+                        int n = (w.weight1 > 0.01f ? 1 : 0) + (w.weight2 > 0.01f ? 1 : 0) + (w.weight3 > 0.01f ? 1 : 0) + 1;
+                        if (n > most) { most = n; if (most >= 4) break; }
+                    }
+                smr.quality = most <= 1 ? SkinQuality.Bone1 : most == 2 ? SkinQuality.Bone2 : SkinQuality.Bone4;
+                smr.skinnedMotionVectors = false;
             }
         }
 

@@ -86,12 +86,23 @@ namespace HandsomeJack.Runtime
                     lastPos[b] = b.position;
                 }
             if (!started && startAt >= 0f && Time.time >= startAt) Go();
-            if (started && (age += dt) > 12f) Settle();
+            if (started && (age += dt) > 6f) Settle();
         }
 
         private void Go()
         {
             started = true;
+            // Nobody's looking: skip the physics and leave the body in its death pose (it's still kept as a corpse).
+            bool seen = false;
+            foreach (var r in GetComponentsInChildren<Renderer>()) if (r.isVisible) { seen = true; break; }
+            if (!seen)
+            {
+                // Robots with no death animation of their own (WAR, Super Badass, Saturn) fall with the shared one.
+                if (player && player.CurrentAction == null) player.PlayAction(player.Has("Death") ? "Death" : "Death2", 0f, 0.08f, hold: true);
+                KeepAsCorpse();
+                enabled = false;
+                return;
+            }
             var shapes = Fit();
             if (shapes == null) return;
             if (player) player.Ragdolled = true;   // stop animating the bones: physics has them now
@@ -131,7 +142,7 @@ namespace HandsomeJack.Runtime
                 rb.drag = 0.05f; rb.angularDrag = 0.6f;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
                 rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-                rb.solverIterations = 12; rb.solverVelocityIterations = 4;
+                rb.solverIterations = 8; rb.solverVelocityIterations = 2;
                 var v = velocity.TryGetValue(bone, out var vel) ? vel : Vector3.zero;
                 if (v.sqrMagnitude > 400f) v = v.normalized * 20f;
                 rb.velocity = v + push;
@@ -173,11 +184,13 @@ namespace HandsomeJack.Runtime
             if (!GetComponent<Corpse>()) gameObject.AddComponent<Corpse>();
         }
 
-        /// <summary>Once it's lain still a while, freeze it so corpses cost nothing.</summary>
+        /// <summary>Once it's lain still a while, freeze it so corpses cost nothing: its bodies stop simulating.</summary>
         private void Settle()
         {
-            foreach (var rb in GetComponentsInChildren<Rigidbody>())
-                if (rb.velocity.sqrMagnitude < 0.05f) rb.isKinematic = true;
+            var rbs = GetComponentsInChildren<Rigidbody>();
+            foreach (var rb in rbs) if (rb.velocity.sqrMagnitude > 0.25f) { age = 4f; return; }   // still tumbling: check again in 2 s
+            foreach (var rb in rbs) rb.isKinematic = true;
+            foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
             enabled = false;
         }
 

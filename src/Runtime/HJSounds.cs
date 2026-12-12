@@ -97,6 +97,27 @@ namespace HandsomeJack.Runtime
             if (!listenerHost.GetComponent<AudioListener>()) listenerHost.AddComponent<AudioListener>();
         }
 
+        // ---- voice budget: with a big army the same footstep or gunshot can fire dozens of times at once ----
+        private const int MaxPerEvent = 5, MaxVoices = 40;
+        private const float CullDistance = 95f;   // just past the sources' 90 m roll-off: nothing out there is audible
+        private static readonly List<KeyValuePair<string, float>> playing = new List<KeyValuePair<string, float>>();
+
+        /// <summary>Whether a one-shot of <paramref name="ev"/> at <paramref name="at"/> is worth playing right now.</summary>
+        private static bool Budget(string ev, Vector3 at, float length)
+        {
+            if (listenerHost && (listenerHost.transform.position - at).sqrMagnitude > CullDistance * CullDistance) return false;
+            float now = Time.unscaledTime;
+            int same = 0;
+            for (int i = playing.Count - 1; i >= 0; i--)
+            {
+                if (playing[i].Value <= now) { playing.RemoveAt(i); continue; }
+                if (playing[i].Key == ev) same++;
+            }
+            if (same >= MaxPerEvent || playing.Count >= MaxVoices) return false;
+            playing.Add(new KeyValuePair<string, float>(ev, now + length));
+            return true;
+        }
+
         private static AudioClip Pick(string ev)
         {
             if (ev == null || !events.TryGetValue(ev, out var list) || list.Count == 0) return null;
@@ -134,6 +155,7 @@ namespace HandsomeJack.Runtime
             if (!clip) return false;
             if (Throttled(ev + position.GetHashCode(), 0.02f)) return true;
             EnsureListener();
+            if (!Budget(ev, position, clip.length)) return true;   // handled: too far or too many already
             var src = MakeSource(clip, volume, false);
             src.transform.position = position;
             src.Play();
@@ -148,6 +170,7 @@ namespace HandsomeJack.Runtime
             var clip = Pick(ev);
             if (!clip) return false;
             EnsureListener();
+            if (!Budget(ev, follow.position, clip.length)) return true;
             var src = MakeSource(clip, volume, false);
             src.transform.SetParent(follow, false);
             src.Play();

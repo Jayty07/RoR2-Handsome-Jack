@@ -34,6 +34,9 @@ namespace HandsomeJack.Components
             if (f >= 0.5f) return;
             if ((timer -= Time.deltaTime) > 0f) return;
             Load();
+            // Too far away to see sparks: don't spend effects on it (sounds have their own distance limit).
+            var cam = Camera.main;
+            if (cam && (cam.transform.position - body.corePosition).sqrMagnitude > 70f * 70f) { timer = 0.5f; return; }
             float damage = Mathf.InverseLerp(0.5f, 0f, f);            // 0 at half health, 1 near death
             timer = Mathf.Lerp(0.9f, 0.18f, damage) * Random.Range(0.6f, 1.4f);
             float size = Mathf.Max(0.5f, body.radius);

@@ -16,6 +16,13 @@
   - GUN, BUL, ION and Badass Loaders play part of their death animation, then collapse, carrying on with the motion they had.
   - WAR and Super Badass Loaders and Saturn have no death animation in BL2, so they drop straight into the ragdoll.
   - The EXP Loader's legs stagger through their animation, then fold.
+- **Performance**, so big armies don't lag:
+  - Each robot mesh is split into one renderer per material, and each renderer now holds only its own vertices. Before, every renderer skinned the whole robot, so a robot with five materials did five times the work. Robots also skin with only as many bones per vertex as their meshes use, usually one, since they're rigid machines.
+  - Robots far from the camera are posed less often: every 2nd frame past 30 m, every 3rd past 55 m and every 4th past 90 m, adjusted for size so Saturn keeps full detail further out. Off-screen robots are posed about 10 times a second. Their animation clocks keep running, so nothing gets out of step.
+  - Robot sounds past 95 m (where they've faded to silence anyway) aren't played. No more than 5 copies of one sound and 40 sounds in total play at once, so a crowd's footsteps and gunfire don't pile up.
+  - The robots' target searches are spread across ticks instead of all landing on the same frame.
+  - Damage sparks aren't spawned for robots more than 70 m away.
+  - Ragdolls use lighter physics settings and freeze after 6 s once they've stopped moving. A robot that dies off screen skips the physics and just falls with its death animation.
 - Robots never target the Newt, and they don't pick fights at all in the Bazaar Between Time. Before, loaders could open fire on him and get everyone thrown out.
 - Robots no longer teleport to Jack when he gets far away. They walk back to him when there's nothing to fight.
 - Damaged robots spark and sputter. Below half health they throw sparks, faster the lower they get, with BL2's loader spark sounds. Below a quarter they also pop with small bursts.

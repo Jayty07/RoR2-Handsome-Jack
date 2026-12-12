@@ -37,6 +37,7 @@ namespace HandsomeJack.Components
         {
             master = GetComponent<CharacterMaster>();
             ai = GetComponent<BaseAI>();
+            timer = Random.value * Tuning.AiTick;   // spread the robots' target searches across ticks
         }
 
         private void FixedUpdate()

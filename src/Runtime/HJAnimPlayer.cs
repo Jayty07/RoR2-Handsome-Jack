@@ -179,6 +179,7 @@ namespace HandsomeJack.Runtime
             combatTimer -= dt;
 
             if (!dead && health && !health.alive) OnDeath();
+            if (!isJack && SkipThisFrame(ref dt)) return;
             ChooseLocomotion(dt);
 
             // Rest pose, then each layer on top.
@@ -195,6 +196,38 @@ namespace HandsomeJack.Runtime
                 bones[i].localRotation = curRot[i];
                 bones[i].localPosition = curPos[i];
             }
+        }
+
+        // ---- level of detail: robots far away or off screen are posed less often (their clocks keep running) ----
+        private Renderer[] renderers;
+        private float lodPending;
+        private int lodFrame = UnityEngine.Random.Range(0, 60);   // spread the skipped frames across robots
+        private static Camera cam;
+        private static int camFrame = -1;
+
+        private bool SkipThisFrame(ref float dt)
+        {
+            lodPending += dt;
+            int every = LodInterval();
+            if (every > 1 && (++lodFrame % every) != 0) return true;
+            dt = lodPending;
+            lodPending = 0f;
+            return false;
+        }
+
+        private int LodInterval()
+        {
+            if (renderers == null) renderers = GetComponentsInChildren<Renderer>(true);
+            bool visible = false;
+            foreach (var r in renderers) if (r && r.isVisible) { visible = true; break; }
+            if (!visible) return 6;                  // off screen: ~10 poses a second is plenty for nobody to see
+            if (camFrame != Time.frameCount) { camFrame = Time.frameCount; cam = Camera.main; }
+            if (!cam) return 1;
+            float d = (cam.transform.position - transform.position).sqrMagnitude / Mathf.Max(0.25f, transform.lossyScale.x * transform.lossyScale.x);
+            if (d > 90f * 90f) return 4;
+            if (d > 55f * 55f) return 3;
+            if (d > 30f * 30f) return 2;
+            return 1;
         }
 
         /// <summary>Set by <see cref="HJRagdoll"/> once physics has the bones; the player stops posing them.</summary>
