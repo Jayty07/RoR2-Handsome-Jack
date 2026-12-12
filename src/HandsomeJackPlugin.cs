@@ -43,6 +43,9 @@ namespace HandsomeJack
             GameHooks.Init();
             Army.HJDirectorScaling.Init();
             HJRunner.Create();
+            var debugTools = new GameObject("HJDebugTools");
+            DontDestroyOnLoad(debugTools);
+            debugTools.AddComponent<Modules.HJDebugTools>();
 
             Log.LogInfo($"{Name} {Version} loaded. Hyperion thanks you for your business.");
         }

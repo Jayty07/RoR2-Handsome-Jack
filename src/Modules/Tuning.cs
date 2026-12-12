@@ -79,7 +79,9 @@ namespace HandsomeJack.Modules
         /// <summary>Current stage number, 1-based. Uses the run's stage-clear count, which is synced to clients.</summary>
         public static int StageNumber => Run.instance ? Run.instance.stageClearCount + 1 : 1;
 
-        public static int Clearance(int stage) => Mathf.Clamp(stage, 1, 5);
+        /// <summary>Set from the debug tools (host only); 0 = follow the stage.</summary>
+        public static int DebugClearance;
+        public static int Clearance(int stage) => DebugClearance > 0 ? DebugClearance : Mathf.Clamp(stage, 1, 5);
         /// <summary>Loops completed: one per full loop of five stages cleared (stage 6 is Loop 1, stage 11 is Loop 2, ...).
         /// The same count the run uses (Run.loopClearCount), so Saturn becomes possible exactly when Loop 1 shows.</summary>
         public static int Loop(int stage) => Mathf.Max(0, (stage - 1) / 5);

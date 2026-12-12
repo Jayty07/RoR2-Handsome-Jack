@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
+using UnityEngine;
 
 namespace HandsomeJack.Modules
 {
@@ -18,12 +19,19 @@ namespace HandsomeJack.Modules
         public static ConfigEntry<float> VoiceVolume;
         public static ConfigEntry<string> ItemBlacklist;
         public static ConfigEntry<float> LoadersCountAsPlayers;
+        public static ConfigEntry<bool> DebugToolsUnlocked;
+        public static ConfigEntry<KeyCode> DebugMenuKey;
+        private static ConfigFile file;
+        public static void Save() { if (file != null) file.Save(); }
 
         private static HashSet<string> blacklist = new HashSet<string>();
         public static bool IsBlacklisted(string itemName) => blacklist.Contains(itemName);
 
         public static void Init(ConfigFile cfg)
         {
+            file = cfg;
+            DebugToolsUnlocked = cfg.Bind("Debug", "Debug Tools Unlocked", false, "Set when the Hyperion debug tools are unlocked on the character select screen.");
+            DebugMenuKey = cfg.Bind("Debug", "Debug Menu Key", KeyCode.F7, "Opens the Hyperion debug tools during a run (once unlocked).");
             MaxRobotCap = cfg.Bind("Army", "Max Robot Cap", 12,
                 new ConfigDescription("Hard cap on robots that count toward Jack's cap. The design target is 12; lower it for big multiplayer lobbies.",
                     new AcceptableValueRange<int>(1, 12)));
