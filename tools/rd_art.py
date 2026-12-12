@@ -552,3 +552,13 @@ light = arr[..., 0] > 60
 arr[light, 0] *= 255 / 255; arr[light, 1] *= 199 / 255; arr[light, 2] *= 44 / 255
 save(Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA'), 'rd_chip.png')
 print('terminal screen and chip done')
+
+# ---------------------------------------------------------------- mouse cursor (tip at the top-left corner of the image)
+im, d = canvas()
+d.polygon([(40, 40), (40, 420), (140, 320), (205, 470), (275, 440), (210, 295), (350, 295)], fill=255)
+cur = compose(im, ink=26, shade=True, size=64)
+arr = np.array(cur).astype(np.float32)
+light = arr[..., 0] > 60
+arr[light, 1] *= 199 / 255; arr[light, 2] *= 44 / 255
+save(Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA'), 'rd_cursor.png')
+print('cursor done')

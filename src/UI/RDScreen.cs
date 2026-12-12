@@ -59,6 +59,14 @@ namespace HandsomeJack.UI
 
         private void OnDisable() { if (IsOpen) Close(); }
 
+        /// <summary>Keep the mouse free while the screen or the wheel is up (the game may re-lock it in its own Update).</summary>
+        private void LateUpdate()
+        {
+            if (!IsOpen && !LoaderWheel.IsOpen) return;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = false;   // ours is drawn instead
+        }
+
         private static bool Typing()
         {
             var es = UnityEngine.EventSystems.EventSystem.current;
@@ -121,6 +129,8 @@ namespace HandsomeJack.UI
             var mouse = Event.current.mousePosition;
             if (IsOpen) DrawScreen(mouse);
             LoaderWheel.Draw(mouse);
+            // The game's cursor is part of its own UI, which this screen draws over, so draw one on top.
+            if (IsOpen || LoaderWheel.IsOpen) RDArt.Image(new Rect(mouse.x - 3f, mouse.y - 3f, 40f, 40f), RDArt.Tex("cursor"), Color.white);
             GUI.matrix = old;
         }
 
