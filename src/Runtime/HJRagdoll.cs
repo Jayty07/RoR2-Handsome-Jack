@@ -214,6 +214,20 @@ namespace HandsomeJack.Runtime
                     list.Add(local);
                 }
             }
+            // Rigid attachments (shoulder guns, armour, pods) ride on whichever body they hang from.
+            foreach (var mf in GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = mf.sharedMesh;
+                if (!mesh || !mesh.isReadable) continue;
+                string body = null; Transform bt = null;
+                for (var t = mf.transform; t && t != transform; t = t.parent)
+                    if (Mass.ContainsKey(t.name)) { body = t.name; bt = t; break; }
+                if (body == null) continue;
+                if (!pts.TryGetValue(body, out var list)) pts[body] = list = new List<Vector3>();
+                var verts = mesh.vertices;
+                int step = Mathf.Max(1, verts.Length / 2000);
+                for (int v = 0; v < verts.Length; v += step) list.Add(bt.InverseTransformPoint(mf.transform.TransformPoint(verts[v])));
+            }
             if (pts.Count == 0) { fitted[key] = null; return null; }
 
             var shapes = new Dictionary<string, Shape>();
