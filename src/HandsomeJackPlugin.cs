@@ -43,7 +43,7 @@ namespace HandsomeJack
             GameHooks.Init();
             Army.HJDirectorScaling.Init();
             HJRunner.Create();
-            var debugTools = new GameObject("HJDebugTools");
+            var debugTools = new UnityEngine.GameObject("HJDebugTools");
             DontDestroyOnLoad(debugTools);
             debugTools.AddComponent<Modules.HJDebugTools>();
 
