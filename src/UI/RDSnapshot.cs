@@ -61,13 +61,16 @@ namespace HandsomeJack.UI
             {
                 var name = ModelName(type);
                 if (!RuntimeModels.Has(name)) continue;
-                var go = RuntimeModels.Instantiate(name, root.transform);
-                if (!go) continue;
+                // a pivot to turn and place it by, so the model's own root transform (scale, axes) is left alone
+                var pivot = new GameObject("Pivot");
+                pivot.transform.SetParent(root.transform, false);
+                var go = RuntimeModels.Instantiate(name, pivot.transform);
+                if (!go) { Object.Destroy(pivot); continue; }
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
                 foreach (var b in go.GetComponentsInChildren<Behaviour>(true)) b.enabled = false;
                 Pose(go, RuntimeModels.Get(name));
-                go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-                models.Add(go);
+                pivot.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                models.Add(pivot);
             }
             if (models.Count == 0) { Object.Destroy(root); return null; }
             root.SetActive(true);
