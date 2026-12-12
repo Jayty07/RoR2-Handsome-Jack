@@ -173,7 +173,7 @@ namespace HandsomeJack.Runtime
 
         private void LateUpdate()
         {
-            if (lib == null) return;
+            if (lib == null || Ragdolled) return;
             float dt = Time.deltaTime;
             TrackObservedVelocity(dt);
             combatTimer -= dt;
@@ -197,16 +197,31 @@ namespace HandsomeJack.Runtime
             }
         }
 
+        /// <summary>Set by <see cref="HJRagdoll"/> once physics has the bones; the player stops posing them.</summary>
+        [NonSerialized] public bool Ragdolled;
+
         private void OnDeath()
         {
             dead = true;
             gesture.target = 0f;
+            var kind = robot ? robot.type : (RobotType?)null;
+            var push = Velocity() + UnityEngine.Random.insideUnitSphere * 0.8f;
+            // Borderlands 2's WAR and Super Badass Loaders (and Saturn) have no death animation: straight into the ragdoll.
+            if (kind == RobotType.WarLoader || kind == RobotType.SuperBadassLoader || kind == RobotType.Saturn)
+            {
+                HJRagdoll.Begin(this, 0f, false, push);
+                return;
+            }
             var options = new List<string>();
             // The EXP Loader's blast takes its upper body; its legs play Borderlands 2's AnimRandom_DeathLegs on their own.
-            var names = robot && robot.type == RobotType.ExpLoader && Has("DeathLegs1") ? new[] { "DeathLegs1", "DeathLegs2" } : new[] { "Death", "Death2", "Death3" };
+            bool exp = kind == RobotType.ExpLoader && Has("DeathLegs1");
+            var names = exp ? new[] { "DeathLegs1", "DeathLegs2" } : new[] { "Death", "Death2", "Death3" };
             foreach (var n in names) if (Has(n)) options.Add(n);
             string clip = options.Count > 0 ? options[UnityEngine.Random.Range(0, options.Count)] : "Death";
             if (Has(clip)) PlayAction(clip, 0f, 0.08f, hold: true);
+            // The rest (bDeathAnimRagdoll): part of the death animation, then limp. The EXP's legs see theirs through.
+            if (kind.HasValue && kind.Value.IsLoader())
+                HJRagdoll.Begin(this, Length(clip) * (exp ? 0.9f : 0.45f), exp, push * 0.3f);
         }
 
         private int[] Binding(HJClip clip)

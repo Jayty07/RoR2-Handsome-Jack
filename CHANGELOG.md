@@ -12,6 +12,10 @@
   - **Explosion**: a white flash and a column of fire thrown straight up (BL2's Explosion_StraightUp), a ring of fire, a shake, and 600% incendiary damage in 5.12 m. It goes off the same way when it's shot down, as in BL2.
   - **Death**: the blast takes the upper body. The legs stagger and fold on their own with BL2's Death_Legs animations, while the hips burn and spit sparks.
   - The leap now uses BL2's leap animations (launch, in-air and landing). EXP Loaders no longer throw grenades.
+- **Loader ragdolls**, built from Borderlands 2's physics asset for the loader skeleton. They have the same 11 bodies: hips, torso (carrying the arms and head), and each leg's thigh mount, thigh, knee, shin and foot. The joints use BL2's swing and twist limits, and each body gets BL2's relative mass. The collision shapes are fitted to each robot's own mesh, so every variant, including Saturn, gets shapes that match it. Ragdolls run on every player's screen and freeze once the corpse has lain still for 12 s. When a loader goes limp follows BL2's death settings:
+  - GUN, BUL, ION and Badass Loaders play part of their death animation, then collapse, carrying on with the motion they had.
+  - WAR and Super Badass Loaders and Saturn have no death animation in BL2, so they drop straight into the ragdoll.
+  - The EXP Loader's legs stagger through their animation, then fold.
 - Robots no longer teleport to Jack when he gets far away. They walk back to him when there's nothing to fight.
 - Damaged robots spark and sputter. Below half health they throw sparks, faster the lower they get, with BL2's loader spark sounds. Below a quarter they also pop with small bursts.
 - Robots inherit half of each copied item stack, rounded up, so every item still has at least one stack. An item that works on a chance or a guaranteed trigger still works the same way; only the stack bonus is halved.
