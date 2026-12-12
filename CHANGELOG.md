@@ -15,7 +15,7 @@
 - Robots no longer teleport to Jack when he gets far away. They walk back to him when there's nothing to fight.
 - Damaged robots spark and sputter. Below half health they throw sparks, faster the lower they get, with BL2's loader spark sounds. Below a quarter they also pop with small bursts.
 - Robots inherit half of each copied item stack, rounded up, so every item still has at least one stack. An item that works on a chance or a guaranteed trigger still works the same way; only the stack bonus is halved.
-- **Jack's voice lines** from Borderlands 2: 238 takes across 43 of his lines. The voice files come from your own copy of the game via the extractor and aren't in the repository. He says them when he calls loaders, marks targets, drops a Constructor, sets off Self-Destruct, loses a robot, gets hurt, takes a big hit, loses his shield, is low on health, starts the teleporter, deploys his decoy, dies, and respawns ("New-U").
+- **Jack's voice lines** from Borderlands 2: 117 takes across 17 of his lines. The voice files come from your own copy of the game via the extractor and aren't in the repository. He says them when he calls loaders, marks targets, drops a Constructor, sets off Self-Destruct, loses a robot, gets hurt, takes a big hit, loses his shield, is low on health, starts the teleporter, deploys his decoy, dies, and respawns ("New-U").
 - The Loop counter now goes up once per full loop of five stages, not on every stage after Clearance 5. Loop 1 shows from stage 6, which is also when Saturn can first appear. Loop 2 shows from stage 11.
 - New BL2 sounds: ION bolt start and stop, shield touch, EXP suicide transform, EXP breakdown, loader explosion.
 
