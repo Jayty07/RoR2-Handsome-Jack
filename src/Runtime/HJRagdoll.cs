@@ -16,7 +16,7 @@ namespace HandsomeJack.Runtime
     /// When it starts follows Borderlands 2's death definitions: loaders with a death animation (bDeathAnimRagdoll) play part
     /// of it and then go limp, carrying on with the motion they had; WAR and Super Badass Loaders (no death animation)
     /// and Saturn drop straight into the ragdoll; the EXP Loader's legs (all that's left of it) stagger through their
-    /// animation and then collapse. Runs on every client.
+    /// animation and then collapse. Runs on every client. Corpses are limited and cleared by the game's corpse settings.
     /// </summary>
     public class HJRagdoll : MonoBehaviour
     {
@@ -95,6 +95,7 @@ namespace HandsomeJack.Runtime
             var shapes = Fit();
             if (shapes == null) return;
             if (player) player.Ragdolled = true;   // stop animating the bones: physics has them now
+            KeepAsCorpse();
 
             var bodies = new Dictionary<string, Rigidbody>();
             var colliders = new List<Collider>();
@@ -157,6 +158,19 @@ namespace HandsomeJack.Runtime
                 cj.projectionDistance = 0.05f * scale;
                 cj.enablePreprocessing = false;
             }
+        }
+
+        /// <summary>
+        /// Hands the body over to the game's own corpse rules, so ragdolls follow the player's settings: the corpse limit
+        /// (corpses_max) and how old ones are cleared (corpses_disposal: right away, or once out of sight). The model is
+        /// kept when the robot's body is removed, and the game clears it like any other corpse.
+        /// </summary>
+        private void KeepAsCorpse()
+        {
+            var cm = GetComponent<CharacterModel>();
+            var ml = cm && cm.body ? cm.body.GetComponent<ModelLocator>() : null;
+            if (ml) ml.preserveModel = true;
+            if (!GetComponent<Corpse>()) gameObject.AddComponent<Corpse>();
         }
 
         /// <summary>Once it's lain still a while, freeze it so corpses cost nothing.</summary>
