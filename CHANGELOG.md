@@ -34,6 +34,7 @@
   - He has no arms, as in BL2. The cannons take their place.
   - He carries his four gatling turrets: BL2's own turret model, one on each shoulder and one on each thigh. They fire on their own at whatever he's fighting, taking turns, with BL2's fire rate and damage and its turret shot sound.
   - His name shows correctly in the HUD.
+- **Loader paint fixed.** The loaders' paint jobs came out with a ghost of the texture layout smeared over them, and Saturn wore a GUN Loader's paint. The mask textures that say where each colour goes are packed as two panels (detail on the left, colour masks on the right), and the whole texture was being read as masks. Every loader and its armour is now repainted from the right masks. Saturn and the Super Badass Loader use their own BL2 yellow paint.
 - The Super Badass Loader has no arms, as in BL2; its six cannons take their place.
 - **Jump jets**, as in Borderlands 2. Loaders hop to reach ledges and platforms they can't walk to, and bound across long distances. A hop uses BL2's own leap animations (crouch, airborne, heavy landing) and jump-jet sounds, with thrust burning from the soles of its feet.
   - A loader hops when its target is up on a ledge it can't see from below, when its target is more than 40 m away, or when it has fallen far behind Jack. EXP Loaders always go after a target that's above them.
