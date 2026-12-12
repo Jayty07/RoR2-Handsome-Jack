@@ -333,7 +333,7 @@ namespace HandsomeJack.Content
             cb.levelDamage = Tuning.JackLevelDamage * 0.5f;
             cb.baseRegen = 0f;
             cb.levelRegen = 0f;
-            cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical;
+            cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical | CharacterBody.BodyFlags.IgnoreFallDamage;   // jump jets: they land hard on purpose
             body.AddComponent<HJNoBodyCollision>();
             var robot = body.AddComponent<HJRobot>();
             robot.type = RobotType.DigiJack;
@@ -401,7 +401,7 @@ namespace HandsomeJack.Content
             cb.sprintingSpeedMultiplier = type == RobotType.ExpLoader ? 3f : 1f;
             var dir = body.GetComponent<CharacterDirection>();
             if (dir) dir.driveFromRootRotation = false;
-            cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical; // lets drone items such as Spare Drone Parts apply (verify in game)
+            cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical | CharacterBody.BodyFlags.IgnoreFallDamage;   // jump jets: they land hard on purpose // lets drone items such as Spare Drone Parts apply (verify in game)
 
             Prefabs.RemoveComponent<DeathRewards>(body); // allies shouldn't drop gold or exp
             ClearVanillaSounds(body);

@@ -50,6 +50,7 @@ namespace HandsomeJack.Content
             ContentAddition.AddEntityState<IonSystemLink>(out _);
             ContentAddition.AddEntityState<IonArmShot>(out _);
             ContentAddition.AddEntityState<ExpPrime>(out _);
+            ContentAddition.AddEntityState<RobotJumpJet>(out _);
         }
     }
 }

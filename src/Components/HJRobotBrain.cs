@@ -99,6 +99,7 @@ namespace HandsomeJack.Components
             // 6. Nothing to fight: clear the enemy so the follow drivers take over.
             ai.currentEnemy.gameObject = target ? target.gameObject : null;
             Formation(body);
+            JumpJets(body, robot, target, leader);
             ai.targetRefreshTimer = Tuning.AiTick + 0.1f; // keep BaseAI from retargeting before our next tick
         }
 
@@ -114,6 +115,30 @@ namespace HandsomeJack.Components
             if (returnDriver) returnDriver.minDistance = hunting ? float.PositiveInfinity : Tuning.ReturnToLeaderDistance;
             // Robots no longer teleport to Jack when he gets far away; they walk back to him when there's nothing to fight.
             return false;
+        }
+
+        private float nextJump;
+
+        /// <summary>
+        /// Borderlands 2's jump jets: a loader that can't get at its target (up on a ledge it can't see over, or far away)
+        /// or has fallen far behind Jack hops there. EXP Loaders, which have to reach their target to blow, always go.
+        /// </summary>
+        private void JumpJets(CharacterBody body, HJRobot robot, CharacterBody target, CharacterBody leader)
+        {
+            if (!robot) return;
+            Vector3 goal;
+            if (target)
+            {
+                var d = target.footPosition - body.footPosition;
+                bool far = new Vector2(d.x, d.z).magnitude > 40f;
+                bool above = d.y > 3.5f;
+                bool blind = Physics.Linecast(body.corePosition + Vector3.up, target.corePosition, LayerIndex.world.mask, QueryTriggerInteraction.Ignore);
+                if (!(far || (above && (blind || robot.type == RobotType.ExpLoader)))) return;
+                goal = target.footPosition;
+            }
+            else if (leader) goal = leader.footPosition;
+            else return;
+            SkillStates.Robots.JumpJetPlanner.Consider(body, goal, ref nextJump);
         }
 
         /// <summary>Points the formation driver at the nearest friendly ION bubble within range that this robot isn't under yet.</summary>

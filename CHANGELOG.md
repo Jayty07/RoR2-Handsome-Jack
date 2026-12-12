@@ -29,6 +29,11 @@
   - **Leg (below 60% health):** the right leg blows off at the hip and the loader drops onto its torso. It drags itself along on its left leg with BL2's crawl animations and fights lying down. If it dies while down, it goes straight to ragdoll.
   - A lost limb flies off as a burning chunk with physics and is gone after 10 s, as BL2 does it. The chunks are local to each player's screen.
   - When Surveyors rebuild a limb it reappears, and a downed loader gets back up with BL2's get-up animation.
+- **Jump jets**, as in Borderlands 2. Loaders hop to reach ledges and platforms they can't walk to, and bound across long distances. A hop uses BL2's own leap animations (crouch, airborne, heavy landing) and jump-jet sounds, with thrust burning from the soles of its feet.
+  - A loader hops when its target is up on a ledge it can't see from below, when its target is more than 40 m away, or when it has fallen far behind Jack. EXP Loaders always go after a target that's above them.
+  - It only hops onto solid, standable ground, and only when nothing blocks the arc. Each loader waits about 6 s between hops.
+  - Robots no longer take fall damage.
+  - Saturn, Constructors and loaders that have lost a leg don't hop.
 - **Hidden Hyperion debug tools.** To unlock them, go to the character select screen, select Handsome Jack, and enter the Konami code on the keyboard: Up, Up, Down, Down, Left, Right, Left, Right, B, A. A chat message and the achievement sound confirm it, and the unlock is saved in the config. After that, press F7 (configurable) during a run as Jack to open the panel. The tools are host or single-player only:
   - Spawn any robot at the crosshair, including Saturn and Surveyors, plus a Constructor drop. Debug spawns ignore the cap and don't damage anything when they land.
   - Fill the army to the cap, or recycle the oldest loader.
