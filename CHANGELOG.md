@@ -17,7 +17,8 @@
   - WAR and Super Badass Loaders and Saturn have no death animation in BL2, so they drop straight into the ragdoll.
   - The EXP Loader's legs stagger through their animation, then fold.
 - **Performance**, so big armies don't lag:
-  - Each robot mesh is split into one renderer per material, and each renderer now holds only its own vertices. Before, every renderer skinned the whole robot, so a robot with five materials did five times the work. Robots also skin with only as many bones per vertex as their meshes use, usually one, since they're rigid machines.
+  - The armour, guns and pods on the bigger loaders were dozens of separate rigid pieces, each its own renderer: 15 on a Super Badass Loader, and every one costs a draw call plus a material update each frame. At load they're now baked into the robot's skin, each piece locked to the bone it hung from, so they move exactly as before. That leaves one renderer per material, three or four on a heavy loader. The BUL riot shield stays separate so it can still break off.
+  - Robots skin with only as many bones per vertex as their meshes use, usually one, since they're rigid machines. Where a model is split into one renderer per material (Jack's mask), each renderer now holds only its own vertices instead of the whole model.
   - Robots far from the camera are posed less often: every 2nd frame past 30 m, every 3rd past 55 m and every 4th past 90 m, adjusted for size so Saturn keeps full detail further out. Off-screen robots are posed about 10 times a second. Their animation clocks keep running, so nothing gets out of step.
   - Robot sounds past 95 m (where they've faded to silence anyway) aren't played. No more than 5 copies of one sound and 40 sounds in total play at once, so a crowd's footsteps and gunfire don't pile up.
   - The robots' target searches are spread across ticks instead of all landing on the same frame.

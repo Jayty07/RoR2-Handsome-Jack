@@ -146,6 +146,8 @@ namespace HandsomeJack.Runtime
                 BuildMesh(glb, mesh, MiniJson.Int(nodes[i], "skin"), gos, gos[i], root.transform, materials);
             }
 
+            MergeAttachments(root.transform);
+
             // Clips
             foreach (var a in glb.List("animations"))
             {
@@ -385,6 +387,91 @@ namespace HandsomeJack.Runtime
                     }
                 smr.quality = most <= 1 ? SkinQuality.Bone1 : most == 2 ? SkinQuality.Bone2 : SkinQuality.Bone4;
                 smr.skinnedMotionVectors = false;
+            }
+        }
+
+        /// <summary>
+        /// The Borderlands 2 robots wear their armour, guns and pods as dozens of separate rigid pieces, each its own
+        /// renderer hanging off a bone (a Super Badass Loader is 15 renderers). Every renderer costs a draw call and Risk of
+        /// Rain 2's CharacterModel re-applies its material every frame, so with a big army that adds up. At load, the rigid
+        /// pieces are baked into the robot's skin instead: one extra skinned renderer per material, each vertex locked
+        /// fully to the bone its piece hung from, so they move exactly as before. The BUL riot shield stays separate
+        /// (it breaks off on its own).
+        /// </summary>
+        private static void MergeAttachments(Transform root)
+        {
+            var body = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.sharedMesh && r.bones != null && r.bones.Length > 0);
+            if (!body) return;
+            var bones = body.bones;
+            var binds = body.sharedMesh.bindposes;
+            if (binds == null || binds.Length != bones.Length) return;
+            var boneIndex = new Dictionary<Transform, int>();
+            for (int i = 0; i < bones.Length; i++) if (bones[i] && !boneIndex.ContainsKey(bones[i])) boneIndex[bones[i]] = i;
+
+            var pieces = root.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(r => r.name.StartsWith("att_") && !r.name.StartsWith("att_HyperionBot_Shield") && r.GetComponent<MeshFilter>() && r.GetComponent<MeshFilter>().sharedMesh)
+                .ToList();
+            foreach (var group in pieces.GroupBy(r => r.sharedMaterial))
+            {
+                var verts = new List<Vector3>(); var norms = new List<Vector3>(); var uvs = new List<Vector2>();
+                var weights = new List<BoneWeight>(); var tris = new List<int>();
+                var merged = new List<MeshRenderer>();
+                foreach (var piece in group)
+                {
+                    int bi = -1;
+                    for (var t = piece.transform.parent; t && t != root.parent; t = t.parent)
+                        if (boneIndex.TryGetValue(t, out bi)) break;
+                    if (bi < 0) continue;
+                    var mesh = piece.GetComponent<MeshFilter>().sharedMesh;
+                    // piece space -> bone space (the model is in its rest pose while it's built) -> skin bind space
+                    var toBind = binds[bi].inverse * (bones[bi].worldToLocalMatrix * piece.transform.localToWorldMatrix);
+                    int baseV = verts.Count;
+                    var pv = mesh.vertices; var pn = mesh.normals; var pu = mesh.uv;
+                    for (int v = 0; v < pv.Length; v++)
+                    {
+                        verts.Add(toBind.MultiplyPoint3x4(pv[v]));
+                        norms.Add(pn.Length == pv.Length ? toBind.MultiplyVector(pn[v]).normalized : Vector3.up);
+                        uvs.Add(pu.Length == pv.Length ? pu[v] : Vector2.zero);
+                        weights.Add(new BoneWeight { boneIndex0 = bi, weight0 = 1f });
+                    }
+                    bool flip = toBind.determinant < 0f;
+                    var pt = mesh.triangles;
+                    for (int t = 0; t + 2 < pt.Length; t += 3)
+                    {
+                        tris.Add(pt[t] + baseV);
+                        tris.Add((flip ? pt[t + 2] : pt[t + 1]) + baseV);
+                        tris.Add((flip ? pt[t + 1] : pt[t + 2]) + baseV);
+                    }
+                    merged.Add(piece);
+                }
+                if (merged.Count == 0) continue;
+                var combined = new Mesh { name = root.name + "_Attachments_" + (group.Key ? group.Key.name : "x") };
+                if (verts.Count > 65000) combined.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                combined.SetVertices(verts); combined.SetNormals(norms); combined.SetUVs(0, uvs);
+                combined.SetTriangles(tris, 0, false);
+                combined.RecalculateTangents();
+                combined.RecalculateBounds();
+                combined.boneWeights = weights.ToArray();
+                combined.bindposes = binds;
+                var go = new GameObject(combined.name);
+                go.transform.SetParent(body.transform.parent, false);
+                go.transform.localPosition = body.transform.localPosition;
+                go.transform.localRotation = body.transform.localRotation;
+                go.transform.localScale = body.transform.localScale;
+                var smr = go.AddComponent<SkinnedMeshRenderer>();
+                smr.sharedMesh = combined;
+                smr.bones = bones;
+                smr.rootBone = body.rootBone;
+                smr.sharedMaterial = group.Key;
+                smr.updateWhenOffscreen = false;
+                smr.localBounds = body.localBounds;   // the body's (generous) bounds already cover its armour
+                smr.quality = SkinQuality.Bone1;
+                smr.skinnedMotionVectors = false;
+                foreach (var piece in merged)
+                {
+                    UnityEngine.Object.DestroyImmediate(piece.GetComponent<MeshRenderer>());
+                    UnityEngine.Object.DestroyImmediate(piece.GetComponent<MeshFilter>());
+                }
             }
         }
 
