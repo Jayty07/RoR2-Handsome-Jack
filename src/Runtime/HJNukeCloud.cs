@@ -13,7 +13,7 @@ namespace HandsomeJack.Runtime
     ///   Hot_Flash / Hot_Flash_Locked  a 30 m white-hot flash, camera-facing and flat on the ground, 0.1 s
     ///   Init_Explosion_1              five fireballs that shoot up about 12 m in a third of a second
     ///   Base                          five puffs ringing the foot of the column, drawn in toward it
-    ///   Stem                          nine fireballs rising at 12 m/s and slowing: the column
+    ///   Stem                          nine fireballs rising at up to 12 m/s and slowing: the column
     ///   Mushroom                      nine 12-20 m fireballs climbing on top and swelling: the cap
     ///   Skull                         a 25 x 30 m skull and crossbones glowing in the cloud as it rises
     ///   Hot (x2)                      a 60 m ground glow and a 50 m orange glow climbing with the cap
@@ -196,7 +196,7 @@ namespace HandsomeJack.Runtime
                 Emit(init, new Vector3(a.x, 0.64f, a.y), Ue(R(-80, 80), R(-80, 80), R(0, 850)), R(6f, 8f), R(0.25f, 0.35f), R(0f, 360f));
             }
             for (int i = 0; i < 9; i++)
-                Emit(fireballs[i % 4], Ue(R(-10, 10), R(-10, 10), R(-50, 100)), Ue(0, 0, 1200), R(6f, 8f), R(3.5f, 4.5f), R(-7f, 7f));
+                Emit(fireballs[i % 4], Ue(R(-10, 10), R(-10, 10), R(-50, 100)), Ue(0, 0, R(0, 1200)), R(6f, 8f), R(3.5f, 4.5f), R(-7f, 7f));   // 0-12 m/s: spread up the column
             for (int i = 0; i < 5; i++)
             {
                 float a = R(0f, Mathf.PI * 2f);
