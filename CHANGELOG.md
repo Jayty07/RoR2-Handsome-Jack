@@ -1,6 +1,11 @@
 # Changelog
 
 ## 0.3.1
+- **Research and Development (R&D):** press **U** (configurable) to open Hyperion's upgrade terminal. It's a Borderlands-style screen: ink-outlined, cel-shaded panels in Hyperion yellow, with an inked still of each loader behind its tree. Those stills are rendered in game from the installed models. Single player pauses while it's open.
+  - **Research Points (RP):** 4 when the teleporter finishes charging, 2 for a boss, 1 for an elite your robots kill, and 1 per 20 robot kills. All of these can be changed in the config. RP and upgrades last the run.
+  - **Nine branches** (Hyperion Logistics, GUN, EXP, WAR, BUL, ION, Heavy Loaders, Surveyor, Constructor). Each has two Tier 1 nodes (3 RP), two Tier 2 nodes (6 RP) and a Capstone (15 RP, needs Loop 1). A branch opens with its loader's Clearance. 45 upgrades in all, e.g. WAR Loader: Extended Barrage, Quick Brace, HE Slugs, Long-Range Optics, Rolling Thunder.
+- **Call Loader reworked:** it sends the loader you picked, and each loader has its own cooldown (Surprise Me 6 s, GUN 8, EXP 10, WAR 18, BUL 16, ION 20, Badass 45, Super Badass 75, Saturn once a stage). The skill itself has a 1 s lockout. **Hold** Call Loader for a nine-wedge loader wheel: point and let go to call, let go in the middle to cancel. You can also pick a loader in the R&D roster strip. Surprise Me is the old random Clearance roll, 4% Saturn chance included. The Badass, Super Badass and Saturn join the roster through the Heavy Loaders branch.
+- The HUD shows your picked loader, its cooldown and your RP. The debug menu can grant RP and research everything.
 - **Army cap:** starts at 5 on stage 1, gains 1 each stage up to 9 on stage 5, then 1 more each loop (10 on Loop 1, 11 on Loop 2, ...). The old 12 ceiling is gone. The new **Robot Cap Limit** config sets one if you want it (0 = none).
 - **Constructor builds count toward the cap:** a Constructor builds Loaders and Surveyors until Jack's army is full, then waits for room. (The Constructor Live Builds config is gone; the cap does that job now.)
 - **Cap check every second:** if the army is ever over its cap, its least powerful robot breaks down, the oldest of those first (Surveyors, then GUN/EXP, BUL/ION, WAR, Badass, Super Badass), until it fits.
