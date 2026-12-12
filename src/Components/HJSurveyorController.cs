@@ -80,7 +80,7 @@ namespace HandsomeJack.Components
             };
             search.RefreshCandidates();
             HurtBox target = null;
-            foreach (var hb in search.GetResults()) { target = hb; break; }
+            foreach (var hb in HandsomeJack.Components.HJTargets.Valid(search.GetResults())) { target = hb; break; }
             if (!target) return;
 
             new BlastAttack

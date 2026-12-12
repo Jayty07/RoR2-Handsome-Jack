@@ -52,7 +52,7 @@ namespace HandsomeJack.SkillStates.Robots
                 filterByDistinctEntity = true
             };
             search.RefreshCandidates();
-            foreach (var hb in search.GetResults())
+            foreach (var hb in HandsomeJack.Components.HJTargets.Valid(search.GetResults()))
                 if (hb && hb.healthComponent && hb.healthComponent.alive) return hb.healthComponent.body;
             return null;
         }

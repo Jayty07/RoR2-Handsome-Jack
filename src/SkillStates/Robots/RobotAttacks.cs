@@ -258,7 +258,7 @@ namespace HandsomeJack.SkillStates.Robots
                 filterByDistinctEntity = true
             };
             search.RefreshCandidates();
-            foreach (var hb in search.GetResults())
+            foreach (var hb in HandsomeJack.Components.HJTargets.Valid(search.GetResults()))
                 if (hb && hb.healthComponent && hb.healthComponent.alive) return hb;
             return null;
         }
@@ -554,7 +554,7 @@ namespace HandsomeJack.SkillStates.Robots
             };
             search.RefreshCandidates();
             HurtBox first = null;
-            foreach (var hb in search.GetResults()) { first = hb; break; }
+            foreach (var hb in HandsomeJack.Components.HJTargets.Valid(search.GetResults())) { first = hb; break; }
             if (!first) return;
 
             OrbManager.instance.AddOrb(new LightningOrb

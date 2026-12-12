@@ -60,6 +60,13 @@ namespace HandsomeJack.Components
             if (!leader) return;
 
             bool stationary = robot && robot.stationary;
+            // The Bazaar Between Time: nothing to fight, and the Newt must never be shot. Keep BaseAI from picking him too.
+            if (HJTargets.PeacefulStage || (ai.currentEnemy.characterBody && HJTargets.IsNewt(ai.currentEnemy.characterBody)))
+            {
+                ai.currentEnemy.gameObject = null;
+                ai.targetRefreshTimer = Tuning.AiTick + 0.1f;
+                if (HJTargets.PeacefulStage) { Leash(body, leader, stationary, false); return; }
+            }
             if (!selectTargets) { Leash(body, leader, stationary, false); return; }
 
             var army = ArmyRegistry.Find(ownerMaster);
@@ -148,12 +155,12 @@ namespace HandsomeJack.Components
                 filterByDistinctEntity = true
             };
             search.RefreshCandidates();
-            foreach (var hb in search.GetResults())
+            foreach (var hb in HandsomeJack.Components.HJTargets.Valid(search.GetResults()))
                 if (hb && hb.healthComponent && hb.healthComponent.alive && hb.healthComponent.body) return hb.healthComponent.body;
             return null;
         }
 
-        private static bool IsAlive(CharacterBody b) => b && b.healthComponent && b.healthComponent.alive;
+        private static bool IsAlive(CharacterBody b) => b && b.healthComponent && b.healthComponent.alive && HJTargets.Allowed(b);
 
         private static CharacterBody NearestEnemyNear(CharacterBody leader, CharacterBody self)
         {
@@ -172,7 +179,7 @@ namespace HandsomeJack.Components
 
             HurtBox best = null;
             float bestDist = float.MaxValue;
-            foreach (var hb in search.GetResults())
+            foreach (var hb in HandsomeJack.Components.HJTargets.Valid(search.GetResults()))
             {
                 if (!hb || !hb.healthComponent || !hb.healthComponent.alive) continue;
                 float d = (hb.transform.position - self.corePosition).sqrMagnitude;

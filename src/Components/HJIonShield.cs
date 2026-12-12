@@ -202,7 +202,7 @@ namespace HandsomeJack.Components
             search.RefreshCandidates();
             int n = 0;
             var origin = body.corePosition + Vector3.up * 0.9f * Size();
-            foreach (var hb in search.GetResults())
+            foreach (var hb in HandsomeJack.Components.HJTargets.Valid(search.GetResults()))
             {
                 if (!hb || !hb.healthComponent || !hb.healthComponent.alive) continue;
                 OrbManager.instance.AddOrb(new LightningOrb

@@ -16,6 +16,7 @@
   - GUN, BUL, ION and Badass Loaders play part of their death animation, then collapse, carrying on with the motion they had.
   - WAR and Super Badass Loaders and Saturn have no death animation in BL2, so they drop straight into the ragdoll.
   - The EXP Loader's legs stagger through their animation, then fold.
+- Robots never target the Newt, and they don't pick fights at all in the Bazaar Between Time. Before, loaders could open fire on him and get everyone thrown out.
 - Robots no longer teleport to Jack when he gets far away. They walk back to him when there's nothing to fight.
 - Damaged robots spark and sputter. Below half health they throw sparks, faster the lower they get, with BL2's loader spark sounds. Below a quarter they also pop with small bursts.
 - Robots inherit half of each copied item stack, rounded up, so every item still has at least one stack. An item that works on a chance or a guaranteed trigger still works the same way; only the stack bonus is halved.
