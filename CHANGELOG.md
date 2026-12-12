@@ -29,6 +29,7 @@
   - **Leg (below 60% health):** the right leg blows off at the hip and the loader drops onto its torso. It drags itself along on its left leg with BL2's crawl animations and fights lying down. If it dies while down, it goes straight to ragdoll.
   - A lost limb flies off as a burning chunk with physics and is gone after 10 s, as BL2 does it. The chunks are local to each player's screen.
   - When Surveyors rebuild a limb it reappears, and a downed loader gets back up with BL2's get-up animation.
+- **Loaders count as players for enemy spawns.** Every living loader counts as an extra player, so the game earns enemy-spawn credits as fast as it would with that many more players in the lobby. It's rechecked every second, so the pressure rises and falls with the size of the army. Loaders of every kind count, including Saturn and the Badass loaders; Surveyors and Constructors don't. The teleporter boss and enemy levels are unchanged. A new config option, Army > Loaders Count As Players, sets how much each loader counts: 1 is a full player (the default), 0.5 is half, and 0 turns it off.
 - Robots never target the Newt, and they don't pick fights at all in the Bazaar Between Time. Before, loaders could open fire on him and get everyone thrown out.
 - Robots no longer teleport to Jack when he gets far away. They walk back to him when there's nothing to fight.
 - Damaged robots spark and sputter. Below half health they throw sparks, faster the lower they get, with BL2's loader spark sounds. Below a quarter they also pop with small bursts.

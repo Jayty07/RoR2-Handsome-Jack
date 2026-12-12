@@ -17,6 +17,7 @@ namespace HandsomeJack.Modules
         public static ConfigEntry<float> SoundVolume;
         public static ConfigEntry<float> VoiceVolume;
         public static ConfigEntry<string> ItemBlacklist;
+        public static ConfigEntry<float> LoadersCountAsPlayers;
 
         private static HashSet<string> blacklist = new HashSet<string>();
         public static bool IsBlacklisted(string itemName) => blacklist.Contains(itemName);
@@ -35,6 +36,10 @@ namespace HandsomeJack.Modules
                 "Drop free GUN Loaders (half the cap) next to Jack at the start of each stage.");
             ItemBlacklist = cfg.Bind("Army", "Robot Item Blacklist", "",
                 "Comma-separated internal item names robots never inherit. Candidates to test first: Dagger (Ceremonial Dagger), ExplodeOnDeath (Will-o'-the-wisp).");
+
+            LoadersCountAsPlayers = cfg.Bind("Army", "Loaders Count As Players", 1f,
+                new ConfigDescription("How much each living loader counts as an extra player when the game decides how many enemies to send. 1 = each loader counts as a full player, 0.5 = half, 0 = off. Saturn and the Badass loaders count the same as the others; Surveyors and Constructors don't count.",
+                    new AcceptableValueRange<float>(0f, 2f)));
 
             ReducedEffects = cfg.Bind("Presentation", "Reduced Effects", false,
                 "Skip moonshot warning and impact effects to save performance.");

@@ -41,6 +41,7 @@ namespace HandsomeJack
             JackSurvivor.Init();
             Tokens.Init();
             GameHooks.Init();
+            Army.HJDirectorScaling.Init();
             HJRunner.Create();
 
             Log.LogInfo($"{Name} {Version} loaded. Hyperion thanks you for your business.");
