@@ -34,12 +34,22 @@ namespace HandsomeJack.Research
             var hit = new GameObject("Interact");
             hit.transform.SetParent(tmp.transform, false);
             hit.transform.localPosition = new Vector3(0f, 1f, 0f);
+            hit.layer = InteractableLayer();
             var box = hit.AddComponent<BoxCollider>();
             box.size = new Vector3(1.4f, 2f, 1.1f);
             hit.AddComponent<EntityLocator>().entity = tmp;
             Prefab = PrefabAPI.InstantiateClone(tmp, "HJRDTerminal", true);
             Object.DestroyImmediate(tmp);
             ContentAddition.AddNetworkedObject(Prefab);
+        }
+
+        /// <summary>A layer the game's interaction search looks on (its interactable mask), Default if that's one of them.</summary>
+        private static int InteractableLayer()
+        {
+            int mask = LayerIndex.CommonMasks.interactable.value;
+            if ((mask & 1) != 0) return 0;
+            for (int i = 0; i < 32; i++) if ((mask & (1 << i)) != 0) return i;
+            return 0;
         }
 
         private void OnEnable() => All.Add(this);
