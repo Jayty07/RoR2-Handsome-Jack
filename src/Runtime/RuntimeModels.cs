@@ -549,7 +549,8 @@ namespace HandsomeJack.Runtime
 
         private static readonly HashSet<string> LoopNames = new HashSet<string>
         {
-            "Idle", "Walk", "Run", "Sprint", "Move", "CombatIdle", "CombatMove", "InjuredIdle", "InjuredMove", "Crawl", "SiegeIdle", "AimCC"
+            "Idle", "Walk", "Run", "Sprint", "Move", "CombatIdle", "CombatMove", "InjuredIdle", "InjuredMove", "SiegeIdle", "AimCC",
+            "CrawlIdle", "CrawlF", "CrawlB", "CrawlL", "CrawlR"
         };
 
         private static bool LoopingByName(string n) => LoopNames.Contains(n) || n.EndsWith("Loop");

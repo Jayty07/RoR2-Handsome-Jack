@@ -7,9 +7,9 @@ using RoR2.Skills;
 namespace HandsomeJack.Hooks
 {
     /// <summary>
-    /// Borderlands 2 limb damage. Loaders lose a leg at 60% health (half speed, see the stat hook)
-    /// and an arm at 30% (gun swapped for a melee swipe). Surveyors repair limbs. Server only.
-    /// Visual limb removal needs real models (hide the limb bones); the gameplay works on placeholders.
+    /// Borderlands 2 limb damage. Loaders lose a leg at 60% health (half speed, see the stat hook, and it crawls on its
+    /// torso) and an arm at 30% (gun swapped for a melee swipe). Surveyors repair limbs. Server only; HJLimbAnimator shows
+    /// the limbs being blown off on every client.
     /// </summary>
     internal static class LimbSystem
     {

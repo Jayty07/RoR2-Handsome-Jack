@@ -112,6 +112,8 @@ namespace HandsomeJack.Runtime
         public void PlayAction(string clipName, float duration = 0f, float fade = 0.12f, bool hold = false, float startNormalized = 0f)
         {
             if (lib == null || !lib.clips.TryGetValue(clipName, out var clip)) return;
+            // Down on the ground with a leg gone, standing attack animations would pop it back up: it fights lying down.
+            if (Crawling && !clipName.StartsWith("Death") && clipName != "Crawl") return;
             if (action.clip == clip && clip.loop && action.target > 0f && duration <= 0f) return; // keep a running loop going
             action.clip = clip;
             action.time = clip.length * Mathf.Clamp01(startNormalized);
@@ -122,6 +124,9 @@ namespace HandsomeJack.Runtime
             if (action.weight < 0.01f) action.weight = fade > 0f ? 0f : 1f;
             combatTimer = 4f;
         }
+
+        /// <summary>A loader that's lost a leg and is down on its torso.</summary>
+        public bool Crawling => !isJack && robot && body && body.HasBuff(JackBuffs.LegLost) && Has("CrawlIdle");
 
         public void StopAction(float fade = 0.15f)
         {
@@ -240,7 +245,7 @@ namespace HandsomeJack.Runtime
             var kind = robot ? robot.type : (RobotType?)null;
             var push = Velocity() + UnityEngine.Random.insideUnitSphere * 0.8f;
             // Borderlands 2's WAR and Super Badass Loaders (and Saturn) have no death animation: straight into the ragdoll.
-            if (kind == RobotType.WarLoader || kind == RobotType.SuperBadassLoader || kind == RobotType.Saturn)
+            if (kind == RobotType.WarLoader || kind == RobotType.SuperBadassLoader || kind == RobotType.Saturn || Crawling)
             {
                 HJRagdoll.Begin(this, 0f, false, push);
                 return;
@@ -469,6 +474,20 @@ namespace HandsomeJack.Runtime
             }
             float s = StrideScale();
             bool legLost = body && body.HasBuff(JackBuffs.LegLost);
+            if (legLost && Has("CrawlIdle"))
+            {
+                // Borderlands 2: a loader that's lost a leg drags itself along on its torso and the leg it has left
+                // (Torso_Idle, Torso_L_Leg_F/B/L/R).
+                if (speed < 0.15f * s) { Want("CrawlIdle", 1f); return; }
+                var v = Velocity(); v.y = 0f;
+                var local = transform.InverseTransformDirection(v.normalized);
+                float f = Mathf.Max(0f, local.z), bk = Mathf.Max(0f, -local.z), r = Mathf.Max(0f, local.x), l = Mathf.Max(0f, -local.x);
+                float sum = Mathf.Max(0.001f, f + bk + r + l);
+                float rate = Mathf.Clamp(speed / (0.6f * s), 0.5f, 1.8f);
+                Want("CrawlF", f / sum, rate); Want("CrawlB", bk / sum, rate);
+                Want("CrawlR", r / sum, rate); Want("CrawlL", l / sum, rate);
+                return;
+            }
             if (legLost)
             {
                 if (speed < 0.2f * s) Want("InjuredIdle", 1f);

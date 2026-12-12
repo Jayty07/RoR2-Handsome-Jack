@@ -24,6 +24,11 @@
   - The robots' target searches are spread across ticks instead of all landing on the same frame.
   - Damage sparks aren't spawned for robots more than 70 m away.
   - Ragdolls use lighter physics settings and freeze after 6 s once they've stopped moving. A robot that dies off screen skips the physics and just falls with its death animation.
+- **Limbs get blown off**, as in Borderlands 2. Losing a limb used to be invisible: it only changed the robot's stats and attacks.
+  - **Arm (below 30% health):** the gun arm blows off at the shoulder joint in a burst of sparks. The shoulder armour stays.
+  - **Leg (below 60% health):** the right leg blows off at the hip and the loader drops onto its torso. It drags itself along on its left leg with BL2's crawl animations and fights lying down. If it dies while down, it goes straight to ragdoll.
+  - A lost limb flies off as a burning chunk with physics and is gone after 10 s, as BL2 does it. The chunks are local to each player's screen.
+  - When Surveyors rebuild a limb it reappears, and a downed loader gets back up with BL2's get-up animation.
 - Robots never target the Newt, and they don't pick fights at all in the Bazaar Between Time. Before, loaders could open fire on him and get everyone thrown out.
 - Robots no longer teleport to Jack when he gets far away. They walk back to him when there's nothing to fight.
 - Damaged robots spark and sputter. Below half health they throw sparks, faster the lower they get, with BL2's loader spark sounds. Below a quarter they also pop with small bursts.

@@ -117,6 +117,7 @@ namespace HandsomeJack.Runtime
                 if (legsOnly && kv.Key == "Torso") continue;
                 if (!shapes.TryGetValue(kv.Key, out var s)) continue;
                 var bone = kv.Value;
+                if (bone.lossyScale.x < 0.01f * scale) continue;   // a leg that's been shot off
                 bone.gameObject.layer = layer;
                 Collider c;
                 if (s.box)
