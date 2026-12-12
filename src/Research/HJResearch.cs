@@ -30,7 +30,7 @@ namespace HandsomeJack.Research
 
             RecalculateStatsAPI.GetStatCoefficients += OnStats;
             TeleporterInteraction.onTeleporterChargedGlobal += _ => StageIncome();
-            GlobalEventManager.onCharacterDeathGlobal += OnDeath;
+            GlobalEventManager.onDeathProcServer += OnDeath;
             Inventory.onInventoryChangedGlobal += OnInventoryChanged;
             Run.onRunStartGlobal += _ => { LoaderRoster.ResetLocal(); LoaderRoster.ResetServer(); kills.Clear(); };
         }
@@ -54,10 +54,10 @@ namespace HandsomeJack.Research
         // ---------- reading state (server and clients) ----------
 
         public static int RP(CharacterMaster jack) =>
-            jack && jack.inventory && rpItem ? jack.inventory.GetItemCount(rpItem.itemIndex) : 0;
+            jack && jack.inventory && rpItem ? jack.inventory.GetItemCountPermanent(rpItem.itemIndex) : 0;
 
         public static int Mask(CharacterMaster jack, Branch b) =>
-            jack && jack.inventory && branchItems[(int)b] ? jack.inventory.GetItemCount(branchItems[(int)b].itemIndex) : 0;
+            jack && jack.inventory && branchItems[(int)b] ? jack.inventory.GetItemCountPermanent(branchItems[(int)b].itemIndex) : 0;
 
         public static bool Has(CharacterMaster jack, Node n) => (Mask(jack, (Branch)((int)n >> 3)) & (1 << ((int)n & 7))) != 0;
 
@@ -111,8 +111,8 @@ namespace HandsomeJack.Research
             if (!NetworkServer.active || !jack || !jack.inventory) return false;
             var node = ResearchCatalog.Get(id);
             if (node == null || StatusOf(jack, node) != Status.Available) return false;
-            jack.inventory.RemoveItem(rpItem.itemIndex, node.Cost);
-            jack.inventory.GiveItem(branchItems[(int)node.Branch].itemIndex, node.Bit);
+            jack.inventory.RemoveItemPermanent(rpItem.itemIndex, node.Cost);
+            jack.inventory.GiveItemPermanent(branchItems[(int)node.Branch].itemIndex, node.Bit);
             HandsomeJackPlugin.Log.LogInfo($"R&D: {jack.name} researched {node.name} ({node.Cost} RP).");
             DirtyRobots(jack);
             return true;
@@ -121,8 +121,8 @@ namespace HandsomeJack.Research
         public static void ServerAddRP(CharacterMaster jack, int amount)
         {
             if (!NetworkServer.active || !jack || !jack.inventory || amount == 0) return;
-            if (amount > 0) jack.inventory.GiveItem(rpItem.itemIndex, amount);
-            else jack.inventory.RemoveItem(rpItem.itemIndex, Mathf.Min(-amount, RP(jack)));
+            if (amount > 0) jack.inventory.GiveItemPermanent(rpItem.itemIndex, amount);
+            else jack.inventory.RemoveItemPermanent(rpItem.itemIndex, Mathf.Min(-amount, RP(jack)));
         }
 
         /// <summary>Debug: every node, for testing.</summary>
@@ -132,7 +132,7 @@ namespace HandsomeJack.Research
             foreach (var br in ResearchCatalog.Branches)
             {
                 int have = Mask(jack, br.id);
-                if (have < 31) jack.inventory.GiveItem(branchItems[(int)br.id].itemIndex, 31 - have);
+                if (have < 31) jack.inventory.GiveItemPermanent(branchItems[(int)br.id].itemIndex, 31 - have);
             }
             DirtyRobots(jack);
         }
@@ -210,7 +210,7 @@ namespace HandsomeJack.Research
                     if (Has(jack, Node.ExpHairTrigger)) args.moveSpeedMultAdd += 0.2f;
                     break;
                 case RobotType.IonLoader:
-                    if (Has(jack, Node.IonQuickLink)) args.cooldownMultAdd -= 0.3f;
+                    if (Has(jack, Node.IonQuickLink)) args.allSkills.cooldownMultAdd -= 0.3f;
                     break;
                 case RobotType.BadassLoader:
                 case RobotType.SuperBadassLoader:
@@ -224,7 +224,7 @@ namespace HandsomeJack.Research
                     break;
                 case RobotType.Constructor:
                 case RobotType.BadassConstructor:
-                    if (Has(jack, Node.ConstructorNukes)) args.cooldownMultAdd -= 0.4f;
+                    if (Has(jack, Node.ConstructorNukes)) args.allSkills.cooldownMultAdd -= 0.4f;
                     break;
             }
         }
