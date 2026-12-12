@@ -146,7 +146,9 @@ namespace HandsomeJack.Runtime
                 BuildMesh(glb, mesh, MiniJson.Int(nodes[i], "skin"), gos, gos[i], root.transform, materials);
             }
 
-            MergeAttachments(root.transform);
+            // An optimisation only: if it ever fails, keep the model with its pieces as they were.
+            try { MergeAttachments(root.transform); }
+            catch (Exception e) { HandsomeJackPlugin.Log.LogWarning($"{name}: couldn't merge attachments, keeping them separate ({e.Message})."); }
 
             // Clips
             foreach (var a in glb.List("animations"))
@@ -470,8 +472,10 @@ namespace HandsomeJack.Runtime
                 smr.skinnedMotionVectors = false;
                 foreach (var piece in merged)
                 {
-                    UnityEngine.Object.DestroyImmediate(piece.GetComponent<MeshRenderer>());
-                    UnityEngine.Object.DestroyImmediate(piece.GetComponent<MeshFilter>());
+                    var holder = piece.gameObject;
+                    var filter = holder.GetComponent<MeshFilter>();
+                    UnityEngine.Object.DestroyImmediate(piece);            // the renderer first (it needs the filter)
+                    if (filter) UnityEngine.Object.DestroyImmediate(filter);
                 }
             }
         }
