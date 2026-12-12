@@ -178,7 +178,7 @@ namespace HandsomeJack.SkillStates.Robots
     /// WAR, Badass and Super Badass Loaders' siege mode, as in Borderlands 2 (Action_AttackLoop: Anim_LoaderWAR_ArmGun
     /// Start, Loop x15, Stop; range 1024-4096 units):
     ///   1. the whole Siege_Start wind-up plays (no firing, can't move);
-    ///   2. 15 rounds over 6 s from the shoulder guns. Each round is a railgun slug from every barrel (WAR and Badass: 2,
+    ///   2. 15 rounds over 6 s from the shoulder guns, the barrels taking turns one after another. Each round is a railgun slug from every barrel (WAR and Badass: 2,
     ///      R_/L_Gun_Barrel; Super Badass: 6, Gun_Barrel 1-3 on each side): Projectile_WARLoader, a fast (8000 units/s),
     ///      straight, direct-hit incendiary slug, not a missile. It keeps firing whether or not its target dies, switching
     ///      to any enemy nearby, and keeps shelling the last spot if nothing's left;
@@ -205,9 +205,9 @@ namespace HandsomeJack.SkillStates.Robots
             endLen = player && player.Has("SiegeEnd") ? player.Length("SiegeEnd") : 0.8f;
             fireEnd = startLen + FireTime;
             exitTime = fireEnd + endLen;
-            interval = FireTime / Rounds;
             bool super = RobotKind() == RobotType.SuperBadassLoader;
             barrels = super ? 6 : 2;
+            interval = FireTime / (Rounds * barrels);   // one barrel at a time, walking down the row
             slugDamage = super ? 0.22f : 0.35f;   // BL2 0.1 per slug; six barrels share the Super Badass's damage
             PlayRobotAnim("SiegeStart");
             Sound("Mon_Loader_WAR_Siege_PowerUp");
@@ -273,8 +273,9 @@ namespace HandsomeJack.SkillStates.Robots
             return null;
         }
 
-        /// <summary>One round: a slug from every barrel, straight at the target with Borderlands 2's small aim error.</summary>
-        private void FireRound()
+        /// <summary>One slug from barrel <paramref name="i"/> (they take turns), straight at the target with Borderlands 2's
+        /// small aim error.</summary>
+        private void FireRound(int shot)
         {
             // Borderlands 2's ArmGun_Loop sounds: the WAR (and Badass) siege fires Mon_Ultimate_Bunker_Turret_Shot,
             // the Super Badass's six barrels Mon_Loader_WAR_Cannon_Fire.
@@ -282,8 +283,8 @@ namespace HandsomeJack.SkillStates.Robots
             else Sound("Mon_Ultimate_Bunker_Turret_Shot", "Play_commando_M1", 0.9f);
             if (!isAuthority) return;
             float size = Mathf.Max(1f, transform.localScale.x);
-            for (int i = 0; i < barrels; i++)
             {
+                int i = shot % barrels;
                 // Barrels on both shoulders; the Super Badass stacks three per side.
                 float side = (i % 2 == 0) ? 1f : -1f;
                 int row = i / 2;
@@ -336,12 +337,12 @@ namespace HandsomeJack.SkillStates.Robots
                     if (!target || !target.healthComponent || !target.healthComponent.alive) target = FindTarget();
                 }
                 if (target) lastAim = target.transform.position;
-                if (rounds < Rounds && fixedAge >= nextShot && fixedAge < fireEnd)
+                if (rounds < Rounds * barrels && fixedAge >= nextShot && fixedAge < fireEnd)
                 {
                     nextShot += interval / attackSpeedStat;
+                    FireRound(rounds);
                     rounds++;
-                    FireRound();
-                    if (rounds % 3 == 0) HJSounds.Play("Wep_Missile_Explode", lastAim, 0.55f);   // the slugs' impacts
+                    if (rounds % (3 * barrels) == 0) HJSounds.Play("Wep_Missile_Explode", lastAim, 0.55f);   // the slugs' impacts
                 }
             }
             Plant();

@@ -1,3 +1,4 @@
+using HandsomeJack.Content;
 using HandsomeJack.Army;
 using HandsomeJack.Modules;
 using RoR2;
@@ -50,6 +51,8 @@ namespace HandsomeJack.Components
                 return;
             }
 
+            if (!Badass) TurretUpkeep(army);
+
             int maxBuilds = Badass ? Tuning.BadassConstructorBuilds : Tuning.ConstructorBuilds;
             int perCycle = Badass ? Tuning.BadassConstructorPerCycle : 1;
             if (built >= maxBuilds || age < nextBuild) return;
@@ -57,7 +60,7 @@ namespace HandsomeJack.Components
             int live = 0, liveSurveyors = 0;
             foreach (var r in army.robots)
             {
-                if (r.builtBy != body.master) continue;
+                if (r.builtBy != body.master || r.type.IsTurret()) continue;   // its turrets aren't Loader builds
                 if (r.type == Content.RobotType.Surveyor) liveSurveyors++;
                 else live++;
             }
@@ -76,6 +79,33 @@ namespace HandsomeJack.Components
             if (liveSurveyors < maxSurveyors && Random.value < Tuning.ConstructorSurveyorChance)
                 ArmyRegistry.ConstructorBuildSurveyor(army, body.master, body.footPosition, 3f * size);
             nextBuild = age + Tuning.ConstructorBuildInterval;
+        }
+
+        // ---- its turret (BL2 GD_ConstructorTurret: Flag_CanSpawnTurret / Flag_TurretCurrentlySpawned, one at a time) ----
+        public const float TurretFirst = 3f, TurretRebuild = 20f;
+        private CharacterMaster turret;
+        private float nextTurret = TurretFirst;
+        private bool turretUp;
+
+        /// <summary>Keeps one Constructor Turret standing beside it: builds it a few seconds after landing, and builds a
+        /// new one 20 s after the last is destroyed.</summary>
+        private void TurretUpkeep(JackArmy army)
+        {
+            var tb = turret ? turret.GetBody() : null;
+            if (tb && tb.healthComponent && tb.healthComponent.alive) { turretUp = true; return; }
+            if (turretUp) { turretUp = false; turret = null; nextTurret = age + TurretRebuild; }
+            if (age < nextTurret) return;
+            // On the ground a few metres out, toward what it's fighting if it has a target.
+            var ai = body.master.GetComponent<RoR2.CharacterAI.BaseAI>();
+            var enemy = ai && ai.currentEnemy != null ? ai.currentEnemy.characterBody : null;
+            var toward = enemy ? (enemy.corePosition - body.footPosition) : body.transform.forward;
+            toward.y = 0f;
+            if (toward.sqrMagnitude < 0.01f) toward = body.transform.forward;
+            var spot = body.footPosition + toward.normalized * 5f + Quaternion.Euler(0f, 90f, 0f) * toward.normalized * Random.Range(-2.5f, 2.5f);
+            if (Physics.Raycast(spot + Vector3.up * 6f, Vector3.down, out var hit, 14f, LayerIndex.world.mask, QueryTriggerInteraction.Ignore)) spot = hit.point;
+            else spot = AimPoint.Ring(body.footPosition, 4f, 6.5f);
+            turret = ArmyRegistry.SpawnNow(army, Content.RobotType.ConstructorTurret, spot, ArrivalKind.ConstructorDigistruct, body.master);
+            nextTurret = age + 2f;   // if that failed, try again shortly
         }
 
         /// <summary>Stop the AI choosing new attacks; whatever is already playing carries on.</summary>

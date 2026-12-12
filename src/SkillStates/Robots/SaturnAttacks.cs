@@ -83,6 +83,13 @@ namespace HandsomeJack.SkillStates.Robots
         private float startLen, loopLen, endLen, endAt, exitAt;
         private int loops, done;
         private bool looping, standing;
+        private readonly System.Collections.Generic.List<(float at, System.Action act)> later = new System.Collections.Generic.List<(float, System.Action)>();
+
+        /// <summary>How long one loop lasts, for spreading its shots across it.</summary>
+        protected float LoopLength => loopLen;
+
+        /// <summary>Runs <paramref name="act"/> <paramref name="delay"/> seconds from now (within this state).</summary>
+        protected void Later(float delay, System.Action act) => later.Add((fixedAge + delay, act));
 
         public override void OnEnter()
         {
@@ -120,6 +127,8 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.FixedUpdate();
             Plant();
+            for (int i = later.Count - 1; i >= 0; i--)
+                if (fixedAge >= later[i].at) { var a = later[i].act; later.RemoveAt(i); a(); }
             if (!looping && fixedAge >= startLen) { looping = true; Sound("Mon_Loader_WAR_Siege_Stomp"); }
             if (looping && !standing && done < loops && fixedAge >= startLen + loopLen * done)
             {
@@ -161,6 +170,13 @@ namespace HandsomeJack.SkillStates.Robots
 
         protected override void Loop(int index)
         {
+            // The two cannons take turns: one at the top of the loop, the other halfway through it.
+            FireGun(index % 2);
+            Later(LoopLength * 0.5f, () => FireGun(1 - index % 2));
+        }
+
+        private void FireGun(int which)
+        {
             Sound("Mon_Ultimate_Bunker_Turret_Shot", "Play_commando_M1", 1f);   // Anim_LoaderUltimateBadass_ArmGun_Loop
             if (!isAuthority) return;
             if (!tracer)
@@ -172,29 +188,27 @@ namespace HandsomeJack.SkillStates.Robots
             var ray = GetAimRay();
             var aimAt = Physics.Raycast(ray, out var hit, 80f, LayerIndex.world.mask | LayerIndex.entityPrecise.mask, QueryTriggerInteraction.Ignore)
                 ? hit.point : ray.origin + ray.direction * 40f;
-            for (int side = -1; side <= 1; side += 2)
+            float side = which == 0 ? 1f : -1f;
+            // Gun_L_Shot / Gun_R_Shot: the muzzles of his shoulder cannons.
+            var gun = HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Gun", which,
+                characterBody.corePosition + Vector3.up * 0.35f * Size + transform.right * side * 0.85f * Size);
+            var at = aimAt + Random.insideUnitSphere * 5.12f;   // Error=512 units
+            var dir = (at - gun).normalized;
+            new BulletAttack
             {
-                // Gun_L_Shot / Gun_R_Shot: the muzzles of his shoulder cannons.
-                var gun = HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Gun", side < 0 ? 1 : 0,
-                    characterBody.corePosition + Vector3.up * 0.35f * Size + transform.right * side * 0.85f * Size);
-                var at = aimAt + Random.insideUnitSphere * 5.12f;   // Error=512 units
-                var dir = (at - gun).normalized;
-                new BulletAttack
-                {
-                    owner = gameObject, weapon = gameObject, origin = gun, aimVector = dir,
-                    minSpread = 0f, maxSpread = 0f, bulletCount = 1,
-                    damage = damageStat * 1f, damageType = DamageType.Generic,
-                    falloffModel = BulletAttack.FalloffModel.None, force = 1200f,
-                    hitMask = LayerIndex.CommonMasks.bullet, isCrit = RollCrit(), maxDistance = 90f,
-                    procCoefficient = 0.8f, radius = 1.2f, smartCollision = true, stopperMask = LayerIndex.world.mask,
-                    tracerEffectPrefab = tracer, hitEffectPrefab = impact
-                }.Fire();
-                // The shell's burst where it lands.
-                if (Physics.Raycast(gun, dir, out var h, 90f, LayerIndex.world.mask | LayerIndex.entityPrecise.mask, QueryTriggerInteraction.Ignore))
-                {
-                    Blast(h.point, 0.6f, 3f, 600f);
-                    if (blast) EffectManager.SpawnEffect(blast, new EffectData { origin = h.point, scale = 3f }, true);
-                }
+                owner = gameObject, weapon = gameObject, origin = gun, aimVector = dir,
+                minSpread = 0f, maxSpread = 0f, bulletCount = 1,
+                damage = damageStat * 1f, damageType = DamageType.Generic,
+                falloffModel = BulletAttack.FalloffModel.None, force = 1200f,
+                hitMask = LayerIndex.CommonMasks.bullet, isCrit = RollCrit(), maxDistance = 90f,
+                procCoefficient = 0.8f, radius = 1.2f, smartCollision = true, stopperMask = LayerIndex.world.mask,
+                tracerEffectPrefab = tracer, hitEffectPrefab = impact
+            }.Fire();
+            // The shell's burst where it lands.
+            if (Physics.Raycast(gun, dir, out var h, 90f, LayerIndex.world.mask | LayerIndex.entityPrecise.mask, QueryTriggerInteraction.Ignore))
+            {
+                Blast(h.point, 0.6f, 3f, 600f);
+                if (blast) EffectManager.SpawnEffect(blast, new EffectData { origin = h.point, scale = 3f }, true);
             }
             HJSounds.Play("Wep_Missile_Explode", aimAt, 0.8f);
         }
@@ -209,18 +223,26 @@ namespace HandsomeJack.SkillStates.Robots
 
         protected override void Loop(int index)
         {
+            // Four rockets a loop, one after another, alternating between the two pods on his shoulders.
+            for (int i = 0; i < 4; i++)
+            {
+                int k = i;
+                if (k == 0) FireRocket(index * 4);
+                else Later(LoopLength * k / 4f, () => FireRocket(index * 4 + k));
+            }
+        }
+
+        private void FireRocket(int n)
+        {
             Sound("Mon_Constructor_Mortar_Shot", "Play_commando_M2_grenade_beep");
             if (!isAuthority || !ConstructorProjectiles.Rocket) return;
             var aim = GetAimRay().direction;
-            for (int i = 0; i < 4; i++)
-            {
-                // L/R_Arm_Pod and L/R_Arm_Pod2: the launchers on his back.
-                var pos = HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Pod", i,
-                    characterBody.corePosition + Vector3.up * 0.5f * Size + transform.right * (i < 2 ? -1f : 1f) * 0.5f * Size);
-                var dir = (aim + Vector3.up * 1.1f + Random.insideUnitSphere * 0.4f).normalized;
-                ProjectileManager.instance.FireProjectile(ConstructorProjectiles.Rocket, pos, Util.QuaternionSafeLookRotation(dir),
-                    gameObject, damageStat * 0.6f, 200f, RollCrit());
-            }
+            // Out of the top of a shoulder pod (L/R_Arm_Pod), climbing steeply before they turn onto the target.
+            var pos = HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Pod", n,
+                characterBody.corePosition + Vector3.up * 0.5f * Size + transform.right * (n % 2 == 0 ? -1f : 1f) * 0.5f * Size);
+            var dir = (aim * 0.6f + Vector3.up * 1.6f + Random.insideUnitSphere * 0.35f).normalized;
+            ProjectileManager.instance.FireProjectile(ConstructorProjectiles.Rocket, pos, Util.QuaternionSafeLookRotation(dir),
+                gameObject, damageStat * 0.6f, 200f, RollCrit());
         }
     }
 

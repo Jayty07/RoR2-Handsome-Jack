@@ -17,7 +17,7 @@ namespace HandsomeJack.Content
         public static Sprite PassiveIcon;
 
         // Robots
-        public static SkillDef IonSystemLink, IonArmShot, ExpPrime, LoaderGrenade, LoaderEyeBlast, LoaderBackPod, ExpLeap, SaturnGuns, SaturnStomp, SaturnMissiles, SaturnSurveyors, SiegeVolley, ConstructorLaser, ConstructorRockets, ConstructorNukes, ConstructorGroundBlast;
+        public static SkillDef IonSystemLink, IonArmShot, ExpPrime, LoaderGrenade, LoaderEyeBlast, LoaderBackPod, ExpLeap, SaturnGuns, SaturnStomp, SaturnMissiles, SaturnSurveyors, SiegeVolley, ConstructorLaser, ConstructorRockets, ConstructorNukes, ConstructorGroundBlast, TurretBurst, ConstructorTurretBurst;
         public static SkillDef RifleBurst, ExpExplode, RocketVolley, BulShotgun, IonBolt, Minigun, HeavySlam, SuperHeavySlam, WeldLaser, ArmlessSwipe;
 
         public static void Init()
@@ -94,6 +94,8 @@ namespace HandsomeJack.Content
             ConstructorGroundBlast = Robot<R.ConstructorGroundBlast>("HJROBOT_CONSTRUCTORGROUNDBLAST", 6f);
             SiegeVolley = Robot<R.RocketVolley>("HJROBOT_SIEGEVOLLEY", 9f);
             ArmlessSwipe = Robot<R.ArmlessSwipe>("HJROBOT_ARMLESSSWIPE", 1.5f);
+            TurretBurst = Robot<R.TurretBurst>("HJROBOT_TURRETBURST", 2.5f);                       // BigLoaderTurret: AIBurstDelay 2-3 s
+            ConstructorTurretBurst = Robot<R.ConstructorTurretBurst>("HJROBOT_CONSTRUCTORTURRETBURST", 1f);   // ConstructorTurret: 0.5-1.5 s
         }
 
         private static SkillDef Robot<T>(string token, float recharge) where T : EntityState

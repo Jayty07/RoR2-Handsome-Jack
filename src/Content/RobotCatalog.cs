@@ -10,12 +10,13 @@ using UnityEngine;
 
 namespace HandsomeJack.Content
 {
-    public enum RobotType { GunLoader, ExpLoader, WarLoader, BulLoader, IonLoader, Surveyor, DigiJack, BadassLoader, SuperBadassLoader, Constructor, BadassConstructor, Saturn }
+    public enum RobotType { GunLoader, ExpLoader, WarLoader, BulLoader, IonLoader, Surveyor, DigiJack, BadassLoader, SuperBadassLoader, Constructor, BadassConstructor, Saturn, Turret, ConstructorTurret }
 
     public static class RobotTypes
     {
         public static bool IsConstructor(this RobotType t) => t == RobotType.Constructor || t == RobotType.BadassConstructor;
-        public static bool IsLoader(this RobotType t) => t != RobotType.Surveyor && t != RobotType.DigiJack && !t.IsConstructor();
+        public static bool IsTurret(this RobotType t) => t == RobotType.Turret || t == RobotType.ConstructorTurret;
+        public static bool IsLoader(this RobotType t) => t != RobotType.Surveyor && t != RobotType.DigiJack && !t.IsConstructor() && !t.IsTurret();
     }
 
     internal class RobotDef
@@ -174,12 +175,15 @@ namespace HandsomeJack.Content
             Prefabs.SetFamily(saturn.body, SkillSlot.Utility, Prefabs.Family("HJSaturnMissiles", JackSkills.SaturnMissiles));
             Prefabs.SetFamily(saturn.body, SkillSlot.Special, Prefabs.Family("HJSaturnSurveyors", JackSkills.SaturnSurveyors));
             saturn.body.AddComponent<HJSaturnController>();
-            saturn.body.AddComponent<HJSaturnTurrets>();
+            saturn.body.AddComponent<HJTurretHost>();   // his four gatlings are their own NPCs (GD_BigLoaderTurret)
 
             BuildSurveyor(k);
             BuildConstructor(k, RobotType.Constructor, "Constructor", "mdlHJConstructor", hp: 1500, dmg: 4 * k);
             // Borderlands 2's Badass Constructor: the same robot at twice the size, with red armour plating.
             BuildConstructor(k, RobotType.BadassConstructor, "BadassConstructor", "mdlHJBadassConstructor", hp: 4000, dmg: 6 * k);
+            // BL2: BigLoaderTurret health x3, ConstructorTurret health x2 with a shield (Pool_Shields_Standard_EnemyUse).
+            BuildTurret(RobotType.Turret, "Turret", "mdlHJTurret", hp: 450, dmg: 12 * k, shield: 0, primary: JackSkills.TurretBurst, range: 80f);
+            BuildTurret(RobotType.ConstructorTurret, "ConstructorTurret", "mdlHJConstructorTurret", hp: 300, dmg: 8 * k, shield: 120, primary: JackSkills.ConstructorTurretBurst, range: 60f);
             BuildDigiJack();
         }
 
@@ -282,7 +286,7 @@ namespace HandsomeJack.Content
             Prefabs.SetFamily(body, SkillSlot.Special, Prefabs.Family("HJ" + name + "Special", JackSkills.ConstructorGroundBlast));
             body.AddComponent<HJConstructorController>();
             body.AddComponent<Runtime.HJConstructorFx>();
-            if (type == RobotType.BadassConstructor) body.AddComponent<HJAutocannons>();
+            if (type == RobotType.BadassConstructor) body.AddComponent<HJTurretHost>().rebuild = true;   // SpawnTurret_L/R: PopDef_BigLoaderTurret
             float size = type == RobotType.BadassConstructor ? 2f : 1f;
 
             var master = Prefabs.CloneMaster("Prefabs/CharacterMasters/EngiTurretMaster", "HJ" + name + "Master", body);
@@ -322,6 +326,54 @@ namespace HandsomeJack.Content
             });
             Prefabs.Driver(master, "Idle", d => { d.movementType = AISkillDriver.MovementType.Stop; d.moveTargetType = AISkillDriver.TargetType.CurrentLeader; });
             Register(type, name, body, master, false, 1);
+        }
+
+        /// <summary>
+        /// Borderlands 2's Hyperion turrets as their own NPCs (Skel_HyperionTurret_Gun on a stationary body):
+        /// Turret = GD_BigLoaderTurret, bolted onto Saturn and the Badass Constructor (HJTurretMount); ConstructorTurret =
+        /// GD_ConstructorTurret, which a Constructor builds on the ground beside it (on its HyperionAutoTurretBase stand,
+        /// with a shield). They turn and tilt to aim (HJTurretRig) and fire from the end of the barrel.
+        /// </summary>
+        private static void BuildTurret(RobotType type, string name, string model, float hp, float dmg, float shield, SkillDef primary, float range)
+        {
+            var body = Prefabs.Clone("Prefabs/CharacterBodies/EngiTurretBody", "HJ" + name + "Body");
+            SetupBody(body, type, name, hp: hp, dmg: dmg, speed: 0f, armor: 20, shield: shield, limbs: false, stationary: true);
+            var hb = HurtBox(name, 1.6f, 0.6f);
+            if (!ModelSwap.TrySwap(body, model, hb.h, hb.r, TurretBones, requireAnimator: true))
+            {
+                Prefabs.Scale(body, 0.8f);
+                Prefabs.Tint(body, HyperionYellow);
+            }
+            // The gun turns on its post (HJTurretRig); the body itself never turns.
+            var dir = body.GetComponent<CharacterDirection>();
+            if (dir) { dir.turnSpeed = 0f; dir.enabled = false; }
+            body.AddComponent<HJTurretRig>();
+            body.AddComponent<HJTurretMount>();
+            Prefabs.EnsureStateMachine(body, "Weapon");
+            Prefabs.SetFamily(body, SkillSlot.Primary, Prefabs.Family("HJ" + name + "Primary", primary));
+
+            var master = Prefabs.CloneMaster("Prefabs/CharacterMasters/EngiTurretMaster", "HJ" + name + "Master", body);
+            Prefabs.RemoveComponent<Deployable>(master);
+            Prefabs.RemoveComponent<Deployable>(body);
+            Prefabs.ClearDrivers(master);
+            Prefabs.FastAim(master);
+            master.AddComponent<HJRobotBrain>();
+            Prefabs.Driver(master, "Shoot", d =>
+            {
+                d.skillSlot = SkillSlot.Primary; d.requireSkillReady = true;
+                d.maxDistance = range;
+                d.movementType = AISkillDriver.MovementType.Stop;
+                d.selectionRequiresTargetLoS = true;
+            });
+            // Between bursts it keeps its gun on the target.
+            Prefabs.Driver(master, "Track", d =>
+            {
+                d.maxDistance = range;
+                d.movementType = AISkillDriver.MovementType.Stop;
+                d.aimType = AISkillDriver.AimType.AtCurrentEnemy;
+            });
+            Prefabs.Driver(master, "Idle", d => { d.movementType = AISkillDriver.MovementType.Stop; d.moveTargetType = AISkillDriver.TargetType.CurrentLeader; });
+            Register(type, name, body, master, false, 99);
         }
 
         private static void BuildDigiJack()
@@ -498,6 +550,10 @@ namespace HandsomeJack.Content
         {
             { "Muzzle", "Eye" }, { "Head", "Eye" }, { "Chest", "UpperHull" }
         };
+        private static readonly Dictionary<string, string> TurretBones = new Dictionary<string, string>
+        {
+            { "Muzzle", "MainGun" }, { "Head", "TurretCover" }, { "Chest", "TurretPitch02" }
+        };
         private static readonly Dictionary<string, string> ConstructorBones = new Dictionary<string, string>
         {
             { "Muzzle", "Eye" }, { "Head", "Dome" }, { "Chest", "Body" }
@@ -509,6 +565,7 @@ namespace HandsomeJack.Content
             { "GunLoader", (2.1f, 0.55f) }, { "ExpLoader", (2.1f, 0.55f) }, { "WarLoader", (2.65f, 0.7f) }, { "BulLoader", (2.3f, 0.6f) },
             { "IonLoader", (2.1f, 0.55f) }, { "BadassLoader", (2.75f, 0.75f) }, { "SuperBadassLoader", (3.15f, 0.85f) }, { "Saturn", (13.5f, 3.5f) },
             { "Surveyor", (0.6f, 0.7f) }, { "Constructor", (4.5f, 1.6f) }, { "BadassConstructor", (9f, 3.2f) },
+            { "Turret", (1.7f, 0.65f) }, { "ConstructorTurret", (1.5f, 0.85f) },
         };
         private static (float h, float r) HurtBox(string name, float h, float r) =>
             ModelHurtBoxes.TryGetValue(name, out var v) ? v : (h, r);

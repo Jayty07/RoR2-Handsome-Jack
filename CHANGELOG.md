@@ -1,6 +1,15 @@
 # Changelog
 
 ## 0.3.1
+- **Turrets are their own robots now**, built from Borderlands 2's turret data (Skel_HyperionTurret_Gun):
+  - **Saturn** carries four (GD_BigLoaderTurret): two on top of his shoulders beside his head, and one bolted sideways to the outside of each thigh. They ride along as he walks. They have their own health and can be shot off. As in BL2, 65% of the damage they take carries through to Saturn, and they shut down when he dies.
+  - **The Badass Constructor** carries two the same way, on top of its sides (BL2's SpawnTurret_L/R), and rebuilds a lost one after 25 s.
+  - **The Constructor** builds its own turret (GD_ConstructorTurret) on the ground beside it a few seconds after landing. The turret stands on its stand with a shield, and the Constructor builds a new one 20 s after it's destroyed. It breaks down with the Constructor.
+  - Every turret swings round on its post and tilts its gun onto the target, then fires from the end of its barrel. Saturn's and the Badass Constructor's fire bursts of up to 6 shots (35% each, 2-3 s apart). The Constructor's fires bursts of 4-8 shots at 150%.
+  - BL2's own sounds: the turret shot (Mon_Ultimate_Bunker_Turret_Shot), the Constructor turret's shot and tail (Mon_Loader_Eye_Attack_Fire, Wep_SMG_Tediore_Shot_Release), the scanning motor while it turns (Wep_Soldier_Turret_Scan_Motor) and the deploy sound (Mon_Constructor_Turret_Deploy).
+- **Saturn's rocket pods** now stand upright on top of his shoulders, and his rockets climb out of their tops one after another.
+- **Saturn's real size:** the earlier resize only changed his hitbox. His model is now scaled to 45 ft (13.7 m) too.
+- **Siege barrels fire in turn:** WAR, Badass and Super Badass siege volleys walk down the barrels one at a time, left and right, instead of firing every barrel at once. Saturn's two cannons alternate the same way. Total damage is unchanged.
 - **Nuke mushroom cloud from Borderlands 2:** the Constructor's nuke now goes off with BL2's own explosion (Part_Soldier_Turret_Nuke), rebuilt emitter by emitter from the game's particle data and textures: a white-hot flash, a burst of fireballs, a rising column, a swelling 12-20 m mushroom cap with the skull and crossbones glowing in it, a ground glow and a smoke shock ring, all cooling from burning orange to dark smoke over about 5 s. It replaces the stack of Risk of Rain explosions it used before.
 - **Siege mode turret stance:** a planted WAR, Badass, Super Badass Loader or Saturn keeps its legs where it dug in, and its upper body swivels on its hips to track the target (up to 170 degrees either way, at a heavy 100 degrees a second). Its guns turn with it.
 - **Firing points on the models:** shots and projectiles now come out of the guns that fire them, at the barrel sockets Borderlands 2 uses:
