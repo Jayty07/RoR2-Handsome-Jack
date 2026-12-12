@@ -22,7 +22,7 @@ namespace HandsomeJack.Modules
         public static ConfigEntry<KeyCode> DebugMenuKey;
         public static ConfigEntry<KeyCode> ResearchKey;
         public static ConfigEntry<int> ResearchPerStage, ResearchPerBoss, ResearchPerElite, ResearchKillsPerPoint;
-        public static ConfigEntry<bool> LoaderWheel;
+        public static ConfigEntry<bool> LoaderWheel, ResearchAtTerminals, ResearchPickups;
         private static ConfigFile file;
         public static void Save() { if (file != null) file.Save(); }
 
@@ -57,6 +57,10 @@ namespace HandsomeJack.Modules
                 new ConfigDescription("Research Points for an elite killed by Jack's robots.", new AcceptableValueRange<int>(0, 50)));
             ResearchKillsPerPoint = cfg.Bind("Research and Development", "Robot Kills Per RP", 20,
                 new ConfigDescription("Enemies Jack's robots must kill for 1 Research Point.", new AcceptableValueRange<int>(1, 1000)));
+            ResearchAtTerminals = cfg.Bind("Research and Development", "Research At Terminals Only", true,
+                "On: research only at a Hyperion R&D terminal (one appears near you each stage, and one by the teleporter once it's charged). The R&D key still opens the screen to browse and pick loaders. Off: research anywhere.");
+            ResearchPickups = cfg.Bind("Research and Development", "RP Data Chips", true,
+                "On: Research Points from kills drop as data chips you pick up. Off: they go straight into your balance. Teleporter RP is always given directly.");
             LoaderWheel = cfg.Bind("Research and Development", "Call Loader Wheel", true,
                 "Hold Call Loader to open the loader wheel. Off: Call Loader always sends the loader picked in R&D.");
 

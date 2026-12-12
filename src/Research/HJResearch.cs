@@ -20,16 +20,23 @@ namespace HandsomeJack.Research
     /// </summary>
     internal static class HJResearch
     {
-        private static ItemDef rpItem;
+        private static ItemDef rpItem, pingItem;
         private static readonly ItemDef[] branchItems = new ItemDef[9];
 
         public static void Init()
         {
             rpItem = MakeItem("HJResearchPoints");
             for (int i = 0; i < branchItems.Length; i++) branchItems[i] = MakeItem("HJResearch" + (Branch)i);
+            pingItem = MakeItem("HJResearchTerminalUse");   // counts terminal uses, so the user's machine knows to open R&D
+            HJTerminal.Init();
+            HJDataChip.Init();
 
             RecalculateStatsAPI.GetStatCoefficients += OnStats;
-            TeleporterInteraction.onTeleporterChargedGlobal += _ => StageIncome();
+            TeleporterInteraction.onTeleporterChargedGlobal += tp => { StageIncome(); HJTerminal.OnTeleporterCharged(tp); };
+            CharacterBody.onBodyStartGlobal += b =>
+            {
+                if (NetworkServer.active && b && b.master && b.GetComponent<JackArmyController>() && !b.GetComponent<HJRobot>()) HJTerminal.OnJackArrived(b);
+            };
             GlobalEventManager.onDeathProcServer += OnDeath;
             Inventory.onInventoryChangedGlobal += OnInventoryChanged;
             Run.onRunStartGlobal += _ => { LoaderRoster.ResetLocal(); LoaderRoster.ResetServer(); kills.Clear(); };
@@ -58,6 +65,23 @@ namespace HandsomeJack.Research
 
         public static int Mask(CharacterMaster jack, Branch b) =>
             jack && jack.inventory && branchItems[(int)b] ? jack.inventory.GetItemCountPermanent(branchItems[(int)b].itemIndex) : 0;
+
+        public static int TerminalUses(CharacterMaster jack) =>
+            jack && jack.inventory && pingItem ? jack.inventory.GetItemCountPermanent(pingItem.itemIndex) : 0;
+
+        /// <summary>Server: Jack used a terminal. His client sees the count go up and opens R&amp;D.</summary>
+        public static void ServerPingTerminal(CharacterMaster jack)
+        {
+            if (NetworkServer.active && jack && jack.inventory) jack.inventory.GiveItemPermanent(pingItem.itemIndex, 1);
+        }
+
+        /// <summary>Can this Jack research right now? (Research At Terminals Only: he has to be at a terminal.)</summary>
+        public static bool AtTerminal(CharacterMaster jack)
+        {
+            if (!JackConfig.ResearchAtTerminals.Value) return true;
+            var body = jack ? jack.GetBody() : null;
+            return body && HJTerminal.Near(body.corePosition);
+        }
 
         public static bool Has(CharacterMaster jack, Node n) => (Mask(jack, (Branch)((int)n >> 3)) & (1 << ((int)n & 7))) != 0;
 
@@ -110,7 +134,7 @@ namespace HandsomeJack.Research
         {
             if (!NetworkServer.active || !jack || !jack.inventory) return false;
             var node = ResearchCatalog.Get(id);
-            if (node == null || StatusOf(jack, node) != Status.Available) return false;
+            if (node == null || StatusOf(jack, node) != Status.Available || !AtTerminal(jack)) return false;
             jack.inventory.RemoveItemPermanent(rpItem.itemIndex, node.Cost);
             jack.inventory.GiveItemPermanent(branchItems[(int)node.Branch].itemIndex, node.Bit);
             HandsomeJackPlugin.Log.LogInfo($"R&D: {jack.name} researched {node.name} ({node.Cost} RP).");
@@ -162,14 +186,24 @@ namespace HandsomeJack.Research
             var jack = attacker ? Owner(attacker) : null;
             if (!jack || !jack.bodyPrefab || !jack.bodyPrefab.GetComponent<JackArmyController>()) return;
 
-            if (report.victimIsBoss || report.victimBody.isChampion) ServerAddRP(jack, JackConfig.ResearchPerBoss.Value);
-            if (!robot) return;   // the rest is for the army's kills
-            if (report.victimIsElite) ServerAddRP(jack, JackConfig.ResearchPerElite.Value);
-            kills.TryGetValue(jack, out int k);
-            k++;
-            int per = Mathf.Max(1, JackConfig.ResearchKillsPerPoint.Value);
-            if (k >= per) { k -= per; ServerAddRP(jack, 1); }
-            kills[jack] = k;
+            int rp = 0;
+            if (report.victimIsBoss || report.victimBody.isChampion) rp += JackConfig.ResearchPerBoss.Value;
+            if (robot)   // the rest is for the army's kills
+            {
+                if (report.victimIsElite) rp += JackConfig.ResearchPerElite.Value;
+                kills.TryGetValue(jack, out int k);
+                k++;
+                int per = Mathf.Max(1, JackConfig.ResearchKillsPerPoint.Value);
+                if (k >= per) { k -= per; rp++; }
+                kills[jack] = k;
+            }
+            // As Hyperion data chips to pick up, or straight into the balance.
+            if (rp > 0)
+            {
+                if (JackConfig.ResearchPickups.Value) HJDataChip.Drop(report.victimBody.corePosition, rp);
+                else ServerAddRP(jack, rp);
+            }
+            if (!robot) return;
 
             // Field Promotion: a GUN Loader that's made 10 kills is rebuilt as a Badass Loader.
             if (robot.type == RobotType.GunLoader && Has(jack, Node.GunPromotion) && ++robot.kills >= 10)
