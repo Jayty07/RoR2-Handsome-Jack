@@ -55,25 +55,50 @@ namespace HandsomeJack.Army
 
         private static Material hex;
 
-        /// <summary>The bubble's hexagon pattern (FX_Shared_Tech Tex_Shield_Hex_Pattern_Diff, as Mat_Scorpio_Shield uses), tiling.</summary>
+        /// <summary>
+        /// The bubble's hexagon pattern (FX_Shared_Tech Tex_Shield_Hex_Pattern_Diff, as Mat_Scorpio_Shield uses), tiling.
+        /// Drawn translucent: the pattern's brightness becomes its opacity (bright hex edges, a faint film in the cells),
+        /// tinted with <see cref="Tint"/>. Uses Sprites/Default, which every build ships and which honours vertex colour
+        /// (the bubble fades its middle out with it for a rim glow).
+        /// </summary>
         public static Material HexMat
         {
             get
             {
                 if (hex) return hex;
-                var shader = Shader.Find("Legacy Shaders/Particles/Additive") ?? Shader.Find("Sprites/Default");
+                var shader = Shader.Find("Sprites/Default");
                 if (!shader) return null;
                 Texture2D tex = null;
                 var path = PluginFiles.Find("IonShield_Hex.png");
                 if (path != null)
                 {
-                    tex = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "IonShield_Hex", wrapMode = TextureWrapMode.Repeat };
-                    if (!ImageConversion.LoadImage(tex, System.IO.File.ReadAllBytes(path), false)) tex = null;
+                    var src = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    if (ImageConversion.LoadImage(src, System.IO.File.ReadAllBytes(path), false))
+                    {
+                        var px = src.GetPixels32();
+                        for (int i = 0; i < px.Length; i++)
+                        {
+                            float l = (px[i].r * 0.3f + px[i].g * 0.59f + px[i].b * 0.11f) / 255f;
+                            float a = Mathf.Clamp01(0.1f + Mathf.Pow(l, 1.4f) * 1.6f);
+                            px[i] = new Color32(255, 255, 255, (byte)(a * 255f));
+                        }
+                        tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, true) { name = "IonShield_Hex", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+                        tex.SetPixels32(px); tex.Apply(true, true);
+                    }
+                    Object.Destroy(src);
                 }
-                hex = new Material(shader) { mainTexture = tex ? tex : Texture2D.whiteTexture };
-                if (hex.HasProperty("_TintColor")) hex.SetColor("_TintColor", new Color(0.25f, 0.7f, 1f, 0.45f));
+                hex = new Material(shader) { name = "matHJIonShield", mainTexture = tex ? tex : Texture2D.whiteTexture, renderQueue = 3100 };
+                Tint(hex, new Color(0.3f, 0.75f, 1f, 0.6f));
                 return hex;
             }
+        }
+
+        /// <summary>Sets a shield material's colour (Sprites/Default reads _Color; particle shaders _TintColor).</summary>
+        public static void Tint(Material m, Color c)
+        {
+            if (!m) return;
+            if (m.HasProperty("_TintColor")) m.SetColor("_TintColor", c);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
         }
 
         /// <summary>Unity's built-in sphere (radius 0.5).</summary>
@@ -309,7 +334,7 @@ namespace HandsomeJack.Army
         private void Update()
         {
             age += Time.deltaTime;
-            if (mat && mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.3f, 0.75f, 1f, 0.5f) * (1f - age / 0.4f));
+            if (mat) HJLoaderFx.Tint(mat, new Color(0.3f, 0.75f, 1f, 0.7f * (1f - age / 0.4f)));
             if (patch) patch.transform.localScale *= 1f + Time.deltaTime * 0.8f;
         }
 
@@ -353,7 +378,7 @@ namespace HandsomeJack.Army
             age += Time.deltaTime;
             float t = Mathf.Clamp01(age / 0.5f);
             if (shell) shell.transform.localScale = Vector3.one * radius * 2f * (1f + 0.35f * t);
-            if (mat && mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.5f, 0.85f, 1f, 0.7f) * (1f - t));
+            if (mat) HJLoaderFx.Tint(mat, new Color(0.5f, 0.85f, 1f, 0.8f * (1f - t)));
             if (glow) glow.intensity = 6f * (1f - t);
         }
 

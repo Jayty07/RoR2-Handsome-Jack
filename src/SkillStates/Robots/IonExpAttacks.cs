@@ -113,13 +113,16 @@ namespace HandsomeJack.SkillStates.Robots
                 if (isAuthority && LoaderProjectiles.EyeBlast)
                 {
                     var ray = GetAimRay();
+                    // Out of the tip of one of its tesla-coil arms (ElectricalCoil), aimed where the AI is looking.
                     var muzzle = FindModelChild("Muzzle");
-                    var from = muzzle ? muzzle.position : characterBody.corePosition + ray.direction;
+                    var from = HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Coil", Random.Range(0, 2),
+                        muzzle ? muzzle.position : characterBody.corePosition + ray.direction);
+                    var dir = ray.GetPoint(30f) - from;
                     ProjectileManager.instance.FireProjectile(new FireProjectileInfo
                     {
                         projectilePrefab = LoaderProjectiles.EyeBlast,
                         position = from,
-                        rotation = Util.QuaternionSafeLookRotation(ray.direction),
+                        rotation = Util.QuaternionSafeLookRotation(dir.sqrMagnitude > 0.01f ? dir : ray.direction),
                         owner = gameObject,
                         damage = damageStat * 1.6f,
                         force = 800f,

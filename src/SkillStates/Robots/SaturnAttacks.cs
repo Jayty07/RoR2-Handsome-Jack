@@ -66,7 +66,7 @@ namespace HandsomeJack.SkillStates.Robots
     /// <summary>Saturn's stomp (AnimRandom_LoaderShared_Stomp within 1024 units): a huge slam that throws enemies away.</summary>
     public class SaturnStomp : HeavySlam
     {
-        protected override float Radius => 21f;
+        protected override float Radius => 18f;
         protected override Vector3 Knockback => Vector3.up * 4000f;
     }
 
@@ -148,15 +148,20 @@ namespace HandsomeJack.SkillStates.Robots
         protected override int MaxLoops => 16;
         private static GameObject tracer, impact, blast;
 
+        public override void OnEnter()
+        {
+            base.OnEnter();
+            Sound("Mon_Loader_Charge_Cannons");   // Anim_LoaderUltimateBadass_ArmGun_Start
+        }
+
         protected override void Loop(int index)
         {
-            Sound("Mon_Loader_WAR_Cannon_Fire", "Play_commando_M1", 1f);
-            Sound("Mon_Ultimate_Bunker_Turret_Proj", null, 0.7f);
+            Sound("Mon_Ultimate_Bunker_Turret_Shot", "Play_commando_M1", 1f);   // Anim_LoaderUltimateBadass_ArmGun_Loop
             if (!isAuthority) return;
             if (!tracer)
             {
-                tracer = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/Tracers/TracerToolbotRebar") ?? EntityStates.Commando.CommandoWeapon.FirePistol2.tracerEffectPrefab;
-                impact = EntityStates.Commando.CommandoWeapon.FirePistol2.hitEffectPrefab; // a plain spark: the rebar impact left a spike stuck in the ground
+                tracer = RocketVolley.SiegeTracer();
+                impact = EntityStates.Commando.CommandoWeapon.FirePistol2.hitEffectPrefab;
                 blast = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/OmniEffect/OmniExplosionVFXQuick");
             }
             var ray = GetAimRay();
@@ -164,7 +169,9 @@ namespace HandsomeJack.SkillStates.Robots
                 ? hit.point : ray.origin + ray.direction * 40f;
             for (int side = -1; side <= 1; side += 2)
             {
-                var gun = characterBody.corePosition + Vector3.up * 0.35f * Size + transform.right * side * 0.85f * Size;
+                // Gun_L_Shot / Gun_R_Shot: the muzzles of his shoulder cannons.
+                var gun = HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Gun", side < 0 ? 1 : 0,
+                    characterBody.corePosition + Vector3.up * 0.35f * Size + transform.right * side * 0.85f * Size);
                 var at = aimAt + Random.insideUnitSphere * 5.12f;   // Error=512 units
                 var dir = (at - gun).normalized;
                 new BulletAttack
@@ -202,7 +209,9 @@ namespace HandsomeJack.SkillStates.Robots
             var aim = GetAimRay().direction;
             for (int i = 0; i < 4; i++)
             {
-                var pos = characterBody.corePosition + Vector3.up * 0.5f * Size + transform.right * (i < 2 ? -1f : 1f) * 0.5f * Size;
+                // L/R_Arm_Pod and L/R_Arm_Pod2: the launchers on his back.
+                var pos = HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Pod", i,
+                    characterBody.corePosition + Vector3.up * 0.5f * Size + transform.right * (i < 2 ? -1f : 1f) * 0.5f * Size);
                 var dir = (aim + Vector3.up * 1.1f + Random.insideUnitSphere * 0.4f).normalized;
                 ProjectileManager.instance.FireProjectile(ConstructorProjectiles.Rocket, pos, Util.QuaternionSafeLookRotation(dir),
                     gameObject, damageStat * 0.6f, 200f, RollCrit());
@@ -236,7 +245,7 @@ namespace HandsomeJack.SkillStates.Robots
                 if (!ConstructorProjectiles.MiniRocket) return;
                 for (int i = 0; i < 3; i++)
                 {
-                    var pos = characterBody.corePosition + Vector3.up * 0.6f * Size;
+                    var pos = HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Pod", i, characterBody.corePosition + Vector3.up * 0.6f * Size);
                     var dir = (Vector3.up + Random.insideUnitSphere * 0.6f).normalized;
                     ProjectileManager.instance.FireProjectile(ConstructorProjectiles.MiniRocket, pos, Util.QuaternionSafeLookRotation(dir),
                         gameObject, damageStat * 0.8f, 200f, RollCrit());
@@ -249,7 +258,8 @@ namespace HandsomeJack.SkillStates.Robots
             if (army == null) return;
             int alive = army.robots.Count(r => r != null && r.builtBy == me && r.Alive);
             for (int i = 0; i < 3 && alive < 6; i++, alive++)
-                ArmyRegistry.SpawnNow(army, RobotType.Surveyor, characterBody.corePosition + Vector3.up * 0.8f * Size + Random.insideUnitSphere * 2f,
+                ArmyRegistry.SpawnNow(army, RobotType.Surveyor, HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Pod", i,
+                    characterBody.corePosition + Vector3.up * 0.8f * Size) + Vector3.up * 1.5f + Random.insideUnitSphere * 1.5f,
                     ArrivalKind.ConstructorDigistruct, me);
         }
     }

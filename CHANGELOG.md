@@ -1,6 +1,16 @@
 # Changelog
 
 ## 0.3.1
+- **Firing points on the models:** shots and projectiles now come out of the guns that fire them, at the barrel sockets Borderlands 2 uses:
+  - WAR and Badass Loader siege slugs from the ends of their two shoulder cannons; the Super Badass's from all six barrels in turn.
+  - Saturn's shells from the muzzles of his shoulder cannons; his rockets and Surveyors from the launchers on his back.
+  - Badass Loader back-pod rockets from its pods. Eye blasts from the eye. ION shock balls from the tip of a tesla-coil arm.
+- **Siege fire sounds as in BL2:** the WAR and Badass Loader siege and Saturn's cannons fire with Mon_Ultimate_Bunker_Turret_Shot, the Super Badass with the WAR cannon sound, and Saturn's cannons charge up with Mon_Loader_Charge_Cannons first.
+- **No more rebar:** the siege and Saturn cannon shots use a plain slug streak instead of MUL-T's rebar tracer, which left spikes stuck in the ground.
+- **ION Loaders** wear their real BL2 kit: tesla coils in place of forearms and hands (BL2 shrinks those bones under the coils), the electrical backpack with its twin antennas, and their blue hip plates.
+- **ION shield** redrawn: a translucent blue hexagon bubble that glows brightest at its edges, instead of an opaque black dome.
+- **Saturn** stands about 45 ft tall (13.7 m), from his lore height of 40-50 ft. His hitbox and stomp shrank to match. His thigh turrets now lie on their sides, bolted to the outside of his thighs.
+- **Textures:** the Saturn turrets now use their real Borderlands 2 texture with corrected UVs (they were unreadable before), and all robot attachments are baked at twice the resolution, so the metal detail on guns and armour plates is sharp.
 - **Multiplayer:** other players now see loaders walk, run and sprint. Only the host's copy of a robot has a real motor speed, so on everyone else's screen the robots slid around in their idle pose. Each client now measures how the robot actually moves and animates from that.
 - **ION Loaders** rebuilt from Borderlands 2's AI and shield definitions:
   - **System link**: it plants itself, spins up with its arms raised (Signal_SystemLink, with its tesla coils arcing) and raises a hexagon bubble about 5.5 m across for about 16 s, then winds down. Shots from enemies outside glance off the bubble, and enemy projectiles stop on it. Friendly fire, splash that goes off inside, and anyone walking pass through. Enemies who step inside get lightning from the loader's pack. The bubble collapses early if it soaks more than 60% of the loader's health, or if the loader is stunned or frozen.

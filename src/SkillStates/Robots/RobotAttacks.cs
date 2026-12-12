@@ -213,12 +213,21 @@ namespace HandsomeJack.SkillStates.Robots
             Sound("Mon_Loader_WAR_Siege_PowerUp");
             if (!tracer)
             {
-                tracer = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/Tracers/TracerToolbotRebar") ?? EntityStates.Commando.CommandoWeapon.FirePistol2.tracerEffectPrefab;
-                impact = EntityStates.Commando.CommandoWeapon.FirePistol2.hitEffectPrefab; // a plain spark: the rebar impact left a spike stuck in the ground
+                tracer = SiegeTracer();
+                impact = EntityStates.Commando.CommandoWeapon.FirePistol2.hitEffectPrefab;
             }
             var ray = GetAimRay();
             lastAim = ray.origin + ray.direction * 30f;
             Plant();
+        }
+
+        /// <summary>A bright slug streak for the siege railguns (Part_WARLoader_RailGun). Not the MUL-T rebar tracer: that
+        /// one leaves a rebar spike stuck in whatever it hits.</summary>
+        public static GameObject SiegeTracer()
+        {
+            return LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/Tracers/TracerCommandoBoost")
+                ?? LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/Tracers/TracerCommandoDefault")
+                ?? EntityStates.Commando.CommandoWeapon.FirePistol2.tracerEffectPrefab;
         }
 
         /// <summary>Hold still: no walking, no drift, facing what it's shelling.</summary>
@@ -266,8 +275,10 @@ namespace HandsomeJack.SkillStates.Robots
         /// <summary>One round: a slug from every barrel, straight at the target with Borderlands 2's small aim error.</summary>
         private void FireRound()
         {
-            Sound("Mon_Loader_WAR_Cannon_Fire", "Play_commando_M1", 0.85f);
-            Sound("Mon_Ultimate_Bunker_Turret_Proj", null, 0.5f);
+            // Borderlands 2's ArmGun_Loop sounds: the WAR (and Badass) siege fires Mon_Ultimate_Bunker_Turret_Shot,
+            // the Super Badass's six barrels Mon_Loader_WAR_Cannon_Fire.
+            if (barrels > 2) Sound("Mon_Loader_WAR_Cannon_Fire", "Play_commando_M1", 0.85f);
+            else Sound("Mon_Ultimate_Bunker_Turret_Shot", "Play_commando_M1", 0.9f);
             if (!isAuthority) return;
             float size = Mathf.Max(1f, transform.localScale.x);
             for (int i = 0; i < barrels; i++)
@@ -275,7 +286,9 @@ namespace HandsomeJack.SkillStates.Robots
                 // Barrels on both shoulders; the Super Badass stacks three per side.
                 float side = (i % 2 == 0) ? 1f : -1f;
                 int row = i / 2;
-                var muzzle = characterBody.corePosition + Vector3.up * (1.3f + row * 0.25f) * size + transform.right * side * 0.8f * size;
+                // From the barrel itself (R/L_Gun_Barrel sockets); the old offset if the model has no markers.
+                var muzzle = HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Gun", i,
+                    characterBody.corePosition + Vector3.up * (1.3f + row * 0.25f) * size + transform.right * side * 0.8f * size);
                 var aim = lastAim + Random.insideUnitSphere * 1.28f;   // Error=128 units
                 var dir = aim - muzzle;
                 new BulletAttack
@@ -383,7 +396,7 @@ namespace HandsomeJack.SkillStates.Robots
                     ProjectileManager.instance.FireProjectile(new FireProjectileInfo
                     {
                         projectilePrefab = LoaderProjectiles.EyeBlast,
-                        position = characterBody.corePosition + Vector3.up * 1.6f * size + ray.direction * 0.6f * size,
+                        position = HandsomeJack.Runtime.HJMuzzles.Eye(gameObject, ray.direction, characterBody.corePosition + Vector3.up * 1.6f * size + ray.direction * 0.6f * size),
                         rotation = Util.QuaternionSafeLookRotation(ray.direction),
                         owner = gameObject,
                         damage = damageStat * 2.5f,
@@ -431,7 +444,8 @@ namespace HandsomeJack.SkillStates.Robots
                     var ray = GetAimRay();
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        var pod = characterBody.corePosition + Vector3.up * 1.4f * size + transform.right * side * 0.9f * size;
+                        var pod = HandsomeJack.Runtime.HJMuzzles.Point(gameObject, "Pod", side < 0 ? 1 : 0,
+                            characterBody.corePosition + Vector3.up * 1.4f * size + transform.right * side * 0.9f * size);
                         var aim = ray.origin + ray.direction * 30f + Random.insideUnitSphere * 1f;   // Error=100 units
                         ProjectileManager.instance.FireProjectile(LoaderProjectiles.JetRocket, pod, Util.QuaternionSafeLookRotation(aim - pod),
                             gameObject, damageStat * 1.2f, 300f, RollCrit());

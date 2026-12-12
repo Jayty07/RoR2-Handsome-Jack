@@ -30,6 +30,9 @@ namespace HandsomeJack.Components
         private CharacterBody body;
         private HJArcs arcs;
         private Transform bubble;
+        private Mesh rimMesh;
+        private Vector3[] rimNormals;
+        private Color32[] rimColors;
         private Material mat;
         private Light glow;
         private AudioSource hum;
@@ -82,7 +85,11 @@ namespace HandsomeJack.Components
             {
                 var go = new GameObject("IonShieldBubble");
                 bubble = go.transform;
-                go.AddComponent<MeshFilter>().sharedMesh = HJLoaderFx.Sphere;
+                // Its own copy of the sphere so each bubble can fade its middle (vertex alpha) for a rim glow.
+                rimMesh = Instantiate(HJLoaderFx.Sphere);
+                rimNormals = rimMesh.normals;
+                rimColors = new Color32[rimNormals.Length];
+                go.AddComponent<MeshFilter>().sharedMesh = rimMesh;
                 var mr = go.AddComponent<MeshRenderer>();
                 if (HJLoaderFx.HexMat) { mat = new Material(HJLoaderFx.HexMat); mat.mainTextureScale = new Vector2(10f, 5f); mr.sharedMaterial = mat; }
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -148,9 +155,28 @@ namespace HandsomeJack.Components
             {
                 mat.mainTextureOffset = new Vector2(Time.time * 0.03f, Time.time * 0.015f);
                 float flicker = 0.85f + 0.15f * Mathf.PerlinNoise(Time.time * 6f, 0.3f);
-                if (mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", new Color(0.25f, 0.7f, 1f, 0.45f) * flicker * visual);
+                HJLoaderFx.Tint(mat, new Color(0.3f, 0.75f, 1f, 0.75f * flicker * visual));
             }
+            Rim();
             if (glow) glow.intensity = 1.5f * visual;
+        }
+
+        /// <summary>Fresnel by hand: faces seen edge-on are opaque, faces seen head-on nearly clear (as Mat_Scorpio_Shield).</summary>
+        private void Rim()
+        {
+            var cam = Camera.main;
+            if (!cam || rimMesh == null) return;
+            var eye = cam.transform.position;
+            float r = bubble.localScale.x * 0.5f;
+            for (int i = 0; i < rimNormals.Length; i++)
+            {
+                var n = rimNormals[i];
+                var to = eye - (Center + n * r);
+                float d = Mathf.Abs(Vector3.Dot(n, to.normalized));
+                float a = 0.12f + 0.88f * Mathf.Pow(1f - d, 2.2f);
+                rimColors[i] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
+            rimMesh.colors32 = rimColors;
         }
 
         private void FixedUpdate()
@@ -234,6 +260,7 @@ namespace HandsomeJack.Components
         {
             Active.Remove(this);
             if (bubble) Destroy(bubble.gameObject);
+            if (rimMesh) Destroy(rimMesh);
             if (mat) Destroy(mat);
         }
     }
