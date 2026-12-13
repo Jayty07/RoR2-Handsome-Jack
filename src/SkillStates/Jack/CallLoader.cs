@@ -107,7 +107,7 @@ namespace HandsomeJack.SkillStates.Jack
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayGesture("CallLoader", "CallLoader.playbackRate", 0.7f);
+            PlayGesture("CallLoader", "CallLoader.playbackRate", 0.9f);   // BL2 Attack_Grenade, a left-handed lob
             if (isAuthority && refundSlot && refundSlot.stock < refundSlot.maxStock) refundSlot.AddOneStock();
             if (NetworkServer.active && spawn && LoaderRoster.ServerAllow(characterBody, entry))
                 ArmyRegistry.CallLoader(characterBody, position, entry);

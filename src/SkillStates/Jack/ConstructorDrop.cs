@@ -33,7 +33,7 @@ namespace HandsomeJack.SkillStates.Jack
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayGesture("ConstructorDrop", "ConstructorDrop.playbackRate", 0.9f);
+            PlayGesture("ConstructorDrop", "ConstructorDrop.playbackRate", 1.2f);   // BL2 Attack_Flare
             if (NetworkServer.active) ArmyRegistry.ConstructorDrop(characterBody, position);
         }
 

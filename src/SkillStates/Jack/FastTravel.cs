@@ -60,7 +60,7 @@ namespace HandsomeJack.SkillStates.Jack
         public override void OnEnter()
         {
             base.OnEnter();
-            if (hasRobot) PlayGesture("FastTravel", "FastTravel.playbackRate", 0.4f);
+            if (hasRobot) PlayGesture("FastTravel", "FastTravel.playbackRate", 0.55f);   // BL2 Burrow_Enter
             if (isAuthority && refundSlot && refundSlot.stock < refundSlot.maxStock) refundSlot.AddOneStock();
             if (NetworkServer.active && hasRobot)
                 ArmyRegistry.FastTravelSwap(Util.FindNetworkObject(robotId), destination);

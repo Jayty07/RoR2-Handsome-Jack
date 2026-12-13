@@ -15,7 +15,7 @@ namespace HandsomeJack.SkillStates.Jack
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayGesture("SurveyorSwarm", "SurveyorSwarm.playbackRate", 0.55f);
+            PlayGesture("SurveyorSwarm", "SurveyorSwarm.playbackRate", 0.8f);   // BL2 Taunt_Var2 opening
             if (NetworkServer.active) ArmyRegistry.SurveyorSwarm(characterBody);
         }
 

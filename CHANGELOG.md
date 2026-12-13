@@ -1,6 +1,20 @@
 # Changelog
 
 ## 0.3.1
+- **Jack's animations rebuilt from Borderlands 2's own Anim_Jack set:**
+  - Idle, runs, sprint and death are his BL2 animations.
+  - The primary is his wrist-laser attack (Attack_Wrist).
+  - Call Loader is his grenade lob (Attack_Grenade).
+  - Constructor Drop is his flare call (Attack_Flare).
+  - Surveyor Swarm is a beckon (Taunt_Var2).
+  - Digi-Jack is his digistruct split (Attack_DualSplit).
+  - Fast Travel is his ECHO-device move (Burrow_Enter).
+  - Self-Destruct is Smash_Button.
+  - Executive Order is the point from Taunt_Var1.
+  - In character select he plays the whole Taunt_Var1.
+  - Jump, rise, fall, double jump and hard landing (which BL2's Jack never does) are composed from his own BL2 poses: the run push-off, the knockback air and recovery crouch, the split crouch and the flare's arms-up.
+  - Root motion is removed so he stays on his capsule. Gesture playback times are lengthened to fit the longer BL2 moves; skill timing is unchanged.
+- **Loaders ragdoll again:** they were using the Stone Golem's death state, which removes the model (vanilla Golems leave no corpse). They now have their own death state that keeps the model as a corpse from the moment they die. The ragdoll logs a warning if it ever can't start.
 - **Slower grenade throw:** the Loader grenade throw plays over 1.65 s, up from 1.1 s. The grenade still leaves the hand at the same point in the animation.
 - **Siege mode takes 25% longer to enter** for every Loader: WAR, Badass and Super Badass go from 1.5 s to 1.9 s, and Saturn from 3 s to 3.75 s. Firing starts once they've settled. R&D Quick Brace still takes 40% off.
 - **Optimization pass:**

@@ -26,7 +26,7 @@ namespace HandsomeJack.SkillStates.Jack
             interval = Tuning.ExecutiveOrderInterval / attackSpeedStat;
             isJack = characterBody && characterBody.GetComponent<JackArmyController>();
             characterBody.SetAimTimer(2f);
-            PlayGesture("ExecutiveOrder", "ExecutiveOrder.playbackRate", duration, fallbackState: "FirePistol, Right");
+            PlayGesture("ExecutiveOrder", "ExecutiveOrder.playbackRate", Mathf.Max(duration, 0.9f), fallbackState: "FirePistol, Right");   // BL2 Taunt_Var1 point
             Fire();
         }
 

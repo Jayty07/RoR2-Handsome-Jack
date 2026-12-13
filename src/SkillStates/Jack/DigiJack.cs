@@ -19,7 +19,7 @@ namespace HandsomeJack.SkillStates.Jack
             base.OnEnter();
             if (isAuthority) Modules.Barks.Say(Modules.BarkType.Decoy);
             Util.PlaySound("Play_bandit2_shift_enter", gameObject);
-            PlayGesture("DigiJack", "DigiJack.playbackRate", 0.5f);
+            PlayGesture("DigiJack", "DigiJack.playbackRate", 1.6f);   // BL2 Attack_DualSplit (4 s there)
             if (NetworkServer.active)
             {
                 characterBody.AddTimedBuff(RoR2Content.Buffs.Cloak, Tuning.DigiJackCloak);

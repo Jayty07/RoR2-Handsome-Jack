@@ -17,7 +17,7 @@ namespace HandsomeJack.SkillStates.Jack
         public override void OnEnter()
         {
             base.OnEnter();
-            PlayGesture("SelfDestruct", "SelfDestruct.playbackRate", 0.8f);
+            PlayGesture("SelfDestruct", "SelfDestruct.playbackRate", 1.2f);   // BL2 Smash_Button
 
             if (isAuthority)
             {
