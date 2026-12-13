@@ -8,7 +8,8 @@ namespace HandsomeJack.SkillStates.Robots
     /// model (vanilla Golems leave no corpse), which took the Loader's model away before its ragdoll could start. This
     /// is the game's plain character death (hurtboxes off, the body removed after a moment) with the model kept from the
     /// first frame and registered as a corpse, so the game's corpse limit and disposal settings clear it later.
-    /// The fall itself is HJRagdoll's: the animation player starts it when it sees the robot die.
+    /// The fall itself is HJRagdoll's: the animation player starts it when it sees the robot die. (The models have no
+    /// Animator, so the base state's death animation call does nothing.)
     /// </summary>
     public class RobotDeath : GenericCharacterDeath
     {
@@ -19,8 +20,5 @@ namespace HandsomeJack.SkillStates.Robots
             if (model && !model.GetComponent<Corpse>()) model.gameObject.AddComponent<Corpse>();
             base.OnEnter();
         }
-
-        // The models have no Animator: the death clip and the ragdoll come from HJAnimPlayer and HJRagdoll.
-        protected override void PlayDeathAnimation(float crossfadeDuration = 0.1f) { }
     }
 }
