@@ -142,7 +142,7 @@ namespace HandsomeJack.Runtime
                 case RobotType.Surveyor: HJSounds.Play("Mon_Probe_Death", pos); break;
                 case RobotType.Constructor:
                 case RobotType.BadassConstructor: HJSounds.Play("Mon_Constructor_Death_0" + Random.Range(1, 4), pos); break;
-                case RobotType.DigiJack: break;
+                case RobotType.DigiJack: HJSounds.Play("FX_Digistruct_Shot", pos, 0.9f, 0.7f); break;   // de-rezzes, a low digistruct fizz
                 case RobotType.Turret:
                 case RobotType.ConstructorTurret: HJSounds.Play("Mon_Loader_Explosion", pos, 0.7f); break;
                 case RobotType.Saturn: HJSounds.Play("Mon_Loader_Vox_Death", pos, 1f, 1f); break;   // his voice keeps its own speed

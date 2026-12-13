@@ -402,6 +402,9 @@ namespace HandsomeJack.Content
             cb.baseRegen = 0f;
             cb.levelRegen = 0f;
             cb.bodyFlags |= CharacterBody.BodyFlags.Mechanical | CharacterBody.BodyFlags.IgnoreFallDamage;   // jump jets: they land hard on purpose
+            // The Commando body's death sound is the survivor death sound: that's for Jack himself, not his decoy.
+            var sfx = body.GetComponent<SfxLocator>();
+            if (sfx) sfx.deathSound = "";
             body.AddComponent<HJNoBodyCollision>();
             var robot = body.AddComponent<HJRobot>();
             robot.type = RobotType.DigiJack;
