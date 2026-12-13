@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.3.1
+- **All robots -25% health and damage:** this covers every Loader, Saturn, Surveyors, Constructors and turrets, including their per-level gains. Shields that come from health (the BUL riot shield, the ION bubble) shrink with it.
 - **Badass Constructor is now the Constructor branch's R&D capstone** (it replaces Mass Production). It no longer arrives on its own from Clearance 4.
 - **Constructor escorts need R&D:** the Badass Loader lands beside a Constructor only once Badass Authorization is researched, and the Super Badass Loader only with Super Badass Authorization (it takes the place of the Badass). A Badass Constructor builds Badass Loaders only with Badass Authorization. Calling another Constructor no longer destroys the last escort.
 - **Constructor has no time limit:** it stays until it's destroyed. Calling Constructor Drop again destroys the old one, but everything it built stays. Its limits now count only what it has standing: up to 6 Loaders (Badass: 12), and it builds more as they're destroyed.

@@ -448,6 +448,8 @@ namespace HandsomeJack.Content
         {
             var cb = body.GetComponent<CharacterBody>();
             cb.baseNameToken = "HANDSOMEJACK_ROBOT_" + name.ToUpperInvariant() + "_NAME";
+            hp *= Tuning.RobotStatScale;    // every robot: health and damage scaled together
+            dmg *= Tuning.RobotStatScale;
             cb.baseMaxHealth = hp;
             cb.levelMaxHealth = hp * 0.3f;
             cb.baseDamage = dmg;
