@@ -251,8 +251,8 @@ namespace HandsomeJack.SkillStates.Robots
         /// one leaves a rebar spike stuck in whatever it hits.</summary>
         public static GameObject SiegeTracer()
         {
-            return LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/Tracers/TracerCommandoBoost")
-                ?? LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/Tracers/TracerCommandoDefault")
+            return HandsomeJack.Army.HJEffects.Cached("Prefabs/Effects/Tracers/TracerCommandoBoost")
+                ?? HandsomeJack.Army.HJEffects.Cached("Prefabs/Effects/Tracers/TracerCommandoDefault")
                 ?? EntityStates.Commando.CommandoWeapon.FirePistol2.tracerEffectPrefab;
         }
 
@@ -546,7 +546,7 @@ namespace HandsomeJack.SkillStates.Robots
             base.OnEnter();
             duration = 1.1f / attackSpeedStat;
             PlayRobotAnim("Throw", duration);
-            if (!grenade) grenade = LegacyResourcesAPI.Load<GameObject>("Prefabs/Projectiles/CommandoGrenadeProjectile");
+            if (!grenade) grenade = HandsomeJack.Army.HJEffects.Cached("Prefabs/Projectiles/CommandoGrenadeProjectile");
         }
 
         public override void FixedUpdate()

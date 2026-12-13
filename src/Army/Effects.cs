@@ -23,6 +23,17 @@ namespace HandsomeJack.Army
             explosion = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/OmniEffect/OmniExplosionVFX");
         }
 
+        private static readonly System.Collections.Generic.Dictionary<string, GameObject> loadedPrefabs = new System.Collections.Generic.Dictionary<string, GameObject>();
+
+        /// <summary>A game prefab by its legacy path, loaded once and kept (each load otherwise goes back to Addressables).</summary>
+        public static GameObject Cached(string path)
+        {
+            if (loadedPrefabs.TryGetValue(path, out var go)) return go;
+            go = LegacyResourcesAPI.Load<GameObject>(path);
+            loadedPrefabs[path] = go;
+            return go;
+        }
+
         public static void Spawn(GameObject prefab, Vector3 position, float scale)
         {
             if (!prefab) return;

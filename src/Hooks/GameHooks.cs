@@ -120,7 +120,7 @@ namespace HandsomeJack.Hooks
             // R&D Napalm Core: burning ground where it went off.
             if (HJResearch.Has(jack, Node.ExpNapalm))
             {
-                var fire = LegacyResourcesAPI.Load<GameObject>("Prefabs/Projectiles/MolotovProjectileDotZone");
+                var fire = HandsomeJack.Army.HJEffects.Cached("Prefabs/Projectiles/MolotovProjectileDotZone");
                 var owner = jack ? jack.GetBodyObject() : null;
                 if (fire && Physics.Raycast(at + Vector3.up, Vector3.down, out var ground, 10f, LayerIndex.world.mask, QueryTriggerInteraction.Ignore))
                     ProjectileManager.instance.FireProjectile(fire, ground.point, Quaternion.identity, owner ? owner : victim.gameObject, damage * 0.25f, 0f, false);

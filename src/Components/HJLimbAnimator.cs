@@ -84,7 +84,7 @@ namespace HandsomeJack.Components
         private void BlowOff(Transform limb)
         {
             float size = Mathf.Max(0.5f, limb.lossyScale.x);
-            var pop = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/OmniEffect/OmniExplosionVFXQuick");
+            var pop = HandsomeJack.Army.HJEffects.Cached("Prefabs/Effects/OmniEffect/OmniExplosionVFXQuick");
             if (pop) EffectManager.SpawnEffect(pop, new EffectData { origin = limb.position, scale = 1.2f * size }, false);
             var spark = EntityStates.Commando.CommandoWeapon.FirePistol2.hitEffectPrefab;
             if (spark) for (int i = 0; i < 4; i++) EffectManager.SpawnEffect(spark, new EffectData { origin = limb.position + Random.insideUnitSphere * 0.2f * size, scale = size, rotation = Random.rotation }, false);

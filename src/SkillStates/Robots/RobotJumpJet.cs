@@ -62,7 +62,7 @@ namespace HandsomeJack.SkillStates.Robots
                 Play("LeapEnd");
                 HJSounds.Play("Mon_Loader_Land", transform.position, 1f);
                 HJSounds.Play("Mon_Loader_Jumpjets_Off", transform, 0.8f);
-                var dust = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/ImpactEffects/CharacterLandImpact");
+                var dust = HandsomeJack.Army.HJEffects.Cached("Prefabs/Effects/ImpactEffects/CharacterLandImpact");
                 if (dust && characterBody) EffectManager.SpawnEffect(dust, new EffectData { origin = characterBody.footPosition, scale = characterBody.radius * 2f }, false);
             }
             if (isAuthority && ((landed && fixedAge >= landAt + 0.45f) || fixedAge >= Crouch + MaxAir)) outer.SetNextStateToMain();

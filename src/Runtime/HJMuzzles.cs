@@ -23,7 +23,7 @@ namespace HandsomeJack.Runtime
             if (!model) return System.Array.Empty<Transform>();
             var m = model.GetComponent<HJMuzzles>();
             if (!m) m = model.gameObject.AddComponent<HJMuzzles>();
-            if (!m.cache.TryGetValue(kind, out var list) || list.Any(t => !t))
+            if (!m.cache.TryGetValue(kind, out var list) || AnyGone(list))
             {
                 string prefix = "HJMuzzle_" + kind + "_";
                 list = model.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith(prefix))
@@ -31,6 +31,12 @@ namespace HandsomeJack.Runtime
                 m.cache[kind] = list;
             }
             return list;
+        }
+
+        private static bool AnyGone(Transform[] list)
+        {
+            for (int i = 0; i < list.Length; i++) if (!list[i]) return true;
+            return false;
         }
 
         /// <summary>The i-th muzzle of a kind (wrapping), or the fallback point if the model has none.</summary>

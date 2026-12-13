@@ -342,19 +342,31 @@ namespace HandsomeJack.Army
 
         /// <summary>Server, every second: an army over its cap (the cap went down, or builds arrived together) loses its
         /// least powerful robot, the oldest of those first, until it fits.</summary>
+        private static readonly List<JackArmy> capArmies = new List<JackArmy>();
+
         public static void CapWatch()
         {
             if (!NetworkServer.active || (capCheck -= Time.fixedDeltaTime) > 0f) return;
             capCheck = 1f;
-            foreach (var army in armies.Values.ToList())
+            capArmies.Clear();
+            capArmies.AddRange(armies.Values);
+            foreach (var army in capArmies)
             {
                 if (army == null || !army.owner) continue;
                 army.Cleanup();
-                int over = army.robots.Count(r => r.countsTowardCap && r.Alive) - army.Cap;
+                int over = -army.Cap;
+                foreach (var r in army.robots) if (r != null && r.countsTowardCap && r.Alive) over++;
                 for (; over > 0; over--)
                 {
-                    var victim = army.robots.Where(r => r != null && r.countsTowardCap && r.Alive)
-                        .Select((r, i) => (r, i)).OrderBy(x => Worth(x.r.type)).ThenBy(x => x.i).Select(x => x.r).FirstOrDefault();
+                    // the least powerful, and of those the oldest (first in the list)
+                    RobotEntry victim = null;
+                    int worst = int.MaxValue;
+                    foreach (var r in army.robots)
+                    {
+                        if (r == null || !r.countsTowardCap || !r.Alive) continue;
+                        int w = Worth(r.type);
+                        if (w < worst) { worst = w; victim = r; }
+                    }
                     if (victim == null) break;
                     Scrap(army, victim);
                 }
@@ -367,7 +379,7 @@ namespace HandsomeJack.Army
             var body = r.Body;
             if (body)
             {
-                var pop = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/OmniEffect/OmniExplosionVFXQuick");
+                var pop = HandsomeJack.Army.HJEffects.Cached("Prefabs/Effects/OmniEffect/OmniExplosionVFXQuick");
                 if (pop) EffectManager.SpawnEffect(pop, new EffectData { origin = body.corePosition, scale = body.radius * 2f }, true);
             }
             if (r.master) r.master.TrueKill();
@@ -382,7 +394,7 @@ namespace HandsomeJack.Army
             var body = oldest.Body;
             if (body)
             {
-                var pop = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/OmniEffect/OmniExplosionVFXQuick");
+                var pop = HandsomeJack.Army.HJEffects.Cached("Prefabs/Effects/OmniEffect/OmniExplosionVFXQuick");
                 if (pop) EffectManager.SpawnEffect(pop, new EffectData { origin = body.corePosition, scale = body.radius * 2f }, true);
             }
             if (oldest.master) oldest.master.TrueKill();

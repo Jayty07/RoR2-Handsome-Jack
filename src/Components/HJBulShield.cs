@@ -64,7 +64,7 @@ namespace HandsomeJack.Components
             body.AddBuff(JackBuffs.BulShieldBroken);
             brokenAt = Time.time;
             HJSounds.Play("Mon_Loader_Damage_Critical", body.corePosition, 1f);
-            var fx = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/ImpactEffects/ExplosionVFX");
+            var fx = HandsomeJack.Army.HJEffects.Cached("Prefabs/Effects/ImpactEffects/ExplosionVFX");
             if (fx) EffectManager.SpawnEffect(fx, new EffectData { origin = body.corePosition + body.transform.right * -0.6f, scale = 1.5f }, true);
         }
 

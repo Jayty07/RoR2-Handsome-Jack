@@ -31,6 +31,9 @@ namespace HandsomeJack.Components
     /// </summary>
     public class HJSurveyorController : MonoBehaviour
     {
+        private float losTimer;
+        private bool losClear;
+        private CharacterBody losFriend;
         public const string ManeuverDriverName = "Maneuver";
         public const float Sight = 40f, BeamRange = 16f;
 
@@ -125,7 +128,14 @@ namespace HandsomeJack.Components
             }
             Steer(friend.corePosition + offset);
             bool overseer = HJResearch.Has(body, Node.SurveyorOverseer);   // R&D Overseer: 50% more reach, twice as often
-            bool inReach = Near(friend, BeamRange * (overseer ? 1.5f : 1f)) && !Physics.Linecast(body.corePosition, friend.corePosition, LayerIndex.world.mask, QueryTriggerInteraction.Ignore);
+            // line of sight is re-checked five times a second, not every physics tick
+            if ((losTimer -= dt) <= 0f || losFriend != friend)
+            {
+                losTimer = 0.2f;
+                losFriend = friend;
+                losClear = !Physics.Linecast(body.corePosition, friend.corePosition, LayerIndex.world.mask, QueryTriggerInteraction.Ignore);
+            }
+            bool inReach = Near(friend, BeamRange * (overseer ? 1.5f : 1f)) && losClear;
             if (!inReach) { StopBeam(); return; }
             if (!beaming) { beaming = true; if (Random.value < 0.35f) Runtime.HJSounds.Play("Mon_Probe_Vox_Repair", transform, 0.8f); }
             if ((beam -= dt) <= 0f)

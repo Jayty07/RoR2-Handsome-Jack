@@ -243,7 +243,7 @@ namespace HandsomeJack.Army
             glow = gameObject.AddComponent<Light>();
             glow.type = LightType.Point; glow.range = radius * 5f; glow.intensity = 10f; glow.color = new Color(1f, 0.65f, 0.3f);
 
-            var omni = LegacyResourcesAPI.Load<GameObject>("Prefabs/Effects/OmniEffect/OmniExplosionVFX");
+            var omni = HandsomeJack.Army.HJEffects.Cached("Prefabs/Effects/OmniEffect/OmniExplosionVFX");
             if (omni) Instantiate(omni, transform.position, Quaternion.identity).transform.localScale = Vector3.one * radius;
             HJSounds.Play("Mon_EXP_Loader_Suicide_Explode", transform.position, 1f);
             HJSounds.Play("Mon_Loader_Explosion", transform.position, 0.6f);

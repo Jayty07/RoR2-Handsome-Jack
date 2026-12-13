@@ -57,7 +57,7 @@ namespace HandsomeJack.Research
             go.transform.SetParent(transform, false);
             go.transform.localScale = Vector3.one * 0.55f;
             var r = go.GetComponent<Renderer>();
-            r.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = RDArt.Tex("chip") };
+            r.sharedMaterial = ChipMaterial;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             sprite = go.transform;
 
@@ -69,6 +69,16 @@ namespace HandsomeJack.Research
             glow.range = 2.5f;
             glow.intensity = 2f;
             glow.shadows = LightShadows.None;
+        }
+
+        private static Material chipMaterial;
+        private static Material ChipMaterial
+        {
+            get
+            {
+                if (!chipMaterial) chipMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = RDArt.Tex("chip") };
+                return chipMaterial;
+            }
         }
 
         private void Update()
