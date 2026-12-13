@@ -29,15 +29,15 @@ namespace HandsomeJack.Components
 
         // R&D: Wide Field (radius), Capacitors (soak), Arc Chain (bounces), Linked Network (healing inside).
         // Looked up twice a second, not on every use (the bubble asks for its radius many times a tick).
-        private float radius = BaseRadius, soak = SoakFraction, nextResearch;
+        private float radius = BaseRadius, soakFraction = SoakFraction, nextResearch;
         private float Radius { get { RefreshResearch(); return radius; } }
-        private float Soak { get { RefreshResearch(); return soak; } }
+        private float Soak { get { RefreshResearch(); return soakFraction; } }
         private void RefreshResearch()
         {
             if (Time.time < nextResearch) return;
             nextResearch = Time.time + 0.5f;
             radius = HJResearch.Has(body, Node.IonWide) ? 7f : BaseRadius;
-            soak = HJResearch.Has(body, Node.IonCapacitors) ? 0.9f : SoakFraction;
+            soakFraction = HJResearch.Has(body, Node.IonCapacitors) ? 0.9f : SoakFraction;
         }
         private static readonly Collider[] overlap = new Collider[64];
         private float healTimer;
