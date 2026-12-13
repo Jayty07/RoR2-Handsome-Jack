@@ -26,7 +26,7 @@ namespace HandsomeJack.SkillStates.Jack
             interval = Tuning.ExecutiveOrderInterval / attackSpeedStat;
             isJack = characterBody && characterBody.GetComponent<JackArmyController>();
             characterBody.SetAimTimer(2f);
-            PlayGesture("ExecutiveOrder", "ExecutiveOrder.playbackRate", Mathf.Max(duration, 0.9f), fallbackState: "FirePistol, Right");   // BL2 Taunt_Var1 point
+            HoldAim(duration + 0.45f);   // arm locked out on the aim point; it lowers a moment after the last burst
             Fire();
         }
 
@@ -37,6 +37,7 @@ namespace HandsomeJack.SkillStates.Jack
             StartAimMode(ray, 2f, false);
             const string muzzle = "MuzzleRight"; // Jack fires one-handed; the clip has a recoil kick per shot
             Util.PlaySound("Play_commando_M1", gameObject);
+            Recoil(9f);
             if (FirePistol2.muzzleEffectPrefab) EffectManager.SimpleMuzzleFlash(FirePistol2.muzzleEffectPrefab, gameObject, muzzle, false);
 
             if (!isAuthority) return;

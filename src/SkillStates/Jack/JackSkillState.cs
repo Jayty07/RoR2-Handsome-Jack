@@ -12,6 +12,34 @@ namespace HandsomeJack.SkillStates.Jack
     {
         public const string GestureLayer = "Gesture, Override";
 
+        private Runtime.HJAnimPlayer animPlayer;
+        private bool animPlayerSearched;
+
+        protected Runtime.HJAnimPlayer AnimPlayer
+        {
+            get
+            {
+                if (!animPlayerSearched) { animPlayerSearched = true; animPlayer = Runtime.HJAnimPlayer.Find(gameObject); }
+                return animPlayer;
+            }
+        }
+
+        /// <summary>Raise the pistol onto the aim point (or keep it there) for at least this long.</summary>
+        protected void HoldAim(float seconds, string fallbackState = "FirePistol, Right")
+        {
+            var player = AnimPlayer;
+            if (player && player.Ready && player.CanAim) { player.HoldAim(seconds); return; }
+            if (player && player.Ready) return;
+            if (fallbackState != null) PlayGesture("Shoot", fallbackState: fallbackState);
+        }
+
+        /// <summary>Kick the pistol up for a shot.</summary>
+        protected void Recoil(float degrees)
+        {
+            var player = AnimPlayer;
+            if (player) player.Kick(degrees);
+        }
+
         protected void PlayGesture(string state, string rateParam = null, float duration = 0f,
             string fallbackLayer = "Gesture, Additive", string fallbackState = "ThrowGrenade")
         {

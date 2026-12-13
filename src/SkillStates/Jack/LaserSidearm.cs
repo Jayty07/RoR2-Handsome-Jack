@@ -22,7 +22,7 @@ namespace HandsomeJack.SkillStates.Jack
         {
             base.OnEnter();
             characterBody.SetAimTimer(2f);
-            PlayGesture("LaserStart", fallbackState: "FirePistol, Right");
+            HoldAim(0.3f);   // the same locked-out arm as his pistol shots
             Util.PlaySound("Play_engi_R_walkingTurret_laser_start", gameObject);
         }
 
@@ -31,6 +31,7 @@ namespace HandsomeJack.SkillStates.Jack
             base.FixedUpdate();
             var ray = GetAimRay();
             StartAimMode(ray, 2f, false);
+            HoldAim(0.3f);   // stays up while the beam fires, lowers 0.3 s after release
 
             if (isAuthority)
             {
@@ -86,7 +87,6 @@ namespace HandsomeJack.SkillStates.Jack
         public override void OnExit()
         {
             Util.PlaySound("Play_engi_R_walkingTurret_laser_end", gameObject);
-            PlayGesture("LaserEnd", fallbackState: null);
             base.OnExit();
         }
 

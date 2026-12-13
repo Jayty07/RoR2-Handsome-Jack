@@ -49,6 +49,7 @@ namespace HandsomeJack.Runtime
         private float combatTimer;
         private HJClip aimPitch, aimYaw;
         private float pitchCycle = 0.5f, yawCycle = 0.5f;
+        private HJClip shootClip;
 
         private static readonly Dictionary<string, string> Chain = new Dictionary<string, string>
         {
@@ -88,6 +89,7 @@ namespace HandsomeJack.Runtime
             }
             lib.clips.TryGetValue("AimPitch", out aimPitch);
             lib.clips.TryGetValue("AimYaw", out aimYaw);
+            lib.clips.TryGetValue("Shoot", out shootClip);
         }
 
         private void Start()
@@ -152,6 +154,25 @@ namespace HandsomeJack.Runtime
 
         public void MarkCombat(float seconds = 4f) => combatTimer = Mathf.Max(combatTimer, seconds);
 
+        // ---- Jack's pistol: the arm locked out on the aim point, his body turning left as he strafes, recoil ----
+        private float aimHoldUntil, recoil, bodyTurn, strafeTurnWant;
+        private const float StrafeTurnMax = 60f, StrafeTurnSpeed = 300f, RecoilDecay = 16f, RecoilMax = 24f;
+
+        public bool CanAim => shootClip != null;
+
+        /// <summary>Raise the pistol (or keep it up) for at least this long. Called by every shot and every laser tick.</summary>
+        public void HoldAim(float seconds)
+        {
+            if (shootClip == null) return;
+            if (gesture.clip != shootClip || gesture.target <= 0f) PlayGesture("Shoot", 0f, 0.07f);
+            aimHoldUntil = Mathf.Max(aimHoldUntil, Time.time + seconds);
+        }
+
+        /// <summary>A shot's kick: the gun flips up this many degrees and settles.</summary>
+        public void Kick(float degrees) => recoil = Mathf.Min(recoil + degrees, RecoilMax);
+
+        private float AimWeight => shootClip != null && gesture.clip == shootClip && !dead ? gesture.weight : 0f;
+
         // ---- digistruct: the robot builds up from nothing over the arrival ----
         private Vector3 baseScale;
         private float materializeTime, materializeDuration;
@@ -191,6 +212,7 @@ namespace HandsomeJack.Runtime
             for (int i = 0; i < bones.Length; i++) { curRot[i] = restRot[i]; curPos[i] = restPos[i]; }
             ApplyLocomotion(dt);
             ApplyLayer(action, dt, false);
+            if (shootClip != null && gesture.clip == shootClip && gesture.target > 0f && Time.time > aimHoldUntil) StopGesture(0.2f);
             ApplyLayer(gesture, dt, true);
             if (!dead && aimPitch != null) ApplyAim(dt);
             UpdateMaterialize(dt);
@@ -202,6 +224,81 @@ namespace HandsomeJack.Runtime
                 bones[i].localPosition = curPos[i];
             }
             if (!isJack && !dead) ApplySiegeTwist(dt);
+            if (isJack && shootClip != null) ApplyShootPose(dt);
+        }
+
+        private bool armSearched;
+        private Transform rootBone, upperArm, handBone, weaponBone, neckBone, headBone;
+
+        private bool ArmBones()
+        {
+            if (!armSearched)
+            {
+                armSearched = true;
+                foreach (var b in bones)
+                {
+                    if (!b) continue;
+                    switch (b.name)
+                    {
+                        case "Root": rootBone = b; break;
+                        case "R_Upperarm": upperArm = b; break;
+                        case "R_Hand": handBone = b; break;
+                        case "R_Weapon_Bone": weaponBone = b; break;
+                        case "Neck": neckBone = b; break;
+                        case "Head": headBone = b; break;
+                    }
+                }
+            }
+            return rootBone && upperArm && handBone && weaponBone;
+        }
+
+        /// <summary>
+        /// While he shoots, the pistol points at what he's shooting at: the upper arm turns so the barrel lines up with
+        /// the aim point and the gun stays upright. Strafing, his body turns left (right shoulder to the target) while
+        /// the arm and his head stay on it. Each shot kicks the gun up at the shoulder and wrist.
+        /// </summary>
+        private void ApplyShootPose(float dt)
+        {
+            float w = AimWeight;
+            bodyTurn = Mathf.MoveTowards(bodyTurn, w > 0.01f ? strafeTurnWant : 0f, StrafeTurnSpeed * dt);
+            recoil *= Mathf.Exp(-RecoilDecay * dt);
+            if (!ArmBones()) return;
+            if (bodyTurn > 0.01f)
+            {
+                rootBone.rotation = Quaternion.AngleAxis(-bodyTurn, Vector3.up) * rootBone.rotation;
+                if (neckBone) neckBone.rotation = Quaternion.AngleAxis(bodyTurn * 0.3f, Vector3.up) * neckBone.rotation;
+                if (headBone) headBone.rotation = Quaternion.AngleAxis(bodyTurn * 0.45f, Vector3.up) * headBone.rotation;
+            }
+            if (w <= 0.001f || !input) return;
+            var target = AimPoint();
+            for (int pass = 0; pass < 2; pass++)   // turning the arm moves the gun a little: settle it in two steps
+            {
+                var dir = target - weaponBone.position;
+                if (dir.sqrMagnitude < 1e-4f) break;
+                // The barrel runs along the weapon bone's +Z, the top of the slide is +Y.
+                var delta = Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Inverse(weaponBone.rotation);
+                upperArm.rotation = Quaternion.Slerp(Quaternion.identity, delta, w) * upperArm.rotation;
+            }
+            if (recoil > 0.05f)
+            {
+                var f = weaponBone.forward;
+                var kick = Quaternion.FromToRotation(f, Vector3.RotateTowards(f, Vector3.up, recoil * Mathf.Deg2Rad, 0f));
+                upperArm.rotation = Quaternion.Slerp(Quaternion.identity, kick, 0.35f * w) * upperArm.rotation;
+                handBone.rotation = Quaternion.Slerp(Quaternion.identity, kick, 0.65f * w) * handBone.rotation;
+            }
+        }
+
+        /// <summary>Where his shots are going: along the aim ray, past his own body.</summary>
+        private Vector3 AimPoint()
+        {
+            var ray = input.GetAimRay();
+            var dir = ray.direction.normalized;
+            float along = Mathf.Max(0f, Vector3.Dot(transform.position - ray.origin, dir)) + 1f;
+            var start = ray.origin + dir * along;
+            float dist = 300f;
+            if (Physics.Raycast(start, dir, out var hit, dist, LayerIndex.CommonMasks.bullet, QueryTriggerInteraction.Ignore))
+                dist = Mathf.Max(3f, hit.distance);
+            return start + dir * dist;
         }
 
         // ---- siege mode: the legs stay planted where it dug in, the upper body swivels on the hips to track ----
@@ -457,11 +554,14 @@ namespace HandsomeJack.Runtime
             else
             {
                 if (!wasGrounded && v.y < -6f) PlayAction("LightImpact", 0f, 0.04f);
-                if (speed < 0.3f) Want("Idle", 1f);
+                if (speed < 0.3f) { Want("Idle", 1f); strafeTurnWant = 0f; }
                 else if (body && body.isSprinting) Want("Sprint", 1f, Mathf.Clamp(speed / (JackSprint * StrideScale()), 0.5f, JackMaxRate));
                 else
                 {
                     var local = transform.InverseTransformDirection(flat / speed);
+                    // Shooting on the move: strafing turns his body left, and the legs run relative to where it faces.
+                    strafeTurnWant = AimWeight > 0.01f ? StrafeTurnMax * Mathf.Clamp01(Mathf.Abs(local.x)) : 0f;
+                    local = Quaternion.AngleAxis(bodyTurn, Vector3.up) * local;
                     float f = Mathf.Max(0f, local.z), bk = Mathf.Max(0f, -local.z), r = Mathf.Max(0f, local.x), l = Mathf.Max(0f, -local.x);
                     float sum = f + bk + r + l;
                     // One shared rate for the blend (from the blended ground speed) so diagonal feet stay in step.

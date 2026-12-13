@@ -1,17 +1,23 @@
 # Changelog
 
 ## 0.3.1
+- **New run, sprint and shooting animations for Jack:**
+  - His run, backpedal and strafes keep Borderlands 2's leg cycles and left-arm swing, but his right arm now holds the pistol up at the ready, keeping a little of the arm pump. The sprint leans in with the gun tucked up by his shoulder.
+  - Executive Order and the laser share one new pose: his right arm locked straight out, gripping the pistol.
+  - While he shoots, the arm turns onto whatever he's shooting at (the point down the aim ray), with the gun kept upright.
+  - Strafing while shooting turns his body left (right shoulder to the target) by up to 60°. The arm and his head stay on the target, and the legs run relative to the way his body faces.
+  - Each Executive Order shot kicks the gun up at the shoulder and wrist. The arm stays up 0.45 s after a burst (0.3 s after the laser), so it holds steady between bursts.
+  - His right hand now grips the pistol (his BL2 wrist-laser fist, trigger finger half open) in all of these.
+  - These replace the wrist-laser and taunt-point gestures used before.
 - **Digi-Jack's decoy no longer plays the survivor death sound** (inherited from the Commando body it's built on). That sound is for Jack himself; the decoy de-rezzes with a low digistruct fizz.
 - **Jack's animations rebuilt from Borderlands 2's own Anim_Jack set:**
-  - Idle, runs, sprint and death are his BL2 animations.
-  - The primary is his wrist-laser attack (Attack_Wrist).
+  - Idle and death are his BL2 animations; the runs and sprint use his BL2 leg cycles.
   - Call Loader is his grenade lob (Attack_Grenade).
   - Constructor Drop is his flare call (Attack_Flare).
   - Surveyor Swarm is a beckon (Taunt_Var2).
   - Digi-Jack is his digistruct split (Attack_DualSplit).
   - Fast Travel is his ECHO-device move (Burrow_Enter).
   - Self-Destruct is Smash_Button.
-  - Executive Order is the point from Taunt_Var1.
   - In character select he plays the whole Taunt_Var1.
   - Jump, rise, fall, double jump and hard landing (which BL2's Jack never does) are composed from his own BL2 poses: the run push-off, the knockback air and recovery crouch, the split crouch and the flare's arms-up.
   - Root motion is removed so he stays on his capsule. Gesture playback times are lengthened to fit the longer BL2 moves; skill timing is unchanged.
