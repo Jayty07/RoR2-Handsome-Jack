@@ -35,7 +35,12 @@ namespace HandsomeJack.Components
         {
             get
             {
-                if (mounts != null && mounts.All(m => m)) return mounts;
+                if (mounts != null)
+                {
+                    bool ok = true;
+                    for (int i = 0; i < mounts.Length && ok; i++) ok = mounts[i];
+                    if (ok) return mounts;
+                }
                 var ml = GetComponent<ModelLocator>();
                 mounts = ml && ml.modelTransform
                     ? ml.modelTransform.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("HJTurretMount_")).OrderBy(t => t.name).ToArray()
