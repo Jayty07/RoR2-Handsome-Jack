@@ -1,6 +1,12 @@
 # Changelog
 
 ## 0.3.1
+- **Optimization pass:**
+  - Fixed a memory leak. The sound throttle added a new entry for nearly every gunshot or footstep and never removed any, so it grew all run. It now rounds positions to 25 cm and prunes old entries.
+  - One-shot sounds reuse a pool of audio sources instead of creating and destroying a GameObject per shot.
+  - Army lookups (HUD, R&D screen, Call Loader, Fast Travel, Self-Destruct) walk a registry of robots instead of every body in the scene, once per frame at most. The director scaling, Constructor build-beam lookup and debug god mode use the registry too.
+  - The HUD panel rewrites its text only when a value changes.
+  - The ION bubble checks for projectiles without allocating, and looks up its R&D upgrades twice a second instead of on every use.
 - **Data chips are shared:** any player can pick up a data chip (they fly to the nearest survivor), and every Jack in the lobby gets 1 RP for it.
 - **R&D terminals only in runs with a Jack:** a terminal spawns only while a player is alive as Handsome Jack, and only Jack can use one.
 - **Army HUD in Risk of Rain 2's style:** army count, Clearance, Call Loader and RP now sit in a panel inside the game's own HUD, above the skill bar. It uses the game's lettering and a dark translucent panel with a thin yellow top edge. Clearance shows as pips, and the picked loader's cooldown has a recharge bar. It scales and hides with the HUD.
