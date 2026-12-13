@@ -7,6 +7,12 @@
   - Army lookups (HUD, R&D screen, Call Loader, Fast Travel, Self-Destruct) walk a registry of robots instead of every body in the scene, once per frame at most. The director scaling, Constructor build-beam lookup and debug god mode use the registry too.
   - The HUD panel rewrites its text only when a value changes.
   - The ION bubble checks for projectiles without allocating, and looks up its R&D upgrades twice a second instead of on every use.
+  - Second pass:
+    - Game prefabs used during play (siege tracers, landing dust, explosion pops, napalm, shield break) are loaded once and kept.
+    - Muzzle and turret-mount lookups no longer allocate per shot.
+    - All data chips share one material.
+    - The once-a-second cap check no longer builds lists.
+    - Surveyors re-check line of sight to whoever they're repairing five times a second, not every physics tick.
 - **Data chips are shared:** any player can pick up a data chip (they fly to the nearest survivor), and every Jack in the lobby gets 1 RP for it.
 - **R&D terminals only in runs with a Jack:** a terminal spawns only while a player is alive as Handsome Jack, and only Jack can use one.
 - **Army HUD in Risk of Rain 2's style:** army count, Clearance, Call Loader and RP now sit in a panel inside the game's own HUD, above the skill bar. It uses the game's lettering and a dark translucent panel with a thin yellow top edge. Clearance shows as pips, and the picked loader's cooldown has a recharge bar. It scales and hides with the HUD.
