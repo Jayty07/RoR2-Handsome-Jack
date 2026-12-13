@@ -146,9 +146,9 @@ namespace HandsomeJack.Research
                 preview = new[] { RobotType.SuperBadassLoader },
                 nodes = new[]
                 {
-                    N(Node.HeavyBadass, "Badass Authorization", "The Badass Loader joins Call Loader (45 s cooldown).", "", "keycard"),
+                    N(Node.HeavyBadass, "Badass Authorization", "The Badass Loader joins Call Loader (45 s cooldown), lands beside each Constructor, and joins a Badass Constructor's builds.", "", "keycard"),
                     N(Node.HeavyPlating, "Heavy Plating", "Badass and Super Badass Loaders +25% health.", "", "plating"),
-                    N(Node.HeavySuperBadass, "Super Badass Authorization", "The Super Badass Loader joins Call Loader (75 s). Needs Clearance 5.", "", "keycard2", 5),
+                    N(Node.HeavySuperBadass, "Super Badass Authorization", "The Super Badass Loader joins Call Loader (75 s) and lands beside each Constructor in place of the Badass. Needs Clearance 5.", "", "keycard2", 5),
                     N(Node.HeavyBackPod, "Back Pod Mk II", "Back pod volleys 3 → 5.", "LoaderBackPod", "rocket"),
                     N(Node.HeavySaturn, "Project Saturn", "Call Saturn once per stage.", "GD_LoaderUltimateBadass", "planet"),
                 }
