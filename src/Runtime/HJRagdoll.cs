@@ -47,6 +47,7 @@ namespace HandsomeJack.Runtime
         private class Shape { public Vector3 center, size; public bool box; public int axis; }
         private static readonly Dictionary<string, Dictionary<string, Shape>> fitted = new Dictionary<string, Dictionary<string, Shape>>();
 
+        private static readonly HashSet<string> warned = new HashSet<string>();
         private HJAnimPlayer player;
         private readonly Dictionary<string, Transform> bodyBones = new Dictionary<string, Transform>();
         private readonly Dictionary<Transform, Vector3> lastPos = new Dictionary<Transform, Vector3>();
@@ -65,6 +66,7 @@ namespace HandsomeJack.Runtime
             r.legsOnly = legsOnly;
             r.push = push;
             r.startAt = Time.time + Mathf.Max(0f, delay);
+            r.KeepAsCorpse();   // from the moment it dies, so nothing removes the model before it falls
             return r;
         }
 
@@ -104,7 +106,12 @@ namespace HandsomeJack.Runtime
                 return;
             }
             var shapes = Fit();
-            if (shapes == null) return;
+            if (shapes == null)
+            {
+                if (warned.Add(player ? player.modelKey : name))
+                    HandsomeJackPlugin.Log.LogWarning($"{name}: no ragdoll (couldn't fit collision shapes to the mesh); it keeps its death pose.");
+                return;
+            }
             if (player) player.Ragdolled = true;   // stop animating the bones: physics has them now
             KeepAsCorpse();
 

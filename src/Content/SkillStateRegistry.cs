@@ -14,6 +14,7 @@ namespace HandsomeJack.Content
             ContentAddition.AddEntityState<LaserSidearm>(out _);
             ContentAddition.AddEntityState<CallLoaderAim>(out _);
             ContentAddition.AddEntityState<CallLoaderFire>(out _);
+            ContentAddition.AddEntityState<HandsomeJack.SkillStates.Robots.RobotDeath>(out _);
             ContentAddition.AddEntityState<HandsomeJack.Research.ResearchPurchase>(out _);
             ContentAddition.AddEntityState<SurveyorSwarm>(out _);
             ContentAddition.AddEntityState<DigiJack>(out _);

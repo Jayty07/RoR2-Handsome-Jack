@@ -195,6 +195,9 @@ namespace HandsomeJack.Content
         {
             var body = Prefabs.Clone(GolemBody, "HJ" + name + "Body");
             SetupBody(body, type, name, hp, dmg, speed, armor, shield, limbs, stationary: false);
+            // Our own death state: the Golem's removes the model, which left nothing to ragdoll.
+            var death = body.GetComponent<CharacterDeathBehavior>();
+            if (death) death.deathState = new EntityStates.SerializableEntityStateType(typeof(SkillStates.Robots.RobotDeath));
             var hb = HurtBox(name, 2.6f * scale, 0.6f * scale);
             if (!ModelSwap.TrySwap(body, "mdlHJ" + name, hb.h, hb.r, LoaderBones, requireAnimator: true))
             {
