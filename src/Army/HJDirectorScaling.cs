@@ -31,12 +31,16 @@ namespace HandsomeJack.Army
 
             pool.Clear();
             int loaders = 0;
-            foreach (var body in CharacterBody.readOnlyInstancesList)
+            foreach (var pc in PlayerCharacterMasterController.instances)
             {
-                if (!body || !body.healthComponent || !body.healthComponent.alive) continue;
-                if (body.isPlayerControlled) { pool.Add((body.gameObject, 1f)); continue; }
-                var robot = body.GetComponent<HJRobot>();
-                if (robot && robot.type.IsLoader() && body.teamComponent && body.teamComponent.teamIndex == TeamIndex.Player)
+                var body = pc && pc.master ? pc.master.GetBody() : null;
+                if (body && body.healthComponent && body.healthComponent.alive) pool.Add((body.gameObject, 1f));
+            }
+            foreach (var robot in HJRobot.Instances)
+            {
+                var body = robot ? robot.body : null;
+                if (!body || !body.healthComponent || !body.healthComponent.alive || !robot.type.IsLoader()) continue;
+                if (body.teamComponent && body.teamComponent.teamIndex == TeamIndex.Player)
                 {
                     pool.Add((body.gameObject, weight));
                     loaders++;

@@ -218,11 +218,10 @@ namespace HandsomeJack.Runtime
         public static HJConstructorFx Nearest(Vector3 point, float range)
         {
             HJConstructorFx best = null; float bestD = range * range;
-            foreach (var cb in CharacterBody.readOnlyInstancesList)
+            foreach (var r in Components.HJRobot.Instances)
             {
-                if (!cb) continue;
-                var r = cb.GetComponent<Components.HJRobot>();
-                if (!r || !r.type.IsConstructor()) continue;
+                var cb = r ? r.body : null;
+                if (!cb || !r.type.IsConstructor()) continue;
                 float d = (cb.corePosition - point).sqrMagnitude;
                 if (d < bestD) { var fx = cb.GetComponent<HJConstructorFx>(); if (fx) { best = fx; bestD = d; } }
             }

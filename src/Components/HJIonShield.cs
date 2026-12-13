@@ -28,8 +28,18 @@ namespace HandsomeJack.Components
         public const float BaseRadius = 5.5f, ZapInterval = 0.3f, ZapCoefficient = 0.5f, SoakFraction = 0.6f;
 
         // R&D: Wide Field (radius), Capacitors (soak), Arc Chain (bounces), Linked Network (healing inside).
-        private float Radius => HJResearch.Has(body, Node.IonWide) ? 7f : BaseRadius;
-        private float Soak => HJResearch.Has(body, Node.IonCapacitors) ? 0.9f : SoakFraction;
+        // Looked up twice a second, not on every use (the bubble asks for its radius many times a tick).
+        private float radius = BaseRadius, soak = SoakFraction, nextResearch;
+        private float Radius { get { RefreshResearch(); return radius; } }
+        private float Soak { get { RefreshResearch(); return soak; } }
+        private void RefreshResearch()
+        {
+            if (Time.time < nextResearch) return;
+            nextResearch = Time.time + 0.5f;
+            radius = HJResearch.Has(body, Node.IonWide) ? 7f : BaseRadius;
+            soak = HJResearch.Has(body, Node.IonCapacitors) ? 0.9f : SoakFraction;
+        }
+        private static readonly Collider[] overlap = new Collider[64];
         private float healTimer;
         public static readonly List<HJIonShield> Active = new List<HJIonShield>();
 
@@ -206,9 +216,10 @@ namespace HandsomeJack.Components
         /// <summary>Enemy projectiles reaching the bubble from outside stop on it. Ones fired from inside fly out.</summary>
         private void StopProjectiles()
         {
-            var hits = Physics.OverlapSphere(Center, Radius + 1f, LayerIndex.projectile.mask, QueryTriggerInteraction.Collide);
-            foreach (var c in hits)
+            int n = Physics.OverlapSphereNonAlloc(Center, Radius + 1f, overlap, LayerIndex.projectile.mask, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
             {
+                var c = overlap[i];
                 var pc = c ? c.GetComponentInParent<ProjectileController>() : null;
                 if (!pc) continue;
                 int id = pc.gameObject.GetInstanceID();

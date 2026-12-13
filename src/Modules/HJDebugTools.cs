@@ -233,8 +233,8 @@ namespace HandsomeJack.Modules
 
         private static void KeepRobotsInvincible()
         {
-            foreach (var b in CharacterBody.readOnlyInstancesList)
-                if (b && b.healthComponent && b.GetComponent<HJRobot>()) b.healthComponent.godMode = true;
+            foreach (var r in HJRobot.Instances)
+                if (r && r.body && r.body.healthComponent) r.body.healthComponent.godMode = true;
         }
 
         private void OnDisable()

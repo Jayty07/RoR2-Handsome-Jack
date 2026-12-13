@@ -16,7 +16,11 @@ namespace HandsomeJack.Runtime
     {
         public const string Folder = "sounds";
         private static readonly Dictionary<string, List<AudioClip>> events = new Dictionary<string, List<AudioClip>>(StringComparer.OrdinalIgnoreCase);
-        private static readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
+        // The same event at the same spot within a frame or two plays once. Keyed on the event and the spot rounded to
+        // 25 cm (no strings built per sound), and pruned, so it doesn't grow over a run.
+        private static readonly Dictionary<(string ev, Vector3Int cell), float> lastPlayed = new Dictionary<(string, Vector3Int), float>();
+        private static readonly List<(string, Vector3Int)> stale = new List<(string, Vector3Int)>();
+        private static float nextPrune;
         private static GameObject listenerHost;
         public static bool Loaded { get; private set; }
         public static int ClipCount { get; private set; }
@@ -140,12 +144,57 @@ namespace HandsomeJack.Runtime
             return src;
         }
 
-        private static bool Throttled(string ev, float gap)
+        private static bool Throttled(string ev, Vector3 at, float gap)
         {
             float now = Time.unscaledTime;
-            if (lastPlayed.TryGetValue(ev, out var t) && now - t < gap) return true;
-            lastPlayed[ev] = now;
+            var key = (ev, new Vector3Int(Mathf.RoundToInt(at.x * 4f), Mathf.RoundToInt(at.y * 4f), Mathf.RoundToInt(at.z * 4f)));
+            if (now >= nextPrune)
+            {
+                nextPrune = now + 5f;
+                stale.Clear();
+                foreach (var kv in lastPlayed) if (now - kv.Value > 1f) stale.Add(kv.Key);
+                foreach (var k in stale) lastPlayed.Remove(k);
+            }
+            if (lastPlayed.TryGetValue(key, out var t) && now - t < gap) return true;
+            lastPlayed[key] = now;
             return false;
+        }
+
+        // ---- one-shot pool: reuse AudioSources instead of making and destroying a GameObject per gunshot/footstep ----
+        private class Voice { public AudioSource src; public float freeAt; }
+        private static readonly List<Voice> voices = new List<Voice>();
+        private static Transform poolRoot;
+
+        private static AudioSource Acquire(AudioClip clip, float volume, float pitch, Transform follow)
+        {
+            float now = Time.unscaledTime;
+            Voice v = null;
+            for (int i = voices.Count - 1; i >= 0; i--)
+            {
+                var x = voices[i];
+                if (!x.src) { voices.RemoveAt(i); continue; }   // it was following something that got destroyed
+                if (v == null && x.freeAt <= now && !x.src.isPlaying) v = x;
+            }
+            if (!poolRoot)
+            {
+                poolRoot = new GameObject("HJSoundPool").transform;
+                UnityEngine.Object.DontDestroyOnLoad(poolRoot.gameObject);
+            }
+            if (v == null)
+            {
+                v = new Voice { src = MakeSource(clip, volume, false) };
+                voices.Add(v);
+            }
+            var src = v.src;
+            var parent = follow ? follow : poolRoot;
+            if (src.transform.parent != parent) src.transform.SetParent(parent, false);
+            src.transform.localPosition = Vector3.zero;
+            src.clip = clip;
+            src.volume = Mathf.Clamp01(volume * Volume());
+            src.pitch = pitch;
+            src.loop = false;
+            v.freeAt = now + clip.length / Mathf.Max(0.05f, pitch) + 0.1f;
+            return src;
         }
 
         /// <summary>The loaders' voice lines (Mon_Loader_Vox_*) are spoken 1.25x faster, except Saturn's.</summary>
@@ -166,14 +215,12 @@ namespace HandsomeJack.Runtime
         {
             var clip = Pick(ev);
             if (!clip) return false;
-            if (Throttled(ev + position.GetHashCode(), 0.02f)) return true;
+            if (Throttled(ev, position, 0.02f)) return true;
             EnsureListener();
             if (!Budget(ev, position, clip.length)) return true;   // handled: too far or too many already
-            var src = MakeSource(clip, volume, false);
+            var src = Acquire(clip, volume, pitch > 0f ? pitch : VoicePitch(ev, null), null);
             src.transform.position = position;
-            src.pitch = pitch > 0f ? pitch : VoicePitch(ev, null);
             src.Play();
-            UnityEngine.Object.Destroy(src.gameObject, clip.length / src.pitch + 0.1f);
             return true;
         }
 
@@ -185,11 +232,8 @@ namespace HandsomeJack.Runtime
             if (!clip) return false;
             EnsureListener();
             if (!Budget(ev, follow.position, clip.length)) return true;
-            var src = MakeSource(clip, volume, false);
-            src.transform.SetParent(follow, false);
-            src.pitch = VoicePitch(ev, follow);
+            var src = Acquire(clip, volume, VoicePitch(ev, follow), follow);
             src.Play();
-            UnityEngine.Object.Destroy(src.gameObject, clip.length / src.pitch + 0.1f);
             return true;
         }
 

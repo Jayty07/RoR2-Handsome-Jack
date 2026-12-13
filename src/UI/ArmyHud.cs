@@ -31,6 +31,11 @@ namespace HandsomeJack.UI
         private HGTextMeshProUGUI armyValue, loopText, callName, callTime, rpValue, keyHint;
         private Image[] pips;
         private RectTransform callBar;
+        private Image callBarImage;
+        // what's on screen now: text is only rewritten (and re-meshed) when one of these changes
+        private int shownCount = -1, shownCap = -1, shownClearance = -1, shownLoop = -1, shownRP = -1, shownSecs = -2;
+        private RosterEntry shownPick = (RosterEntry)255;
+        private KeyCode shownKey = KeyCode.None;
 
         private static readonly Color Label = new Color(0.62f, 0.66f, 0.7f);          // RoR2's muted label grey
         private static readonly Color Value = new Color(0.95f, 0.95f, 0.95f);
@@ -76,23 +81,39 @@ namespace HandsomeJack.UI
 
             var master = body.master;
             int stage = Tuning.StageNumber;
-            armyValue.text = $"{ClientArmy.CapCount(master)}<color=#9EA8B3><size=70%> / {HJResearch.Cap(master)}</size></color>";
+            int count = ClientArmy.CapCount(master), cap = HJResearch.Cap(master);
+            if (count != shownCount || cap != shownCap)
+            {
+                shownCount = count; shownCap = cap;
+                armyValue.text = $"{count}<color=#9EA8B3><size=70%> / {cap}</size></color>";
+            }
             int clearance = Tuning.Clearance(stage), loop = Tuning.Loop(stage);
-            for (int i = 0; i < pips.Length; i++) pips[i].color = i < clearance ? Accent : Dim;
-            loopText.text = loop > 0 ? "LOOP " + loop : "";
+            if (clearance != shownClearance)
+            {
+                shownClearance = clearance;
+                for (int i = 0; i < pips.Length; i++) pips[i].color = i < clearance ? Accent : Dim;
+            }
+            if (loop != shownLoop) { shownLoop = loop; loopText.text = loop > 0 ? "LOOP " + loop : ""; }
 
             var pick = LoaderRoster.Selected;
             float left = LoaderRoster.Remaining(pick);
-            callName.text = LoaderRoster.Name(pick);
-            if (float.IsInfinity(left)) { callTime.text = "USED"; callTime.color = Label; }
-            else if (left > 0f) { callTime.text = Mathf.CeilToInt(left) + "s"; callTime.color = Value; }
-            else { callTime.text = "READY"; callTime.color = Ready; }
+            if (pick != shownPick) { shownPick = pick; callName.text = LoaderRoster.Name(pick); shownSecs = -2; }
+            int secs = float.IsInfinity(left) ? -1 : Mathf.CeilToInt(left);
+            if (secs != shownSecs)
+            {
+                shownSecs = secs;
+                if (secs < 0) { callTime.text = "USED"; callTime.color = Label; }
+                else if (secs > 0) { callTime.text = secs + "s"; callTime.color = Value; }
+                else { callTime.text = "READY"; callTime.color = Ready; }
+            }
             float frac = float.IsInfinity(left) ? 0f : 1f - LoaderRoster.Fraction(body, pick);
             callBar.anchorMax = new Vector2(Mathf.Clamp01(frac), 1f);
-            callBar.GetComponent<Image>().color = frac >= 1f ? Ready : Accent;
+            callBarImage.color = frac >= 1f ? Ready : Accent;
 
-            rpValue.text = HJResearch.RP(master).ToString();
-            keyHint.text = $"[{JackConfig.ResearchKey.Value}] R&D";
+            int rp = HJResearch.RP(master);
+            if (rp != shownRP) { shownRP = rp; rpValue.text = rp.ToString(); }
+            var key = JackConfig.ResearchKey.Value;
+            if (key != shownKey) { shownKey = key; keyHint.text = $"[{key}] R&D"; }
         }
 
         // ---------------------------------------------------------------- building the panel
@@ -103,6 +124,8 @@ namespace HandsomeJack.UI
                 if (h && h.targetBodyObject == body.gameObject) { hud = h; break; }
             if (!hud || !hud.mainUIPanel) return;
             if (panel) Destroy(panel);
+            shownCount = shownCap = shownClearance = shownLoop = shownRP = -1;   // new texts: write everything once
+            shownSecs = -2; shownPick = (RosterEntry)255; shownKey = KeyCode.None;
 
             const float W = 300f;
             panel = Box("HJArmyPanel", hud.mainUIPanel.transform, new Color(0.06f, 0.07f, 0.09f, 0.72f));
@@ -139,6 +162,7 @@ namespace HandsomeJack.UI
             Place(track, 12f, 110f, W - 24f, 4f);
             var fill = Box("CallFill", track.transform, Ready);
             callBar = (RectTransform)fill.transform;
+            callBarImage = fill.GetComponent<Image>();
             callBar.anchorMin = Vector2.zero; callBar.anchorMax = Vector2.one;
             callBar.offsetMin = callBar.offsetMax = Vector2.zero;
 
