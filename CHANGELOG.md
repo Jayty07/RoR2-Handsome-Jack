@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.3.1
+- **Slower grenade throw:** the Loader grenade throw plays over 1.65 s, up from 1.1 s. The grenade still leaves the hand at the same point in the animation.
+- **Siege mode takes 25% longer to enter** for every Loader: WAR, Badass and Super Badass go from 1.5 s to 1.9 s, and Saturn from 3 s to 3.75 s. Firing starts once they've settled. R&D Quick Brace still takes 40% off.
 - **Optimization pass:**
   - Fixed a memory leak. The sound throttle added a new entry for nearly every gunshot or footstep and never removed any, so it grew all run. It now rounds positions to 25 cm and prunes old entries.
   - One-shot sounds reuse a pool of audio sources instead of creating and destroying a GameObject per shot.

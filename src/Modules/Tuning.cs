@@ -33,6 +33,9 @@ namespace HandsomeJack.Modules
 
         // ---- Moonbase shots and digistruct (How robots arrive) ----
         public const float MoonshotDamage = 3f, MoonshotRadius = 6f, MoonshotWarning = 1.8f, MoonshotStandUp = 1.75f;  // long enough for BL2's unfold animation  // MoonshotWarning: the fall from the sky
+        /// <summary>How much longer than the clip itself every Loader (Saturn included) takes to settle into siege mode.</summary>
+        public const float SiegeEntryScale = 1.25f;
+
         /// <summary>Scales every robot's base health and damage (and their per-level gains).</summary>
         public const float RobotStatScale = 0.75f;
 

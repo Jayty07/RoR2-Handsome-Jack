@@ -218,7 +218,7 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.OnEnter();
             var player = HJAnimPlayer.Find(gameObject);
-            startLen = player && player.Has("SiegeStart") ? player.Length("SiegeStart") : 1f;
+            startLen = (player && player.Has("SiegeStart") ? player.Length("SiegeStart") : 1f) * Tuning.SiegeEntryScale;
             endLen = player && player.Has("SiegeEnd") ? player.Length("SiegeEnd") : 0.8f;
             // R&D (the WAR Loader's branch only applies to WAR Loaders).
             bool war = RobotKind() == RobotType.WarLoader;
@@ -233,7 +233,7 @@ namespace HandsomeJack.SkillStates.Robots
             barrels = super ? 6 : 2;
             interval = fireTime / (totalRounds * barrels);   // one barrel at a time, walking down the row
             slugDamage = super ? 0.22f : 0.35f;   // BL2 0.1 per slug; six barrels share the Super Badass's damage
-            if (brace) PlayRobotAnim("SiegeStart", startLen); else PlayRobotAnim("SiegeStart");
+            PlayRobotAnim("SiegeStart", startLen);   // stretched to the (longer) entry time, or the Quick Brace one
             Sound("Mon_Loader_WAR_Siege_PowerUp");
             if (!tracer)
             {
@@ -544,7 +544,7 @@ namespace HandsomeJack.SkillStates.Robots
         public override void OnEnter()
         {
             base.OnEnter();
-            duration = 1.1f / attackSpeedStat;
+            duration = 1.65f / attackSpeedStat;   // the 2.27 s Throw clip at about 1.4x (was 1.1 s, about 2x)
             PlayRobotAnim("Throw", duration);
             if (!grenade) grenade = HandsomeJack.Army.HJEffects.Cached("Prefabs/Projectiles/CommandoGrenadeProjectile");
         }

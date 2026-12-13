@@ -97,7 +97,7 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.OnEnter();
             var p = HJAnimPlayer.Find(gameObject);
-            startLen = (p && p.Has("SiegeBigStart") ? p.Length("SiegeBigStart") : 1.5f) / 0.5f;   // PlayRate 0.5
+            startLen = (p && p.Has("SiegeBigStart") ? p.Length("SiegeBigStart") : 1.5f) / 0.5f * Tuning.SiegeEntryScale;   // PlayRate 0.5
             loopLen = (p && p.Has("SiegeIdle") ? p.Length("SiegeIdle") : 1f) / LoopRate;
             endLen = p && p.Has("SiegeEnd") ? p.Length("SiegeEnd") : 1f;
             loops = Random.Range(MinLoops, MaxLoops + 1);
