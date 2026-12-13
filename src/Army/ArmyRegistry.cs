@@ -442,25 +442,23 @@ namespace HandsomeJack.Army
         {
             var army = GetOrCreate(jack.master);
             if (army == null) return;
-            // One Constructor at a time. Its surviving builds aren't freed up: the new Constructor takes them over, so they
-            // count toward its build limit and live cap and break down when it leaves.
+            // One Constructor at a time: calling another destroys the old one. Everything it built stays, now on its own
+            // (no longer the old Constructor's builds, so the new one starts its own count).
             var old = army.constructor;
-            if (old) old.TrueKill();
+            if (old)
+            {
+                foreach (var r in army.robots)
+                    if (r.builtBy == old) r.builtBy = null;
+                old.TrueKill();
+            }
             // From Clearance 4 it's a Badass Constructor: twice the size, builds three at a time, up to 12.
             int clearance = Tuning.Clearance(Tuning.StageNumber);
             var constructorType = clearance >= Tuning.ConstructorHeavyClearance ? RobotType.BadassConstructor : RobotType.Constructor;
-            Moonshot(army, constructorType, ground, Tuning.MoonshotDamage, m =>
-            {
-                army.constructor = m;
-                if (!ReferenceEquals(old, null))
-                    foreach (var r in army.robots)
-                        if (ReferenceEquals(r.builtBy, old)) r.builtBy = m;   // ReferenceEquals: the old master is destroyed
-            });
+            Moonshot(army, constructorType, ground, Tuning.MoonshotDamage, m => { army.constructor = m; });
 
             // From Clearance 4 a Badass Loader (Super Badass at Clearance 5) is moonshot in beside it.
             if (clearance >= Tuning.ConstructorHeavyClearance)
             {
-                if (army.heavy) army.heavy.TrueKill();
                 var heavyType = clearance >= 5 ? RobotType.SuperBadassLoader : RobotType.BadassLoader;
                 Moonshot(army, heavyType, AimPoint.Ring(ground, 5f, 7f), Tuning.MoonshotDamage, m => { army.heavy = m; });
             }

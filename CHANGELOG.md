@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.3.1
+- **Constructor has no time limit:** it stays until it's destroyed. Calling Constructor Drop again destroys the old one, but everything it built stays. Its limits now count only what it has standing: up to 6 Loaders (Badass: 12), and it builds more as they're destroyed.
+- **Constructors build Surveyors:** a Constructor keeps up to 2 Surveyors flying (Badass Constructor: 4), building one per cycle until it has them. Before, it was a 30% chance.
+- **Loader voice lines pitched down 25%:** the sound files are lower, and they still play at the faster 1.25x delivery. Saturn uses the same lines at normal speed, so his voice is 25% deeper too.
 - **Research and Development (R&D):** press **U** (configurable) to open Hyperion's upgrade terminal. It's a Borderlands-style screen: ink-outlined, cel-shaded panels in Hyperion yellow, with an inked still of each loader behind its tree. Those stills are rendered in game from the installed models. Single player pauses while it's open.
   - **Research Points (RP):** 4 when the teleporter finishes charging, 2 for a boss, 1 for an elite your robots kill, and 1 per 20 robot kills. All of these can be changed in the config. RP and upgrades last the run.
   - **Nine branches** (Hyperion Logistics, GUN, EXP, WAR, BUL, ION, Heavy Loaders, Surveyor, Constructor). Each has two Tier 1 nodes (3 RP), two Tier 2 nodes (6 RP) and a Capstone (15 RP, needs Loop 1). A branch opens with its loader's Clearance. 45 upgrades in all, e.g. WAR Loader: Extended Barrage, Quick Brace, HE Slugs, Long-Range Optics, Rolling Thunder.
