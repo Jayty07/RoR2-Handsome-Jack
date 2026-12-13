@@ -536,18 +536,27 @@ namespace HandsomeJack.Runtime
             wasGrounded = grounded;
         }
 
-        // Jack's run, backpedal, strafe and sprint are Borderlands 2's own (Anim_Jack: Run_F/B/R/L, sprint_F).
-        // Ground speeds measured from their planted feet, m/s at model scale 1. Playback matches his real speed so the
-        // feet stay planted, capped at 2x so the legs don't blur (a little slide at full Risk of Rain 2 speed).
-        private const float JackRunF = 3.0f, JackRunB = 3.14f, JackRunR = 3.42f, JackRunL = 3.13f, JackSprint = 4.54f, JackMaxRate = 2f;
+        // Jack's run, backpedal, strafe and sprint are Borderlands 2's own cycles (Anim_Jack: Run_F/B/R/L, sprint_F)
+        // with the strides lengthened (1.3-1.5x the ground per cycle), so his legs turn over slower with bigger steps,
+        // like the other survivors. Ground speeds measured from their planted feet, m/s at model scale 1. Playback
+        // matches his real speed so the feet stay planted, capped at 2x so the legs never blur.
+        private const float JackRunF = 4.49f, JackRunB = 4.40f, JackRunR = 4.66f, JackRunL = 4.42f, JackSprint = 5.90f, JackMaxRate = 2f;
+        // Off the ground the legs slow down: run cycles still fading out drop to this rate, and the air poses blend in
+        // over AirBlend seconds instead of the ground's GroundBlend.
+        private const float AirLegRate = 0.35f, AirBlend = 0.3f, GroundBlend = 0.18f;
+        private float locoBlend = GroundBlend;
 
         private void JackLocomotion(Vector3 v, Vector3 flat, float speed, bool grounded)
         {
             float moveSpeed = body ? Mathf.Max(1f, body.moveSpeed) : 7f;
+            locoBlend = grounded ? GroundBlend : AirBlend;
             if (!grounded)
             {
-                if (wasGrounded && v.y > 1f) PlayAction("Jump", 0f, 0.05f);
-                if (motor && motor.jumpCount > lastJumpCount && motor.jumpCount > 1) PlayAction("BonusJump", 0f, 0.05f);
+                foreach (var c in locoClips)
+                    if (c.name.StartsWith("Run") || c.name == "Sprint")
+                        locoRate[c] = Mathf.Min(locoRate.TryGetValue(c, out var r) ? r : 1f, AirLegRate);
+                if (wasGrounded && v.y > 1f) PlayAction("Jump", 0f, 0.08f);
+                if (motor && motor.jumpCount > lastJumpCount && motor.jumpCount > 1) PlayAction("BonusJump", 0f, 0.08f);
                 float up = Mathf.Clamp01(0.5f + v.y / 10f);
                 Want("Ascend", up); Want("Descend", 1f - up);
             }
@@ -639,7 +648,7 @@ namespace HandsomeJack.Runtime
             for (int k = locoClips.Count - 1; k >= 0; k--)
             {
                 var c = locoClips[k];
-                float w = Mathf.MoveTowards(locoWeight[c], locoTarget[c], dt / 0.18f);
+                float w = Mathf.MoveTowards(locoWeight[c], locoTarget[c], dt / (isJack ? locoBlend : 0.18f));
                 locoWeight[c] = w;
                 if (w <= 0.001f && locoTarget[c] <= 0f) { locoClips.RemoveAt(k); locoWeight.Remove(c); locoTarget.Remove(c); continue; }
                 float prev = locoTime[c];

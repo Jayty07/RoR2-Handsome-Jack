@@ -2,7 +2,9 @@
 
 ## 0.3.1
 - **New run, sprint and shooting animations for Jack:**
-  - His run, backpedal and strafes keep Borderlands 2's leg cycles and left-arm swing, but his right arm now holds the pistol up at the ready, keeping a little of the arm pump. The sprint leans in with the gun tucked up by his shoulder.
+  - His run, backpedal, strafes and sprint keep Borderlands 2's leg cycles and left-arm swing, but his right arm now hangs at rest with the pistol, as in his idle, with a little of the arm swing kept.
+  - Longer strides: the leg swings are scaled up (1.5x for the runs, 1.4x for the sprint) and his hips drop to keep the planted foot on the ground. Each cycle covers 1.3-1.5x the ground, so at Risk of Rain 2 speeds his legs turn over that much slower with bigger steps, like the other survivors.
+  - Slower legs in the air: the take-off (now 0.55 s) and double jump (0.65 s) play slower, the run cycle slows to a third of its speed as he leaves the ground, and the air poses blend in over 0.3 s instead of 0.18 s.
   - Executive Order and the laser share one new pose: his right arm locked straight out, gripping the pistol.
   - While he shoots, the arm turns onto whatever he's shooting at (the point down the aim ray), with the gun kept upright.
   - Strafing while shooting turns his body left (right shoulder to the target) by up to 60°. The arm and his head stay on the target, and the legs run relative to the way his body faces.
