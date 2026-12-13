@@ -70,14 +70,14 @@ namespace HandsomeJack.Research
         public Interactability GetInteractability(Interactor activator)
         {
             var body = activator ? activator.GetComponent<CharacterBody>() : null;
-            return body && body.GetComponent<JackArmyController>() ? Interactability.Available : Interactability.Disabled;
+            return HJResearch.IsJack(body) ? Interactability.Available : Interactability.Disabled;
         }
 
         public void OnInteractionBegin(Interactor activator)
         {
             if (!NetworkServer.active) return;
             var body = activator ? activator.GetComponent<CharacterBody>() : null;
-            if (!body || !body.master || !body.GetComponent<JackArmyController>()) return;
+            if (!body || !body.master || !HJResearch.IsJack(body)) return;
             HJResearch.ServerPingTerminal(body.master);
         }
 
@@ -100,19 +100,14 @@ namespace HandsomeJack.Research
         /// <summary>Server, when the teleporter finishes charging: one beside it, to spend what was just earned.</summary>
         public static void OnTeleporterCharged(TeleporterInteraction tp)
         {
-            if (!NetworkServer.active || !tp || !JackPresent()) return;
+            if (!NetworkServer.active || !tp || !HJResearch.AnyLiveJack()) return;
             Spawn(tp.transform.position, 7f, 14f);
-        }
-
-        private static bool JackPresent()
-        {
-            foreach (var _ in HJResearch.Jacks()) return true;
-            return false;
         }
 
         public static void Spawn(Vector3 around, float min, float max)
         {
             if (!NetworkServer.active || !Prefab) return;
+            if (!HJResearch.AnyLiveJack()) return;   // terminals are only for runs with a Jack in them
             if (!FindSpot(around, min, max, out var pos)) return;
             var face = around - pos; face.y = 0f;
             var go = Object.Instantiate(Prefab, pos, face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : Quaternion.identity);

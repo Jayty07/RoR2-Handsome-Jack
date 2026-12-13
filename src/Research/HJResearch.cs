@@ -35,7 +35,7 @@ namespace HandsomeJack.Research
             TeleporterInteraction.onTeleporterChargedGlobal += tp => { StageIncome(); HJTerminal.OnTeleporterCharged(tp); };
             CharacterBody.onBodyStartGlobal += b =>
             {
-                if (NetworkServer.active && b && b.master && b.GetComponent<JackArmyController>() && !b.GetComponent<HJRobot>()) HJTerminal.OnJackArrived(b);
+                if (NetworkServer.active && b && b.master && b.isPlayerControlled && IsJack(b)) HJTerminal.OnJackArrived(b);
             };
             GlobalEventManager.onDeathProcServer += OnDeath;
             Inventory.onInventoryChangedGlobal += OnInventoryChanged;
@@ -161,6 +161,10 @@ namespace HandsomeJack.Research
             DirtyRobots(jack);
         }
 
+        /// <summary>Is this the Handsome Jack survivor (not a robot, decoy or any other body)?</summary>
+        public static bool IsJack(CharacterBody b) => b && b.GetComponent<JackArmyController>() && !b.GetComponent<HJRobot>();
+
+        /// <summary>Every player playing Handsome Jack this run.</summary>
         public static IEnumerable<CharacterMaster> Jacks()
         {
             foreach (var pc in PlayerCharacterMasterController.instances)
@@ -168,6 +172,17 @@ namespace HandsomeJack.Research
                 var m = pc ? pc.master : null;
                 if (m && m.bodyPrefab && m.bodyPrefab.GetComponent<JackArmyController>()) yield return m;
             }
+        }
+
+        /// <summary>Is someone playing Jack and alive right now?</summary>
+        public static bool AnyLiveJack()
+        {
+            foreach (var m in Jacks())
+            {
+                var b = m.GetBody();
+                if (IsJack(b) && b.healthComponent && b.healthComponent.alive) return true;
+            }
+            return false;
         }
 
         private static void StageIncome()

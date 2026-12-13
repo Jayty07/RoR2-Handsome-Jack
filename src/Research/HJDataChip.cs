@@ -8,8 +8,9 @@ using UnityEngine.Networking;
 namespace HandsomeJack.Research
 {
     /// <summary>
-    /// A Hyperion data chip: one Research Point, dropped by enemies that Jack or his robots kill. It pops out of the
-    /// body, settles above the ground, and flies to the nearest Jack who comes within 10 m. Gone after 90 s.
+    /// A Hyperion data chip: dropped by enemies that Jack or his robots kill. It pops out of the body, settles above the
+    /// ground, and flies to the nearest player (any survivor) who comes within 10 m. Whoever picks it up, every Jack in the
+    /// lobby gets 1 Research Point. Gone after 90 s.
     /// The motion runs on every machine (seeded by the object's network id so they agree); only the server collects.
     /// </summary>
     public class HJDataChip : MonoBehaviour
@@ -76,7 +77,7 @@ namespace HandsomeJack.Research
             age += dt;
             var p = transform.position;
 
-            if (!target || !target.healthComponent || !target.healthComponent.alive) target = age > 0.6f ? NearestJack(p, Reach) : null;
+            if (!target || !target.healthComponent || !target.healthComponent.alive) target = age > 0.6f ? NearestPlayer(p, Reach) : null;
             if (target)
             {
                 speed = Mathf.Min(speed + 40f * dt, 30f);
@@ -117,10 +118,11 @@ namespace HandsomeJack.Research
             if (NetworkServer.active && age > Lifetime && !collected) NetworkServer.Destroy(gameObject);
         }
 
-        private void Collect(CharacterBody jack)
+        /// <summary>Server: picked up (by anyone): every Jack in the lobby gets a point.</summary>
+        private void Collect(CharacterBody by)
         {
             collected = true;
-            HJResearch.ServerAddRP(jack.master, 1);
+            foreach (var jack in HJResearch.Jacks()) HJResearch.ServerAddRP(jack, 1);
             NetworkServer.Destroy(gameObject);
         }
 
@@ -131,14 +133,14 @@ namespace HandsomeJack.Research
                 Runtime.HJSounds.Play("FX_Digistruct_Shot", transform.position, 0.45f, 1.6f);
         }
 
-        private static CharacterBody NearestJack(Vector3 p, float range)
+        private static CharacterBody NearestPlayer(Vector3 p, float range)
         {
             CharacterBody best = null;
             float bestD = range * range;
-            foreach (var b in CharacterBody.readOnlyInstancesList)
+            foreach (var pc in PlayerCharacterMasterController.instances)
             {
-                if (!b || !b.GetComponent<JackArmyController>() || !b.healthComponent || !b.healthComponent.alive) continue;
-                if (b.GetComponent<HJRobot>()) continue;   // the Digi-Jack decoy isn't a collector
+                var b = pc && pc.master ? pc.master.GetBody() : null;
+                if (!b || !b.healthComponent || !b.healthComponent.alive) continue;
                 float d = (b.corePosition - p).sqrMagnitude;
                 if (d < bestD) { bestD = d; best = b; }
             }

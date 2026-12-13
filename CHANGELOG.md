@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.3.1
+- **Data chips are shared:** any player can pick up a data chip (they fly to the nearest survivor), and every Jack in the lobby gets 1 RP for it.
+- **R&D terminals only in runs with a Jack:** a terminal spawns only while a player is alive as Handsome Jack, and only Jack can use one.
 - **Army HUD in Risk of Rain 2's style:** army count, Clearance, Call Loader and RP now sit in a panel inside the game's own HUD, above the skill bar. It uses the game's lettering and a dark translucent panel with a thin yellow top edge. Clearance shows as pips, and the picked loader's cooldown has a recharge bar. It scales and hides with the HUD.
 - **All robots -25% health and damage:** this covers every Loader, Saturn, Surveyors, Constructors and turrets, including their per-level gains. Shields that come from health (the BUL riot shield, the ION bubble) shrink with it.
 - **Badass Constructor is now the Constructor branch's R&D capstone** (it replaces Mass Production). It no longer arrives on its own from Clearance 4.
