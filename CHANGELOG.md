@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.3.1
+- **Digi-Jack's decoy no longer plays the survivor death sound** (inherited from the Commando body it's built on). That sound is for Jack himself; the decoy de-rezzes with a low digistruct fizz.
 - **Jack's animations rebuilt from Borderlands 2's own Anim_Jack set:**
   - Idle, runs, sprint and death are his BL2 animations.
   - The primary is his wrist-laser attack (Attack_Wrist).
