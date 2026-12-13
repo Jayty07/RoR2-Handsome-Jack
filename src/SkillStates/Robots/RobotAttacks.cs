@@ -218,7 +218,7 @@ namespace HandsomeJack.SkillStates.Robots
         {
             base.OnEnter();
             var player = HJAnimPlayer.Find(gameObject);
-            startLen = (player && player.Has("SiegeStart") ? player.Length("SiegeStart") : 1f) * Tuning.SiegeEntryScale;
+            startLen = (player && player.Has("SiegeStart") ? player.Length("SiegeStart") : 1f) * HandsomeJack.Modules.Tuning.SiegeEntryScale;
             endLen = player && player.Has("SiegeEnd") ? player.Length("SiegeEnd") : 0.8f;
             // R&D (the WAR Loader's branch only applies to WAR Loaders).
             bool war = RobotKind() == RobotType.WarLoader;
