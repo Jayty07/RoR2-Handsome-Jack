@@ -47,7 +47,7 @@ namespace HandsomeJack.Modules
             Add(P + "UTILITY_FASTTRAVEL_NAME", "Fast Travel");
             Add(P + "UTILITY_FASTTRAVEL_DESCRIPTION", "Swap places with the robot nearest your crosshair, up to 80 m away. It gains a <style=cIsUtility>shield</style> worth 20% of its max health for 1 s. Holds 3 charges.");
             Add(P + "SPECIAL_CONSTRUCTORDROP_NAME", "Constructor Drop");
-            Add(P + "SPECIAL_CONSTRUCTORDROP_DESCRIPTION", "<style=cIsUtility>Moonbase Shot</style> a Constructor. It stays until destroyed, keeping up to 6 GUN or EXP Loaders and 2 Surveyors standing. Calling another replaces it, and its robots stay. From Clearance 4 it's a <style=cIsDamage>Badass Constructor</style> that builds 3 at a time, keeping up to 12 Loaders and 4 Surveyors, with a <style=cIsDamage>Badass Loader</style> beside it.");
+            Add(P + "SPECIAL_CONSTRUCTORDROP_DESCRIPTION", "<style=cIsUtility>Moonbase Shot</style> a Constructor. It stays until destroyed, keeping up to 6 GUN or EXP Loaders and 2 Surveyors standing. Calling another replaces it, and its robots stay. With R&D, a <style=cIsDamage>Badass</style> or <style=cIsDamage>Super Badass Loader</style> lands beside it, and the capstone makes it a <style=cIsDamage>Badass Constructor</style>.");
             Add(P + "SPECIAL_SELFDESTRUCT_NAME", "Self-Destruct Protocol");
             Add(P + "SPECIAL_SELFDESTRUCT_DESCRIPTION", "Every robot dashes at the marked target and explodes for <style=cIsDamage>500% of its damage</style>. Each robot spent refunds a Call Loader charge.");
 

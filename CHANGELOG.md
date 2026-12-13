@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.3.1
+- **Badass Constructor is now the Constructor branch's R&D capstone** (it replaces Mass Production). It no longer arrives on its own from Clearance 4.
+- **Constructor escorts need R&D:** the Badass Loader lands beside a Constructor only once Badass Authorization is researched, and the Super Badass Loader only with Super Badass Authorization (it takes the place of the Badass). A Badass Constructor builds Badass Loaders only with Badass Authorization. Calling another Constructor no longer destroys the last escort.
 - **Constructor has no time limit:** it stays until it's destroyed. Calling Constructor Drop again destroys the old one, but everything it built stays. Its limits now count only what it has standing: up to 6 Loaders (Badass: 12), and it builds more as they're destroyed.
 - **Constructors build Surveyors:** a Constructor keeps up to 2 Surveyors flying (Badass Constructor: 4), building one per cycle until it has them. Before, it was a 30% chance.
 - **Loader voice lines pitched down 25%:** the sound files are lower, and they still play at the faster 1.25x delivery. Saturn uses the same lines at normal speed, so his voice is 25% deeper too.

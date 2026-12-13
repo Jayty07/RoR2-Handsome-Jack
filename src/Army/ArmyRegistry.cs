@@ -451,15 +451,15 @@ namespace HandsomeJack.Army
                     if (r.builtBy == old) r.builtBy = null;
                 old.TrueKill();
             }
-            // From Clearance 4 it's a Badass Constructor: twice the size, builds three at a time, up to 12.
-            int clearance = Tuning.Clearance(Tuning.StageNumber);
-            var constructorType = clearance >= Tuning.ConstructorHeavyClearance ? RobotType.BadassConstructor : RobotType.Constructor;
+            // The Badass Constructor is the Constructor branch's R&D capstone.
+            var constructorType = HJResearch.Has(jack.master, Node.ConstructorBadass) ? RobotType.BadassConstructor : RobotType.Constructor;
             Moonshot(army, constructorType, ground, Tuning.MoonshotDamage, m => { army.constructor = m; });
 
-            // From Clearance 4 a Badass Loader (Super Badass at Clearance 5) is moonshot in beside it.
-            if (clearance >= Tuning.ConstructorHeavyClearance)
+            // A heavy escort, once R&D has authorized one: the Super Badass Loader if researched, else the Badass Loader.
+            bool super = HJResearch.Has(jack.master, Node.HeavySuperBadass), badass = HJResearch.Has(jack.master, Node.HeavyBadass);
+            if (super || badass)
             {
-                var heavyType = clearance >= 5 ? RobotType.SuperBadassLoader : RobotType.BadassLoader;
+                var heavyType = super ? RobotType.SuperBadassLoader : RobotType.BadassLoader;
                 Moonshot(army, heavyType, AimPoint.Ring(ground, 5f, 7f), Tuning.MoonshotDamage, m => { army.heavy = m; });
             }
         }
@@ -477,7 +477,8 @@ namespace HandsomeJack.Army
             if (cr && cr.type == RobotType.BadassConstructor)
             {
                 var mix = new List<(RobotType type, int weight)> { (RobotType.GunLoader, 40), (RobotType.ExpLoader, 20), (RobotType.BulLoader, 25), (RobotType.BadassLoader, 15) };
-                mix.RemoveAll(m => RobotCatalog.Get(m.type) == null || clearance < RobotCatalog.Get(m.type).unlockClearance);
+                mix.RemoveAll(m => RobotCatalog.Get(m.type) == null || clearance < RobotCatalog.Get(m.type).unlockClearance
+                    || (m.type == RobotType.BadassLoader && !HJResearch.Has(army.owner, Node.HeavyBadass)));   // Badass builds need the R&D authorization
                 int total = 0; foreach (var m in mix) total += m.weight;
                 int roll = Random.Range(0, Mathf.Max(1, total));
                 foreach (var m in mix) { if (roll < m.weight) { type = m.type; break; } roll -= m.weight; }

@@ -20,7 +20,7 @@ namespace HandsomeJack.Research
         IonWide = 40, IonCapacitors, IonArc, IonQuickLink, IonLinked,
         HeavyBadass = 48, HeavyPlating, HeavySuperBadass, HeavyBackPod, HeavySaturn,
         SurveyorRepair = 56, SurveyorShields, SurveyorSwarm, SurveyorDive, SurveyorOverseer,
-        ConstructorTurret = 64, ConstructorRapid, ConstructorFieldRepair, ConstructorNukes, ConstructorMass,
+        ConstructorTurret = 64, ConstructorRapid, ConstructorFieldRepair, ConstructorNukes, ConstructorBadass,
     }
 
     internal class RDNode
@@ -178,7 +178,7 @@ namespace HandsomeJack.Research
                     N(Node.ConstructorRapid, "Rapid Build", "Builds 30% faster.", "", "gear"),
                     N(Node.ConstructorFieldRepair, "Field Repairs", "Robots within 10 m of it heal 2% of max health a second.", "", "repair"),
                     N(Node.ConstructorNukes, "Nuke Authorization", "Constructor cooldowns -40%.", "Projectile_Constructor_Nuke", "nuke"),
-                    N(Node.ConstructorMass, "Mass Production", "One more build per cycle, and 50% more builds in all.", "", "factory"),
+                    N(Node.ConstructorBadass, "Badass Constructor", "Constructor Drop sends a Badass Constructor: twice the size, builds 3 at a time, keeps up to 12 Loaders and 4 Surveyors, with turrets under its arms.", "GD_ConstructorBadass", "factory"),
                 }
             },
         };

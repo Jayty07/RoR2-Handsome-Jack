@@ -48,7 +48,6 @@ namespace HandsomeJack.Components
             FieldRepairs(army);
             int maxBuilds = Badass ? Tuning.BadassConstructorBuilds : Tuning.ConstructorBuilds;
             int perCycle = Badass ? Tuning.BadassConstructorPerCycle : 1;
-            if (HJResearch.Has(body, Node.ConstructorMass)) { perCycle++; maxBuilds = Mathf.CeilToInt(maxBuilds * 1.5f); }   // R&D Mass Production
             if (age < nextBuild) return;
             army.Cleanup();
             // Limits are on what it has standing: when its builds are destroyed it builds more.
